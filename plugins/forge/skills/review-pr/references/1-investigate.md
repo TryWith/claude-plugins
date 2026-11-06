@@ -33,6 +33,20 @@ first-pass reviewers already said — before forming any opinion.
   without it is rejected as non-fast-forward and `pr/<n>` silently stays at
   the old head. Then check that `git rev-parse pr/<n>` equals the head SHA
   from `gh`; if it does not, stop and say so.
+- Decide where the run happens. If `git rev-parse --path-format=absolute --git-dir`
+  and `--git-common-dir` print different paths, the current directory is a
+  **linked worktree**: it is the **review worktree**, and the head is
+  checked out here, detached, so the code and tests are read and run as
+  files. First record where HEAD is now (`git symbolic-ref -q --short HEAD`,
+  or `git rev-parse HEAD` when detached) for Step 4, and run
+  `git status --porcelain --untracked-files=no`: if it prints anything,
+  stop and tell the user — never stash, reset or discard their changes.
+  Then `git checkout --detach refs/remotes/pr/<n>` and check that
+  `git rev-parse HEAD` equals the head SHA from `gh`; if git refuses or the
+  two differ, stop and say so. When the two paths are equal, this is a
+  primary checkout or a plain clone: check nothing out and move nothing.
+  Read the code through git at `pr/<n>` as below, and let Step 3.1 create a
+  separate worktree if the user wants the head run.
 - Diff against the merge base with
   `git diff $(git merge-base <remote>/<base> pr/<n>) pr/<n>`. Note whether
   the base branch has moved since the merge base and whether the PR still
@@ -50,7 +64,8 @@ docs that say how to run the app and its tests, and any architecture or
 security rules.
 
 Read them **at the base branch** (`git show <remote>/<base>:REVIEW.md`), not
-at the PR head: the PR must not be able to change the rules it is graded by.
+at the PR head — and never from disk, which after Step 1.1 may hold the PR
+head: the PR must not be able to change the rules it is graded by.
 When the PR itself edits one of these files, review that edit as a change
 (it becomes a checklist item), and keep grading by the base version. Note in
 particular:

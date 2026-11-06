@@ -8,8 +8,10 @@ needs a human, and never ask the author something you could have looked up.
 Before running anything that builds or changes an environment, show the
 user a short plan and ask once (AskUserQuestion when available):
 
-- what will be created (a git worktree at the PR head, containers, a
-  rebuilt local database, test accounts) and where;
+- what will be created (in a primary checkout, a detached git worktree at
+  the PR head; containers, a rebuilt local database, test accounts) and
+  where. In a linked worktree nothing new is checked out — Step 1.1 already
+  put the head here — and the plan says so;
 - what will be run (unit tests, E2E, browser checks, API calls) and roughly
   how long it takes — and, said plainly, that this **executes the PR
   author's code** (tests, build scripts, dependency install hooks) on the
@@ -24,8 +26,8 @@ user a short plan and ask once (AskUserQuestion when available):
   migrations, one-time rebuild notes). The worktree runs the PR's code, so
   the PR's own setup changes are usually needed; the user's "yes" covers
   them only because they were shown;
-- what it will **not** touch (the user's checkout and branches, other
-  worktrees' environments, anything remote);
+- what it will **not** touch (the user's primary checkout and branches,
+  other worktrees' environments, anything remote);
 - anything that needs the user (admin rights, a secret, an installed tool).
 
 The "yes" covers the head SHA the plan named and nothing else. After it, do
@@ -43,8 +45,9 @@ dependencies, so it is environment work.
 
 Follow the procedure the 3.1 plan showed — the base branch's setup docs
 plus the PR's changes to them; do not invent one, and do not run a PR
-setup change the plan did not show. Typically: a detached worktree at the
-head SHA, isolated names/ports/hosts as the docs describe, dependencies,
+setup change the plan did not show. Typically: the head checked out (Step
+1.1 did that in a linked worktree; otherwise a detached worktree at the
+head SHA), isolated names/ports/hosts as the docs describe, dependencies,
 database migrate/seed or rebuild (including one-time rebuild notes the PR
 adds), and any test tenant/account. Record every resource you create so
 Step 4 can list how to remove it. If a step needs admin rights (for

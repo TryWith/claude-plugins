@@ -5,11 +5,17 @@ list of what they have to do — and that nothing else is hidden further down.
 
 ## 4.1 Where to write
 
-Write two Markdown files under the repository's shared git directory:
+Write two Markdown files into `$REVIEW_DIR`. Where that is depends on where
+the run happens (Step 1.1):
 
 ```bash
+# linked worktree (the review worktree): inside it
+REVIEW_DIR="$(git rev-parse --path-format=absolute --show-toplevel)/.forge/review-pr/<owner>/<repo>"
+# primary checkout or plain clone: under the shared git directory
 REVIEW_DIR="$(git rev-parse --path-format=absolute --git-common-dir)/forge/review-pr/<owner>/<repo>"
 ```
+
+Create it with `mkdir -p`.
 
 Take `<owner>/<repo>` from the PR's `url` field fetched in Step 1.1,
 lower-cased — not from what the user typed — so every run spells the same
@@ -19,11 +25,18 @@ directory.
 - `$REVIEW_DIR/pr<n>-review-draft.md` — the review text to submit
 
 This is the package's **fixed path**, and Step 1.2 and Step 5 look for the
-previous package there. Anything under the git directory is invisible to
-`git status` and `git add`, so the files can never be committed by accident,
-and `--git-common-dir` (not `--git-dir`) makes the path the same from every
-worktree of the clone and in every later session. The names carry no date;
-the dates live in the header. Give the user both full paths.
+previous package there. A session in a linked worktree cannot Write or Edit
+under the clone's shared `.git` — the desktop app's worktree guard refuses
+it — so there the files live in the worktree. The price: `.forge/` is
+untracked and shows in `git status`. Say so in the chat summary, never
+`git add` it, and do not edit any ignore file to hide it. Elsewhere the
+files go under the git directory, invisible to `git status` and `git add`,
+so they can never be committed by accident; `--git-common-dir` (not
+`--git-dir`) makes that path the same from every worktree of the clone.
+Earlier versions wrote every package under `--git-common-dir`: when the
+previous package is found only there, read it from there and write the
+update to `$REVIEW_DIR`. The names carry no date; the dates live in the
+header. Give the user both full paths.
 
 Then print a short chat summary (4.5). Do not paste the whole package into
 the chat.
@@ -46,8 +59,9 @@ language).
 ### 1. Header
 
 PR URL; reviewed head SHA (and earlier SHAs on a re-review); closing
-issues; CI state at that SHA; merge state; the verification environment and
-how it was built (or "none" with the reason: `--no-env`, the user declined,
+issues; CI state at that SHA; merge state; the worktree the run used and, when
+Step 1.1 moved its HEAD, the branch or SHA it was on before; the verification
+environment and how it was built (or "none" with the reason: `--no-env`, the user declined,
 or no question tool was available); the date of this run.
 
 ### 2. Your to-do list (this is everything)
@@ -100,8 +114,9 @@ Start with that sentence, then:
   author fixes/answers and the AI re-reviews the new head → human
   decides). Mark what the AI has done and what the human has not.
 - **C. Not seen**: everything not read or not run, and why.
-- **D. Clean-up**: commands to remove what Step 3 created; mark the ones
-  that need the human (admin rights).
+- **D. Clean-up**: commands to remove what Step 3 created and, in a linked
+  worktree, the command that puts HEAD back where Step 1.1 found it; mark
+  the ones that need the human (admin rights).
 - **E. Glossary**: short definitions of terms the reader may not know.
 
 ## 4.4 The review draft
@@ -124,8 +139,9 @@ Written to be posted as a GitHub review by the human:
 ## 4.5 Chat summary
 
 Five to ten lines: reviewed SHA; overall picture; the Important findings;
-**the number of to-do items and the first one to do**; the two file paths;
-and the choice the user has next. Then stop. Do not post, approve, or
+**the number of to-do items and the first one to do**; the two file paths
+(in a linked worktree, add that they are untracked there); and the choice
+the user has next. Then stop. Do not post, approve, or
 comment on the PR unless the user asks.
 
 When the user later asks to submit, re-check the head SHA first (Step 5).
