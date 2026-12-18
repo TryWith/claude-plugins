@@ -38,8 +38,9 @@ docs, scripts, dependency manifests and any rebuild notes as a diff. On
 head and mark the affected checks "pending (new head not run)".
 
 After a "yes", move the checkout to the new head — in a linked worktree
-`git checkout --detach refs/remotes/pr/<n>` after the same clean-tree check
-as Step 1.1, otherwise the verification worktree — follow
+with Step 1.1's sub-steps 3 to 5 (clean-tree check, the list of files the
+session acts on, checkout with hooks off), otherwise the verification
+worktree — follow
 the rebuild notes the question showed, re-run E2E and the affected checks,
 and update the Status column with the new SHA prefix. Keep earlier human results but mark which
 SHA they were done at; ask the human to redo a hands-on check only when

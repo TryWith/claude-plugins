@@ -123,9 +123,11 @@ spot-checks of the AI's evidence) followed by the full checklist as an
 appendix, and a review draft, both under `.forge/review-pr/` of the
 worktree it runs in, or under `.git/forge/review-pr/` when it runs in a
 primary checkout (the run prints their full paths). Run inside a git
-worktree, it checks the PR head out there, detached, and stops if tracked
-files have uncommitted changes; in a primary checkout it checks nothing
-out. It does not post to GitHub unless
+worktree, it checks the PR head out there, detached and with git hooks
+off, and stops if tracked files have uncommitted changes; if the PR changes
+Claude Code settings or `CLAUDE.md`, it leaves the head off disk until you
+agree to run the PR's code. In a primary checkout it checks nothing out.
+Files under `.forge/` are untracked and go away with the worktree. It does not post to GitHub unless
 you ask it to, and never decides the verdict; it re-checks the head commit
 before you submit. Building an environment runs the PR's code on your
 machine, so the run asks first; pass `--no-env` to skip it.
@@ -296,9 +298,11 @@ CI ログ・Issue の照会、1 回の確認のあとにローカル環境での
 取り確認）、チェックリスト全体を付録にしたもの、もう 1 つは提出用のレビュー文
 の下書きです。どちらも実行した worktree の `.forge/review-pr/` の下（本体のチェック
 アウトでは `.git/forge/review-pr/` の下）に書き、実行時にフルパスを表示します。
-worktree の中で実行すると PR の head をそこに detached で checkout し、追跡ファイル
-に未コミットの変更があれば止まります。本体のチェックアウトでは何も checkout しま
-せん。頼まれない限り GitHub には投稿せず、結論の判断はしま
+worktree の中で実行すると PR の head をそこに detached で、git の hook を止めて
+checkout し、追跡ファイルに未コミットの変更があれば止まります。PR が Claude Code
+の設定や `CLAUDE.md` を変えている場合は、PR のコードを実行してよいとあなたが答え
+るまで head をディスクに置きません。本体のチェックアウトでは何も checkout しませ
+ん。`.forge/` の下のファイルは未追跡で、worktree と一緒に消えます。頼まれない限り GitHub には投稿せず、結論の判断はしま
 せん。提出前には head のコミットを確認し直します。環境を作ると PR のコードを
 手元で実行するため、先に確認を取ります。環境を作らない場合は `--no-env` を
 付けます。
@@ -457,8 +461,10 @@ superpowers:brainstorming  →  /forge:review-design  →  superpowers:writing-p
 完整待办清单**（决策、附预期结果的操作步骤、对 AI 证据的抽查）开头、并将完整
 检查清单作为附录；另一个是用于提交的评审草稿。两者都写在运行所在 worktree 的
 `.forge/review-pr/` 下（在主检出中则为 `.git/forge/review-pr/`），运行时会显示完整
-路径。在 worktree 中运行时，会把 PR 的 head 以 detached 方式 checkout 到该 worktree，
-若已跟踪文件有未提交的改动则会停止；在主检出中不会 checkout 任何内容。除非你要求，它不会向
+路径。在 worktree 中运行时，会在关闭 git hook 的情况下把 PR 的 head 以 detached 方式
+checkout 到该 worktree，若已跟踪文件有未提交的改动则会停止；若 PR 修改了 Claude Code
+的设置或 `CLAUDE.md`，在你同意运行 PR 的代码之前不会把 head 放到磁盘上。在主检出中不
+会 checkout 任何内容。`.forge/` 下的文件未被跟踪，会随 worktree 一起消失。除非你要求，它不会向
 GitHub 发布内容，也不替你做结论；提交前会重新确认 head 提交。搭建环境会在
 本机运行 PR 的代码，因此会先征求确认；若不搭建环境，请加上 `--no-env`。
 

@@ -24,19 +24,33 @@ directory.
 - `$REVIEW_DIR/pr<n>-review.md` — the review package (sections below)
 - `$REVIEW_DIR/pr<n>-review-draft.md` — the review text to submit
 
-This is the package's **fixed path**, and Step 1.2 and Step 5 look for the
-previous package there. A session in a linked worktree cannot Write or Edit
-under the clone's shared `.git` — the desktop app's worktree guard refuses
-it — so there the files live in the worktree. The price: `.forge/` is
-untracked and shows in `git status`. Say so in the chat summary, never
-`git add` it, and do not edit any ignore file to hide it. Elsewhere the
-files go under the git directory, invisible to `git status` and `git add`,
-so they can never be committed by accident; `--git-common-dir` (not
-`--git-dir`) makes that path the same from every worktree of the clone.
-Earlier versions wrote every package under `--git-common-dir`: when the
-previous package is found only there, read it from there and write the
-update to `$REVIEW_DIR`. The names carry no date; the dates live in the
+A session in a linked worktree cannot Write or Edit under the clone's
+shared `.git` — the desktop app's worktree guard refuses it — so there the
+files live in the worktree. The price: `.forge/` is untracked and shows in
+`git status`. Never `git add` it, and do not edit any ignore file to hide
+it. It also lives only as long as that worktree: removing or recreating the
+worktree loses it, and another worktree of the clone has its own `.forge/`.
+Elsewhere the files go under the git directory, invisible to `git status`
+and `git add`, so they can never be committed by accident;
+`--git-common-dir` (not `--git-dir`) makes that path the same from every
+worktree of the clone. The names carry no date; the dates live in the
 header. Give the user both full paths.
+
+**Finding the previous package.** Step 1.1, Step 1.2 and Step 5 look for
+`pr<n>-review.md` in all of these, because a re-review may run in a
+different worktree from the first run, and earlier versions wrote every
+package under the git directory:
+
+- `.forge/review-pr/<owner>/<repo>/` of every worktree that
+  `git worktree list --porcelain` prints, this one included;
+- `$(git rev-parse --path-format=absolute --git-common-dir)/forge/review-pr/<owner>/<repo>/`.
+
+Skip a file that git tracks at `HEAD` or at `pr/<n>`
+(`git ls-files --error-unmatch <path>`,
+`git cat-file -e refs/remotes/pr/<n>:<path relative to the top>`): it came
+from a branch, not from an earlier run, and a PR can plant one. If several
+remain, take the one whose header has the latest date, and say which.
+Read it from where it was found and write the update to `$REVIEW_DIR`.
 
 Then print a short chat summary (4.5). Do not paste the whole package into
 the chat.
@@ -139,9 +153,12 @@ Written to be posted as a GitHub review by the human:
 ## 4.5 Chat summary
 
 Five to ten lines: reviewed SHA; overall picture; the Important findings;
-**the number of to-do items and the first one to do**; the two file paths
-(in a linked worktree, add that they are untracked there); and the choice
-the user has next. Then stop. Do not post, approve, or
+**the number of to-do items and the first one to do**; the two file paths;
+and the choice the user has next. In a linked worktree add two lines: the
+files are untracked and disappear with the worktree (copy them elsewhere to
+keep them); and HEAD is detached at the PR head (or, when Step 1.1 did not
+check it out, why not), with the command that puts it back on the branch
+recorded in the header — until then a commit made here lands on no branch. Then stop. Do not post, approve, or
 comment on the PR unless the user asks.
 
 When the user later asks to submit, re-check the head SHA first (Step 5).
