@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repository is
 
-A marketplace of development plugins for AI coding agents — Claude Code, Codex, Cursor and Grok — published as `TryWith/devforge-agents` under the marketplace name `trywith-dev`. Each agent reads its own catalog and its own manifest in each plugin; the skills themselves exist once. **There is no build pipeline** — every "command" is a markdown file that the agent reads and interprets at invocation time, and the only executable code in the repository is the eval suite's fixtures, its grader-pattern checker, and the catalog checker under `scripts/`. Behaviour is checked by an eval suite under `plugins/forge/evals/` (see *Validation*). Currently ships one plugin: `forge`, written for Claude Code; the root `README.md` says what of it works on the other agents.
+A marketplace of development plugins for AI coding agents — Claude Code, Codex, Cursor and Grok — published as `TryWith/trywith-dev` under the marketplace name `trywith-dev`. Each agent reads its own catalog and its own manifest in each plugin; the skills themselves exist once. **There is no build pipeline** — every "command" is a markdown file that the agent reads and interprets at invocation time, and the only executable code in the repository is the eval suite's fixtures, its grader-pattern checker, and the catalog checker under `scripts/`. Behaviour is checked by an eval suite under `plugins/forge/evals/` (see *Validation*). Currently ships one plugin: `forge`, written for Claude Code; the root `README.md` says what of it works on the other agents.
 
 ## Repository layout
 

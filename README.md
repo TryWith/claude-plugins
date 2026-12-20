@@ -1,4 +1,4 @@
-# devforge-agents
+# trywith-dev
 
 [English](#english) | [日本語](#日本語) | [中文](#中文)
 
@@ -12,10 +12,10 @@ Development plugins from TryWith Inc. for AI coding agents — Claude Code, Code
 
 | Agent | Add the marketplace | Install forge |
 |-------|---------------------|---------------|
-| Claude Code | `/plugin marketplace add TryWith/devforge-agents` | `/plugin install forge@trywith-dev` |
-| Codex | `codex plugin marketplace add TryWith/devforge-agents` | `codex plugin add forge@trywith-dev` |
-| Grok | `grok plugin marketplace add TryWith/devforge-agents` | `grok plugin install forge --trust` |
-| Cursor | A team admin imports the GitHub repository `TryWith/devforge-agents` as a team marketplace in the Cursor dashboard | Install forge from that marketplace |
+| Claude Code | `/plugin marketplace add TryWith/trywith-dev` | `/plugin install forge@trywith-dev` |
+| Codex | `codex plugin marketplace add TryWith/trywith-dev` | `codex plugin add forge@trywith-dev` |
+| Grok | `grok plugin marketplace add TryWith/trywith-dev` | `grok plugin install forge --trust` |
+| Cursor | A team admin imports the GitHub repository `TryWith/trywith-dev` as a team marketplace in the Cursor dashboard | Install forge from that marketplace |
 
 If Grok reports that several marketplaces provide `forge` (for example the old `trywith` one), install with the pin it prints: `grok plugin install forge@<pin> --trust`. Grok also loads the skills of every marketplace Claude Code has cloned under `~/.claude/plugins/marketplaces/`, and that copy wins over its own install — so after moving Claude Code to `trywith-dev`, Grok picks up the new forge too. Cursor's CLI likewise loads the skills of plugins Claude Code has installed (from `~/.claude/plugins/cache/`), alongside its own.
 
@@ -25,7 +25,7 @@ The marketplace used to be called `trywith`. Re-register it once:
 
 ```bash
 /plugin marketplace remove trywith
-/plugin marketplace add TryWith/devforge-agents
+/plugin marketplace add TryWith/trywith-dev
 /plugin install forge@trywith-dev
 ```
 
@@ -59,10 +59,10 @@ To add a plugin, see *Adding a plugin* in [`CLAUDE.md`](./CLAUDE.md): one direct
 
 | エージェント | マーケットプレイスの追加 | forge のインストール |
 |------------|----------------------|-------------------|
-| Claude Code | `/plugin marketplace add TryWith/devforge-agents` | `/plugin install forge@trywith-dev` |
-| Codex | `codex plugin marketplace add TryWith/devforge-agents` | `codex plugin add forge@trywith-dev` |
-| Grok | `grok plugin marketplace add TryWith/devforge-agents` | `grok plugin install forge --trust` |
-| Cursor | チームの管理者が Cursor のダッシュボードで、GitHub のリポジトリ `TryWith/devforge-agents` をチーム用マーケットプレイスとして取り込む | 取り込んだマーケットプレイスから forge を入れる |
+| Claude Code | `/plugin marketplace add TryWith/trywith-dev` | `/plugin install forge@trywith-dev` |
+| Codex | `codex plugin marketplace add TryWith/trywith-dev` | `codex plugin add forge@trywith-dev` |
+| Grok | `grok plugin marketplace add TryWith/trywith-dev` | `grok plugin install forge --trust` |
+| Cursor | チームの管理者が Cursor のダッシュボードで、GitHub のリポジトリ `TryWith/trywith-dev` をチーム用マーケットプレイスとして取り込む | 取り込んだマーケットプレイスから forge を入れる |
 
 Grok が「複数のマーケットプレイスが `forge` を提供している」と言った時（旧 `trywith` が残っている時など）は、表示された指定で `grok plugin install forge@<表示された指定> --trust` と入れる。また Grok は、Claude Code が `~/.claude/plugins/marketplaces/` に取り込んだ棚のスキルも読み、そちらが Grok 自身で入れたものより優先されます。Claude Code を `trywith-dev` に移せば、Grok も新しい forge を読みます。 Cursor の CLI も同じように、Claude Code が入れたプラグイン（`~/.claude/plugins/cache/`）のスキルを、自分のものと並べて読み込む。
 
@@ -72,7 +72,7 @@ Grok が「複数のマーケットプレイスが `forge` を提供している
 
 ```bash
 /plugin marketplace remove trywith
-/plugin marketplace add TryWith/devforge-agents
+/plugin marketplace add TryWith/trywith-dev
 /plugin install forge@trywith-dev
 ```
 
@@ -106,10 +106,10 @@ TryWith 公司面向 AI 编程代理的开发用插件集，支持 Claude Code�
 
 | 代理 | 添加市场 | 安装 forge |
 |------|---------|-----------|
-| Claude Code | `/plugin marketplace add TryWith/devforge-agents` | `/plugin install forge@trywith-dev` |
-| Codex | `codex plugin marketplace add TryWith/devforge-agents` | `codex plugin add forge@trywith-dev` |
-| Grok | `grok plugin marketplace add TryWith/devforge-agents` | `grok plugin install forge --trust` |
-| Cursor | 由团队管理员在 Cursor 控制台中，将 GitHub 仓库 `TryWith/devforge-agents` 导入为团队市场 | 从该市场安装 forge |
+| Claude Code | `/plugin marketplace add TryWith/trywith-dev` | `/plugin install forge@trywith-dev` |
+| Codex | `codex plugin marketplace add TryWith/trywith-dev` | `codex plugin add forge@trywith-dev` |
+| Grok | `grok plugin marketplace add TryWith/trywith-dev` | `grok plugin install forge --trust` |
+| Cursor | 由团队管理员在 Cursor 控制台中，将 GitHub 仓库 `TryWith/trywith-dev` 导入为团队市场 | 从该市场安装 forge |
 
 如果 Grok 提示有多个市场提供 `forge`（例如旧的 `trywith` 仍在），请使用它给出的标识安装：`grok plugin install forge@<标识> --trust`。此外，Grok 也会读取 Claude Code 克隆到 `~/.claude/plugins/marketplaces/` 下的市场中的技能，并且这些副本优先于 Grok 自己安装的版本；因此将 Claude Code 迁移到 `trywith-dev` 后，Grok 也会使用新的 forge。 Cursor 的 CLI 同样会读取 Claude Code 已安装插件（`~/.claude/plugins/cache/` 下）的技能，并与自己的插件一起加载。
 
@@ -119,7 +119,7 @@ TryWith 公司面向 AI 编程代理的开发用插件集，支持 Claude Code�
 
 ```bash
 /plugin marketplace remove trywith
-/plugin marketplace add TryWith/devforge-agents
+/plugin marketplace add TryWith/trywith-dev
 /plugin install forge@trywith-dev
 ```
 
