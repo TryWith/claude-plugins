@@ -113,7 +113,7 @@ after that.
    plus `policy` and `category`, Cursor `"source": "plugins/<name>"`. Where an entry has
    a `description`, it is the manifest's.
 4. Run `node scripts/check-marketplace.mjs` and `claude plugin validate . --strict`, then
-   add the plugin to the tables in the root `README.md`, in all three languages.
+   add the plugin to the tables in the root `README.md`, `README.ja.md` and `README.zh-CN.md`.
 
 ## Non-obvious conventions
 
@@ -127,16 +127,16 @@ All command files are written in English as the **source language**. At executio
 
 When editing command files:
 - Keep prose and template strings in English
-- Do **not** hard-code Japanese / other-language strings into command files — they belong only in the trilingual README
+- Do **not** hard-code Japanese / other-language strings into command files — they belong only in the `README.ja.md` / `README.zh-CN.md` translations
 - Where a string is **read by something rather than by a person** — a `grep` in a hook, a Conventional Commits parser, a marker the command finds its own PR comment by, a literal it reads back out of its own output — say so **where that string is defined**, and say what reads it. Claude keeps it verbatim because it is an identifier, not because a list told it to. A separate "do not translate" table is a copy of that fact, and copies drift: every i18n defect in this plugin's history was a table that had fallen behind the thing it described.
 
 ### Two-level command composition
 
 `/forge:finalize` invokes other commands by name: `/commit-commands:commit-push-pr` (external plugin — must be installed separately) and `/code-review` (Claude Code bundled skill). If a user's environment uses different namespaces, the call sites in `finalize.md` need editing.
 
-### READMEs are trilingual
+### READMEs: English by default, one file per language
 
-Both `README.md` files use `[English](#english) | [日本語](#日本語) | [中文](#中文)` with anchor links. When adding or modifying user-facing docs, update **all three** sections — do not let them drift out of sync.
+The repository's default language is English. Each README is three files: `README.md` (English), `README.ja.md` (Japanese) and `README.zh-CN.md` (Chinese), at the repository root and in each plugin directory. Each file opens with the same language switcher, linking the other two by relative path. When adding or modifying user-facing docs, update **all three** files — do not let them drift out of sync. A link into a README section points at the file in the same language (`../../README.ja.md#エージェントごとに動くもの`, not `../../README.md#...`).
 
 ## License
 
