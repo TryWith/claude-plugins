@@ -73,8 +73,12 @@ language).
 ### 1. Header
 
 PR URL; reviewed head SHA (and earlier SHAs on a re-review); closing
-issues; CI state at that SHA; merge state; the worktree the run used and, when
-Step 1.1 moved its HEAD, the branch or SHA it was on before; the verification
+issues; CI state at that SHA; merge state; the worktree the run used,
+written exactly as `git rev-parse --path-format=absolute --show-toplevel`
+prints it (Step 1.1 compares it with that output on the next run) and, in
+a linked worktree, "HEAD before the review" — the branch or SHA Step 1.1
+recorded or carried over, written on every run even when this run did not
+move HEAD, so the next re-review can still put it back; the verification
 environment and how it was built (or "none" with the reason: `--no-env`, the user declined,
 or no question tool was available); the date of this run.
 

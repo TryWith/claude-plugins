@@ -45,7 +45,8 @@ first-pass reviewers already said — before forming any opinion.
   1. **Look for a previous package** in every place Step 4.1 lists. If one
      exists, this run is a re-review. Whether its header's "HEAD before the
      review" applies here depends on the worktree its header names:
-     - **This worktree** (same path as `git rev-parse --show-toplevel`):
+     - **This worktree** (the header's path equals
+       `git rev-parse --path-format=absolute --show-toplevel`):
        take "HEAD before the review" from the header instead of recording
        it again — after the earlier run, HEAD is the old PR head, not the
        user's branch. If the package's head SHA differs from the new one,
@@ -55,9 +56,10 @@ first-pass reviewers already said — before forming any opinion.
        out.
      - **Another worktree, or the git directory**: that value is where some
        other checkout was, and putting this worktree back there would move
-       it onto a branch it was never on. Continue with sub-step 2. If the
-       package's head SHA differs from the new one, Step 5 still asks
-       before anything at the new head is checked out or run here.
+       it onto a branch it was never on. This worktree has never held the
+       old head, so treat it as a first run here: continue with sub-steps 2
+       to 5, which check the new head out. Step 5 still compares the heads
+       and asks before anything at the new head is run.
   2. **Unless sub-step 1 took it from this worktree's package, record where
      HEAD is now** (`git symbolic-ref -q --short HEAD`, or `git rev-parse HEAD`
      when detached) for Step 4.
