@@ -2,7 +2,7 @@
 
 **English** | [日本語](./README.ja.md) | [中文](./README.zh-CN.md)
 
-Development plugins from TryWith Inc. for AI coding agents: **Claude Code, Codex, Cursor and Grok**.
+Development plugins for AI coding agents: **Claude Code, Codex, Cursor and Grok**.
 
 This repository is a plugin marketplace. Every plugin lives here once, and each agent reads its own catalog of it, so the same skills install on all four agents.
 

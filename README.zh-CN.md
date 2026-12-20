@@ -2,7 +2,7 @@
 
 [English](./README.md) | [日本語](./README.ja.md) | **中文**
 
-TryWith 公司面向 AI 编程代理的开发用插件集，支持 **Claude Code、Codex、Cursor 和 Grok**。
+面向 AI 编程代理的开发用插件集，支持 **Claude Code、Codex、Cursor 和 Grok**。
 
 本仓库是一个插件市场。每个插件在这里只保留一份，各代理读取各自的目录文件，因此同一套技能可以安装到这四个代理上。
 
