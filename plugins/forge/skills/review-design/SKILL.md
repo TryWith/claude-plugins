@@ -1,4 +1,5 @@
 ---
+name: review-design
 description: Review a superpowers design document (spec or plan) and judge whether it is ready for implementation.
 argument-hint: "[<path>] [--report-only]"
 ---
