@@ -12,19 +12,19 @@ A plugin for AI coding agents, written for Claude Code, that reviews your design
 
 ```bash
 # Claude Code
-/plugin marketplace add TryWith/devforge-agents
+/plugin marketplace add TryWith/trywith-dev-agent-plugins
 /plugin install forge@trywith-dev
 
 # Codex
-codex plugin marketplace add TryWith/devforge-agents
+codex plugin marketplace add TryWith/trywith-dev-agent-plugins
 codex plugin add forge@trywith-dev
 
 # Grok
-grok plugin marketplace add TryWith/devforge-agents
+grok plugin marketplace add TryWith/trywith-dev-agent-plugins
 grok plugin install forge --trust
 ```
 
-On Cursor, a team admin imports `TryWith/devforge-agents` as a team marketplace. forge was written for Claude Code: see [What works where](../../README.md#what-works-where) for what runs on the other agents, and the same page for moving from the old `trywith` marketplace.
+On Cursor, a team admin imports `TryWith/trywith-dev-agent-plugins` as a team marketplace. forge was written for Claude Code: see [What works where](../../README.md#what-works-where) for what runs on the other agents, and the same page for moving from the old `trywith` marketplace.
 
 ### Dependencies
 
@@ -204,19 +204,19 @@ needs whatever the repository's own setup docs require.
 
 ```bash
 # Claude Code
-/plugin marketplace add TryWith/devforge-agents
+/plugin marketplace add TryWith/trywith-dev-agent-plugins
 /plugin install forge@trywith-dev
 
 # Codex
-codex plugin marketplace add TryWith/devforge-agents
+codex plugin marketplace add TryWith/trywith-dev-agent-plugins
 codex plugin add forge@trywith-dev
 
 # Grok
-grok plugin marketplace add TryWith/devforge-agents
+grok plugin marketplace add TryWith/trywith-dev-agent-plugins
 grok plugin install forge --trust
 ```
 
-Cursor では、チームの管理者が `TryWith/devforge-agents` をチーム用マーケットプレイスとして取り込みます。forge は Claude Code 向けに書かれています。ほかのエージェントで動く範囲と、旧マーケットプレイス `trywith` からの移り方は、[エージェントごとに動くもの](../../README.md#エージェントごとに動くもの) を見てください。
+Cursor では、チームの管理者が `TryWith/trywith-dev-agent-plugins` をチーム用マーケットプレイスとして取り込みます。forge は Claude Code 向けに書かれています。ほかのエージェントで動く範囲と、旧マーケットプレイス `trywith` からの移り方は、[エージェントごとに動くもの](../../README.md#エージェントごとに動くもの) を見てください。
 
 ### 依存コマンド
 
@@ -386,19 +386,19 @@ checkout し、追跡ファイルに未コミットの変更があれば止ま�
 
 ```bash
 # Claude Code
-/plugin marketplace add TryWith/devforge-agents
+/plugin marketplace add TryWith/trywith-dev-agent-plugins
 /plugin install forge@trywith-dev
 
 # Codex
-codex plugin marketplace add TryWith/devforge-agents
+codex plugin marketplace add TryWith/trywith-dev-agent-plugins
 codex plugin add forge@trywith-dev
 
 # Grok
-grok plugin marketplace add TryWith/devforge-agents
+grok plugin marketplace add TryWith/trywith-dev-agent-plugins
 grok plugin install forge --trust
 ```
 
-在 Cursor 中，由团队管理员将 `TryWith/devforge-agents` 导入为团队市场。forge 是为 Claude Code 编写的：其他代理上可运行的范围，以及如何从旧市场 `trywith` 迁移，请见[各代理的可用功能](../../README.md#各代理的可用功能)。
+在 Cursor 中，由团队管理员将 `TryWith/trywith-dev-agent-plugins` 导入为团队市场。forge 是为 Claude Code 编写的：其他代理上可运行的范围，以及如何从旧市场 `trywith` 迁移，请见[各代理的可用功能](../../README.md#各代理的可用功能)。
 
 ### 依赖命令
 

@@ -7,7 +7,7 @@
     "email": "info@trywith.co.jp",
     "url": "https://trywith.co.jp"
   },
-  "repository": "https://github.com/TryWith/devforge-agents",
+  "repository": "https://github.com/TryWith/trywith-dev-agent-plugins",
   "keywords": [
     "pr",
     "ci",
