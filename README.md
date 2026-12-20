@@ -17,6 +17,8 @@ Development plugins from TryWith Inc. for AI coding agents — Claude Code, Code
 | Grok | `grok plugin marketplace add TryWith/devforge-agents` | `grok plugin install forge --trust` |
 | Cursor | A team admin imports the GitHub repository `TryWith/devforge-agents` as a team marketplace in the Cursor dashboard | Install forge from that marketplace |
 
+If Grok reports that several marketplaces provide `forge` (for example the old `trywith` one), install with the pin it prints: `grok plugin install forge@<pin> --trust`
+
 #### Moving from `TryWith/claude-plugins` (Claude Code)
 
 The marketplace used to be called `trywith`. Re-register it once:
@@ -40,8 +42,8 @@ forge was written for Claude Code. On the other agents it installs, but parts of
 | | Claude Code | Codex | Cursor | Grok |
 |---|---|---|---|---|
 | Add the marketplace and install forge | ✅ | ✅ | not yet verified | ✅ |
-| `review-design`, `review-pr` (skills) | ✅ | installs; running it not yet verified (choice cards are Claude Code-only, so expect plain-text questions) | not yet verified | same as Codex |
-| `finalize`, `watch` (commands) | ✅ | not expected to work: Codex may not list `commands/` at all, and both call `/code-review`, `/security-review` and `/commit-commands:commit-push-pr` (not verified) | not expected to work: they call those Claude Code commands (not verified) | same as Cursor |
+| `review-design`, `review-pr` (skills) | ✅ | ✅ Codex lists and reads both. It has no `AskUserQuestion`, so `review-design` falls back to its report-only mode (a full review run not yet verified) | not yet verified | installs, with both skills in place; running them not yet verified |
+| `finalize`, `watch` (commands) | ✅ | not available: Codex does not list them (verified) | not expected to work: they call `/code-review`, `/security-review` and `/commit-commands:commit-push-pr` (not verified) | same as Cursor |
 
 ### Contributing
 
@@ -61,6 +63,8 @@ To add a plugin, see *Adding a plugin* in [`CLAUDE.md`](./CLAUDE.md): one direct
 | Codex | `codex plugin marketplace add TryWith/devforge-agents` | `codex plugin add forge@trywith-dev` |
 | Grok | `grok plugin marketplace add TryWith/devforge-agents` | `grok plugin install forge --trust` |
 | Cursor | チームの管理者が Cursor のダッシュボードで、GitHub のリポジトリ `TryWith/devforge-agents` をチーム用マーケットプレイスとして取り込む | 取り込んだマーケットプレイスから forge を入れる |
+
+Grok が「複数のマーケットプレイスが `forge` を提供している」と言った時（旧 `trywith` が残っている時など）は、表示された指定で `grok plugin install forge@<表示された指定> --trust` と入れる
 
 #### `TryWith/claude-plugins` から移る場合（Claude Code）
 
@@ -85,8 +89,8 @@ forge は Claude Code 向けに書かれています。ほかのエージェン�
 | | Claude Code | Codex | Cursor | Grok |
 |---|---|---|---|---|
 | マーケットプレイスの追加と forge のインストール | ✅ | ✅ | 未確認 | ✅ |
-| `review-design`・`review-pr`（スキル） | ✅ | 入る。実行は未確認（選択肢カードは Claude Code の機能なので、文章での質問になる見込み） | 未確認 | Codex と同じ |
-| `finalize`・`watch`（コマンド） | ✅ | 動かない見込み。Codex は `commands/` をそもそも一覧に出さない可能性があり、どちらも `/code-review`・`/security-review`・`/commit-commands:commit-push-pr` を呼ぶ（未確認） | 動かない見込み。それらの Claude Code のコマンドを呼ぶため（未確認） | Cursor と同じ |
+| `review-design`・`review-pr`（スキル） | ✅ | ✅ 2 つとも一覧に出て、中身も読める。`AskUserQuestion` が無いので、`review-design` はレポートだけを出す形で動く（レビューを最後まで走らせるのは未確認） | 未確認 | 入る。2 つのスキルもそろう。実行は未確認 |
+| `finalize`・`watch`（コマンド） | ✅ | 使えない。Codex の一覧に出ない（確かめた） | 動かない見込み。`/code-review`・`/security-review`・`/commit-commands:commit-push-pr` を呼ぶため（未確認） | Cursor と同じ |
 
 ### コントリビュート
 
@@ -106,6 +110,8 @@ TryWith 公司面向 AI 编程代理的开发用插件集，支持 Claude Code�
 | Codex | `codex plugin marketplace add TryWith/devforge-agents` | `codex plugin add forge@trywith-dev` |
 | Grok | `grok plugin marketplace add TryWith/devforge-agents` | `grok plugin install forge --trust` |
 | Cursor | 由团队管理员在 Cursor 控制台中，将 GitHub 仓库 `TryWith/devforge-agents` 导入为团队市场 | 从该市场安装 forge |
+
+如果 Grok 提示有多个市场提供 `forge`（例如旧的 `trywith` 仍在），请使用它给出的标识安装：`grok plugin install forge@<标识> --trust`
 
 #### 从 `TryWith/claude-plugins` 迁移（Claude Code）
 
@@ -130,8 +136,8 @@ forge 是为 Claude Code 编写的。其他代理也可以安装，但其中部�
 | | Claude Code | Codex | Cursor | Grok |
 |---|---|---|---|---|
 | 添加市场并安装 forge | ✅ | ✅ | 尚未验证 | ✅ |
-| `review-design`、`review-pr`（技能） | ✅ | 可安装；运行尚未验证（选项卡片是 Claude Code 的功能，预计改为文字提问） | 尚未验证 | 同 Codex |
-| `finalize`、`watch`（命令） | ✅ | 预计无法运行：Codex 可能根本不列出 `commands/`，且两者都会调用 `/code-review`、`/security-review` 和 `/commit-commands:commit-push-pr`（尚未验证） | 预计无法运行：会调用这些 Claude Code 命令（尚未验证） | 同 Cursor |
+| `review-design`、`review-pr`（技能） | ✅ | ✅ Codex 能列出并读取这两个技能。由于没有 `AskUserQuestion`，`review-design` 会退回到只输出报告的模式（完整评审运行尚未验证） | 尚未验证 | 可安装，两个技能均已就位；运行尚未验证 |
+| `finalize`、`watch`（命令） | ✅ | 不可用：Codex 不会列出它们（已验证） | 预计无法运行：会调用 `/code-review`、`/security-review` 和 `/commit-commands:commit-push-pr`（尚未验证） | 同 Cursor |
 
 ### 贡献
 
