@@ -24,7 +24,7 @@ grok plugin marketplace add TryWith/trywith-dev-agent-plugins
 grok plugin install forge --trust
 ```
 
-On Cursor, a team admin imports `TryWith/trywith-dev-agent-plugins` as a team marketplace. forge was written for Claude Code: see [What works where](../../README.md#what-works-where) for what runs on the other agents, and the same page for moving from the old `trywith` marketplace.
+On Cursor, run `cursor-agent plugin marketplace add https://github.com/TryWith/trywith-dev-agent-plugins` for yourself, or a team admin imports the repository as a team marketplace. forge was written for Claude Code: see [What works where](../../README.md#what-works-where) for what runs on the other agents, and the same page for moving from the old `trywith` marketplace.
 
 ### Dependencies
 
@@ -216,7 +216,7 @@ grok plugin marketplace add TryWith/trywith-dev-agent-plugins
 grok plugin install forge --trust
 ```
 
-Cursor では、チームの管理者が `TryWith/trywith-dev-agent-plugins` をチーム用マーケットプレイスとして取り込みます。forge は Claude Code 向けに書かれています。ほかのエージェントで動く範囲と、旧マーケットプレイス `trywith` からの移り方は、[エージェントごとに動くもの](../../README.md#エージェントごとに動くもの) を見てください。
+Cursor では、自分用には `cursor-agent plugin marketplace add https://github.com/TryWith/trywith-dev-agent-plugins` を実行します。チームでは、管理者がこのリポジトリをチーム用マーケットプレイスとして取り込みます。forge は Claude Code 向けに書かれています。ほかのエージェントで動く範囲と、旧マーケットプレイス `trywith` からの移り方は、[エージェントごとに動くもの](../../README.md#エージェントごとに動くもの) を見てください。
 
 ### 依存コマンド
 
@@ -398,7 +398,7 @@ grok plugin marketplace add TryWith/trywith-dev-agent-plugins
 grok plugin install forge --trust
 ```
 
-在 Cursor 中，由团队管理员将 `TryWith/trywith-dev-agent-plugins` 导入为团队市场。forge 是为 Claude Code 编写的：其他代理上可运行的范围，以及如何从旧市场 `trywith` 迁移，请见[各代理的可用功能](../../README.md#各代理的可用功能)。
+在 Cursor 中，个人使用时运行 `cursor-agent plugin marketplace add https://github.com/TryWith/trywith-dev-agent-plugins`；团队使用时由团队管理员将该仓库导入为团队市场。forge 是为 Claude Code 编写的：其他代理上可运行的范围，以及如何从旧市场 `trywith` 迁移，请见[各代理的可用功能](../../README.md#各代理的可用功能)。
 
 ### 依赖命令
 
