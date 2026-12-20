@@ -42,7 +42,7 @@ forge was written for Claude Code. On the other agents it installs, but parts of
 | | Claude Code | Codex | Cursor | Grok |
 |---|---|---|---|---|
 | Add the marketplace and install forge | ✅ | ✅ | not yet verified (team-marketplace import); a copy of `plugins/forge` placed in `~/.cursor/plugins/local/` loads (a symlink there does not) | ✅ |
-| `review-design`, `review-pr` (skills) | ✅ | ✅ Codex lists and reads both. It has no `AskUserQuestion`, so `review-design` falls back to its report-only mode (a full review run not yet verified) | ✅ Cursor's CLI lists and reads both from the local copy. It has `AskQuestion`, not `AskUserQuestion`, so `review-design` falls back to report-only (a full review run not yet verified) | ✅ Grok lists and reads both, and like Codex falls back to report-only without `AskUserQuestion` (checked with the old `trywith` copy — see the note under Install; a full review run not yet verified) |
+| `review-design`, `review-pr` (skills) | ✅ | ✅ Codex lists and reads both. It has no `AskUserQuestion`, so `review-design` falls back to its report-only mode — a full run on a spec completed with a verdict report (verified) | ✅ Cursor's CLI lists and reads both from the local copy. It has `AskQuestion`, not `AskUserQuestion`, so `review-design` falls back to report-only (a full review run not yet verified) | ✅ Grok lists and reads both, and like Codex falls back to report-only without `AskUserQuestion` (checked with the old `trywith` copy — see the note under Install; a full review run not yet verified) |
 | `finalize`, `watch` (commands) | ✅ | not available: Codex does not list them (verified) | not expected to work: they call `/code-review`, `/security-review` and `/commit-commands:commit-push-pr` (not verified) | same as Cursor |
 
 ### Contributing
@@ -89,7 +89,7 @@ forge は Claude Code 向けに書かれています。ほかのエージェン�
 | | Claude Code | Codex | Cursor | Grok |
 |---|---|---|---|---|
 | マーケットプレイスの追加と forge のインストール | ✅ | ✅ | 未確認（チーム用マーケットプレイスへの取り込み）。`plugins/forge` の写しを `~/.cursor/plugins/local/` に置くと読み込まれる（シンボリックリンクでは読み込まれない） | ✅ |
-| `review-design`・`review-pr`（スキル） | ✅ | ✅ 2 つとも一覧に出て、中身も読める。`AskUserQuestion` が無いので、`review-design` はレポートだけを出す形で動く（レビューを最後まで走らせるのは未確認） | ✅ Cursor の CLI はローカルの写しから 2 つとも一覧に出して読める。あるのは `AskUserQuestion` ではなく `AskQuestion` なので、`review-design` はレポートだけを出す形になる（レビューを最後まで走らせるのは未確認） | ✅ 2 つとも一覧に出て読める。Codex と同じく、`AskUserQuestion` が無いのでレポートだけを出す形になる（インストールの節の注にある旧 `trywith` の写しで確認。レビューを最後まで走らせるのは未確認） |
+| `review-design`・`review-pr`（スキル） | ✅ | ✅ 2 つとも一覧に出て、中身も読める。`AskUserQuestion` が無いので、`review-design` はレポートだけを出す形で動く。設計書 1 本を最後まで走らせ、判定つきのレポートが出た（確かめた） | ✅ Cursor の CLI はローカルの写しから 2 つとも一覧に出して読める。あるのは `AskUserQuestion` ではなく `AskQuestion` なので、`review-design` はレポートだけを出す形になる（レビューを最後まで走らせるのは未確認） | ✅ 2 つとも一覧に出て読める。Codex と同じく、`AskUserQuestion` が無いのでレポートだけを出す形になる（インストールの節の注にある旧 `trywith` の写しで確認。レビューを最後まで走らせるのは未確認） |
 | `finalize`・`watch`（コマンド） | ✅ | 使えない。Codex の一覧に出ない（確かめた） | 動かない見込み。`/code-review`・`/security-review`・`/commit-commands:commit-push-pr` を呼ぶため（未確認） | Cursor と同じ |
 
 ### コントリビュート
@@ -136,7 +136,7 @@ forge 是为 Claude Code 编写的。其他代理也可以安装，但其中部�
 | | Claude Code | Codex | Cursor | Grok |
 |---|---|---|---|---|
 | 添加市场并安装 forge | ✅ | ✅ | 尚未验证（导入团队市场）；将 `plugins/forge` 的副本放到 `~/.cursor/plugins/local/` 下即可加载（符号链接不会被加载） | ✅ |
-| `review-design`、`review-pr`（技能） | ✅ | ✅ Codex 能列出并读取这两个技能。由于没有 `AskUserQuestion`，`review-design` 会退回到只输出报告的模式（完整评审运行尚未验证） | ✅ Cursor 的 CLI 能从本地副本列出并读取这两个技能。它只有 `AskQuestion` 而没有 `AskUserQuestion`，因此 `review-design` 会退回到只输出报告的模式（完整评审运行尚未验证） | ✅ Grok 能列出并读取这两个技能，与 Codex 一样在没有 `AskUserQuestion` 时退回到只输出报告的模式（使用“安装”一节说明中提到的旧 `trywith` 副本验证；完整评审运行尚未验证） |
+| `review-design`、`review-pr`（技能） | ✅ | ✅ Codex 能列出并读取这两个技能。由于没有 `AskUserQuestion`，`review-design` 会退回到只输出报告的模式；已对一份设计文档完整运行，并输出了带结论的报告（已验证） | ✅ Cursor 的 CLI 能从本地副本列出并读取这两个技能。它只有 `AskQuestion` 而没有 `AskUserQuestion`，因此 `review-design` 会退回到只输出报告的模式（完整评审运行尚未验证） | ✅ Grok 能列出并读取这两个技能，与 Codex 一样在没有 `AskUserQuestion` 时退回到只输出报告的模式（使用“安装”一节说明中提到的旧 `trywith` 副本验证；完整评审运行尚未验证） |
 | `finalize`、`watch`（命令） | ✅ | 不可用：Codex 不会列出它们（已验证） | 预计无法运行：会调用 `/code-review`、`/security-review` 和 `/commit-commands:commit-push-pr`（尚未验证） | 同 Cursor |
 
 ### 贡献
