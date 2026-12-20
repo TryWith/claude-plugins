@@ -75,20 +75,32 @@ first-pass reviewers already said — before forming any opinion.
      disk now:
 
      ```bash
-     git diff --name-only HEAD refs/remotes/pr/<n> -- ':(glob)**/.claude/**' \
-       ':(glob)**/.mcp.json' ':(glob)**/CLAUDE.md' ':(glob)**/CLAUDE.local.md' \
-       ':(glob)**/.forge/**'
+     git diff --name-only HEAD refs/remotes/pr/<n> -- \
+       ':(top,glob)**/.claude' ':(top,glob)**/.claude/**' \
+       ':(top,glob)**/.mcp.json' ':(top,glob)**/CLAUDE.md' \
+       ':(top,glob)**/CLAUDE.local.md' \
+       ':(top,glob)**/.forge' ':(top,glob)**/.forge/**'
      ```
+
+     `top` makes the patterns start at the worktree's root, so the command
+     sees the whole tree from whatever directory it runs in; without it a
+     pattern only covers the current directory and below. The bare `.claude`
+     and `.forge` patterns catch a PR that makes either one a symlink, which
+     the `/**` patterns alone do not.
 
      If it prints anything, do not check out: list those paths as a
      checklist item (`.forge/` because a PR could plant a forged previous
      package there), read the head through git, and leave running it to
      Step 3.1's plan, which names these paths and builds a separate
      worktree after a "yes".
-  5. **Check out with hooks off:**
-     `git -c core.hooksPath=/dev/null checkout --detach refs/remotes/pr/<n>`.
+  5. **Check out with hooks off, keeping ignored files:**
+     `git -c core.hooksPath=/dev/null checkout --no-overwrite-ignore --detach refs/remotes/pr/<n>`.
      A repository whose `core.hooksPath` is relative (`.husky`, `.githooks`)
-     would otherwise run the PR's own `post-checkout` hook here. Then check
+     would otherwise run the PR's own `post-checkout` hook here. And git
+     treats ignored files as expendable: when the PR tracks a path that is
+     ignored here — a `.env`, say — a plain checkout overwrites the user's
+     file without a word; `--no-overwrite-ignore` makes git refuse instead.
+     Then check
      that `git rev-parse HEAD` equals the head SHA from `gh`; if git refuses
      or the two differ, stop and say so.
 - Diff against the merge base with

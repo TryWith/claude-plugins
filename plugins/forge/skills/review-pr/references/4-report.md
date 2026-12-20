@@ -15,7 +15,17 @@ REVIEW_DIR="$(git rev-parse --path-format=absolute --show-toplevel)/.forge/revie
 REVIEW_DIR="$(git rev-parse --path-format=absolute --git-common-dir)/forge/review-pr/<owner>/<repo>"
 ```
 
-Create it with `mkdir -p`.
+Create it with `mkdir -p`. In a linked worktree, also write a file
+`.forge/.gitignore` at the worktree's top containing the single line `*`
+(skip it if it is already there):
+
+```bash
+printf '*\n' > "$(git rev-parse --path-format=absolute --show-toplevel)/.forge/.gitignore"
+```
+
+`/forge:finalize` and `/forge:watch` stage with `git add .`, and so do many
+people by hand; without this file that sweeps the package — environment
+URLs, test-account names — into the next commit and push.
 
 Take `<owner>/<repo>` from the PR's `url` field fetched in Step 1.1,
 lower-cased — not from what the user typed — so every run spells the same
@@ -26,10 +36,12 @@ directory.
 
 A session in a linked worktree cannot Write or Edit under the clone's
 shared `.git` — the desktop app's worktree guard refuses it — so there the
-files live in the worktree. The price: `.forge/` is untracked and shows in
-`git status`. Never `git add` it, and do not edit any ignore file to hide
-it. It also lives only as long as that worktree: removing or recreating the
-worktree loses it, and another worktree of the clone has its own `.forge/`.
+files live in the worktree. The price: `.forge/` is untracked. Its own
+`.gitignore` keeps it out of `git status` and `git add`; never `git add -f`
+it, and do not edit the repository's ignore files (`.gitignore`,
+`.git/info/exclude`) for it. It also lives only as long as that worktree:
+removing or recreating the worktree loses it, and another worktree of the
+clone has its own `.forge/`.
 Elsewhere the files go under the git directory, invisible to `git status`
 and `git add`, so they can never be committed by accident;
 `--git-common-dir` (not `--git-dir`) makes that path the same from every
@@ -49,7 +61,13 @@ Skip a file that git tracks at that worktree's `HEAD` or at `pr/<n>`
 (`git -C <that worktree> ls-files --error-unmatch <path>`,
 `git cat-file -e refs/remotes/pr/<n>:<path relative to that worktree's top>`): it came
 from a branch, not from an earlier run, and a PR can plant one. If several
-remain, take the one whose header has the latest date, and say which.
+remain, take this worktree's own when it has one, even when another is
+newer: Step 1.1 takes "HEAD before the review" and the old head SHA from
+it, and a newer package from another worktree would make this worktree
+look like a first run — recording the old PR head as the user's branch and
+checking the new head out without Step 5's question. Otherwise take the one
+whose header has the latest date. Say which one you took, and name the
+others.
 Read it from where it was found and write the update to `$REVIEW_DIR`.
 
 Then print a short chat summary (4.5). Do not paste the whole package into
@@ -159,8 +177,8 @@ Written to be posted as a GitHub review by the human:
 Five to ten lines: reviewed SHA; overall picture; the Important findings;
 **the number of to-do items and the first one to do**; the two file paths;
 and the choice the user has next. In a linked worktree add two lines: the
-files are untracked and disappear with the worktree (copy them elsewhere to
-keep them); and HEAD is detached at the PR head (or, when Step 1.1 did not
+files are untracked — hidden from `git status` by `.forge/.gitignore` — and
+disappear with the worktree (copy them elsewhere to keep them); and HEAD is detached at the PR head (or, when Step 1.1 did not
 check it out, why not), with the command that puts it back on the branch
 recorded in the header — until then a commit made here lands on no branch. Then stop. Do not post, approve, or
 comment on the PR unless the user asks.

@@ -127,7 +127,7 @@ worktree, it checks the PR head out there, detached and with git hooks
 off, and stops if tracked files have uncommitted changes; if the PR changes
 Claude Code settings or `CLAUDE.md`, it leaves the head off disk until you
 agree to run the PR's code. In a primary checkout it checks nothing out.
-Files under `.forge/` are untracked and go away with the worktree. It does not post to GitHub unless
+Files under `.forge/` are untracked, kept out of `git add` by their own `.gitignore`, and go away with the worktree. It does not post to GitHub unless
 you ask it to, and never decides the verdict; it re-checks the head commit
 before you submit. Building an environment runs the PR's code on your
 machine, so the run asks first; pass `--no-env` to skip it.
@@ -302,7 +302,7 @@ worktree の中で実行すると PR の head をそこに detached で、git �
 checkout し、追跡ファイルに未コミットの変更があれば止まります。PR が Claude Code
 の設定や `CLAUDE.md` を変えている場合は、PR のコードを実行してよいとあなたが答え
 るまで head をディスクに置きません。本体のチェックアウトでは何も checkout しませ
-ん。`.forge/` の下のファイルは未追跡で、worktree と一緒に消えます。頼まれない限り GitHub には投稿せず、結論の判断はしま
+ん。`.forge/` の下のファイルは未追跡で、専用の `.gitignore` により `git add` に拾われず、worktree と一緒に消えます。頼まれない限り GitHub には投稿せず、結論の判断はしま
 せん。提出前には head のコミットを確認し直します。環境を作ると PR のコードを
 手元で実行するため、先に確認を取ります。環境を作らない場合は `--no-env` を
 付けます。
@@ -464,7 +464,7 @@ superpowers:brainstorming  →  /forge:review-design  →  superpowers:writing-p
 路径。在 worktree 中运行时，会在关闭 git hook 的情况下把 PR 的 head 以 detached 方式
 checkout 到该 worktree，若已跟踪文件有未提交的改动则会停止；若 PR 修改了 Claude Code
 的设置或 `CLAUDE.md`，在你同意运行 PR 的代码之前不会把 head 放到磁盘上。在主检出中不
-会 checkout 任何内容。`.forge/` 下的文件未被跟踪，会随 worktree 一起消失。除非你要求，它不会向
+会 checkout 任何内容。`.forge/` 下的文件未被跟踪，其自带的 `.gitignore` 使它们不会被 `git add` 收入，并会随 worktree 一起消失。除非你要求，它不会向
 GitHub 发布内容，也不替你做结论；提交前会重新确认 head 提交。搭建环境会在
 本机运行 PR 的代码，因此会先征求确认；若不搭建环境，请加上 `--no-env`。
 
