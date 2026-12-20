@@ -29,15 +29,18 @@ replace the old `pr/<n>` — and confirm `pr/<n>` is the new head SHA before
 anything else.
 
 The earlier "yes" was for the old head; the new one is code the user has
-not agreed to run. Before moving the worktree or running anything at the
+not agreed to run. Before moving the checkout or running anything at the
 new head, ask again the way Step 3.1 does: name the new SHA, the authors of
 the new commits, and whether the old head is still its ancestor (if not,
 it was a force-push), and show the delta's changes to setup
 docs, scripts, dependency manifests and any rebuild notes as a diff. On
-"no", or when no question tool is available, keep the worktree at the old
+"no", or when no question tool is available, keep the checkout at the old
 head and mark the affected checks "pending (new head not run)".
 
-After a "yes", move the verification worktree to the new head, follow
+After a "yes", move the checkout to the new head — in a linked worktree
+with Step 1.1's sub-steps 3 to 5 (clean-tree check, the list of files the
+session acts on, checkout with hooks off), otherwise the verification
+worktree — follow
 the rebuild notes the question showed, re-run E2E and the affected checks,
 and update the Status column with the new SHA prefix. Keep earlier human results but mark which
 SHA they were done at; ask the human to redo a hands-on check only when
