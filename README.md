@@ -40,8 +40,8 @@ forge was written for Claude Code. On the other agents it installs, but parts of
 | | Claude Code | Codex | Cursor | Grok |
 |---|---|---|---|---|
 | Add the marketplace and install forge | ✅ | ✅ | not yet verified | ✅ |
-| `review-design`, `review-pr` (skills) | ✅ | installs; running it not yet verified — no choice cards | not yet verified | installs; running it not yet verified — no choice cards |
-| `finalize`, `watch` (commands) | ✅ | not expected to work: they call `/code-review`, `/security-review` and `/commit-commands:commit-push-pr` | same as Codex | same as Codex |
+| `review-design`, `review-pr` (skills) | ✅ | installs; running it not yet verified (choice cards are Claude Code-only, so expect plain-text questions) | not yet verified | same as Codex |
+| `finalize`, `watch` (commands) | ✅ | not expected to work: Codex may not list `commands/` at all, and both call `/code-review`, `/security-review` and `/commit-commands:commit-push-pr` (not verified) | not expected to work: they call those Claude Code commands (not verified) | same as Cursor |
 
 ### Contributing
 
@@ -85,8 +85,8 @@ forge は Claude Code 向けに書かれています。ほかのエージェン�
 | | Claude Code | Codex | Cursor | Grok |
 |---|---|---|---|---|
 | マーケットプレイスの追加と forge のインストール | ✅ | ✅ | 未確認 | ✅ |
-| `review-design`・`review-pr`（スキル） | ✅ | 入る。実行は未確認。選択肢カードは出ない | 未確認 | 入る。実行は未確認。選択肢カードは出ない |
-| `finalize`・`watch`（コマンド） | ✅ | 動かない見込み。`/code-review`・`/security-review`・`/commit-commands:commit-push-pr` を呼ぶため | Codex と同じ | Codex と同じ |
+| `review-design`・`review-pr`（スキル） | ✅ | 入る。実行は未確認（選択肢カードは Claude Code の機能なので、文章での質問になる見込み） | 未確認 | Codex と同じ |
+| `finalize`・`watch`（コマンド） | ✅ | 動かない見込み。Codex は `commands/` をそもそも一覧に出さない可能性があり、どちらも `/code-review`・`/security-review`・`/commit-commands:commit-push-pr` を呼ぶ（未確認） | 動かない見込み。それらの Claude Code のコマンドを呼ぶため（未確認） | Cursor と同じ |
 
 ### コントリビュート
 
@@ -130,8 +130,8 @@ forge 是为 Claude Code 编写的。其他代理也可以安装，但其中部�
 | | Claude Code | Codex | Cursor | Grok |
 |---|---|---|---|---|
 | 添加市场并安装 forge | ✅ | ✅ | 尚未验证 | ✅ |
-| `review-design`、`review-pr`（技能） | ✅ | 可安装；运行尚未验证，不显示选项卡片 | 尚未验证 | 可安装；运行尚未验证，不显示选项卡片 |
-| `finalize`、`watch`（命令） | ✅ | 预计无法运行：会调用 `/code-review`、`/security-review` 和 `/commit-commands:commit-push-pr` | 同 Codex | 同 Codex |
+| `review-design`、`review-pr`（技能） | ✅ | 可安装；运行尚未验证（选项卡片是 Claude Code 的功能，预计改为文字提问） | 尚未验证 | 同 Codex |
+| `finalize`、`watch`（命令） | ✅ | 预计无法运行：Codex 可能根本不列出 `commands/`，且两者都会调用 `/code-review`、`/security-review` 和 `/commit-commands:commit-push-pr`（尚未验证） | 预计无法运行：会调用这些 Claude Code 命令（尚未验证） | 同 Cursor |
 
 ### 贡献
 

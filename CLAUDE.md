@@ -28,9 +28,10 @@ node plugins/forge/evals/check-patterns.mjs
 
 `claude plugin validate` reads only the Claude Code catalog and manifest.
 `check-marketplace.mjs` is what keeps the other agents' copies in step with it:
-the same plugins in all three catalogs, one source directory, the same `name`,
-`version`, `description` and `license` in all three manifests, and a `name` in
-every `SKILL.md` equal to its directory.
+the same plugins in all three catalogs, every directory under `plugins/` listed,
+one source directory, the same `name`, `version`, `description`, `license`,
+`author`, `repository` and `keywords` in all three manifests, `"skills": "./skills/"`
+in the Codex and Cursor ones, and a `name` in every `SKILL.md` equal to its directory.
 
 `claude plugin validate` is the check to run on a manifest, not `jq`. `jq -e .`
 only proves the file is JSON: it passes a manifest whose fields Claude Code

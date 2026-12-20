@@ -11,8 +11,10 @@
 //   1. every catalog is named trywith-dev and lists the same plugins
 //   2. each plugin's source is the same directory in every catalog, exists, and
 //      holds one manifest per agent
-//   3. a plugin's manifests agree on name, version, description and license,
-//      and the license is Apache-2.0
+//   3. a plugin's manifests agree on name, version, description, license,
+//      author, repository and keywords; the license is Apache-2.0; and the
+//      Codex and Cursor manifests point at ./skills/
+//   7. every directory under plugins/ is listed in the catalogs
 //   4. a catalog entry's description, where it has one, is the plugin's
 //   5. every skills/<dir>/ holds a SKILL.md whose frontmatter has a
 //      description and a name equal to <dir>
@@ -32,7 +34,10 @@ const CATALOGS = [
   { file: '.cursor-plugin/marketplace.json', entryKeys: ['name', 'source', 'description'] },
 ];
 const MANIFESTS = ['.claude-plugin/plugin.json', '.codex-plugin/plugin.json', '.cursor-plugin/plugin.json'];
-const SHARED_FIELDS = ['name', 'version', 'description', 'license'];
+// Manifests that must say where the skills are, and the one value they may say.
+const SKILLS_PATH = { manifests: ['.codex-plugin/plugin.json', '.cursor-plugin/plugin.json'], value: './skills/' };
+const SHARED_FIELDS = ['name', 'version', 'description', 'license', 'author', 'repository', 'keywords'];
+const PLUGINS_DIR = 'plugins';
 
 function sourcePath(source) {
   return typeof source === 'string' ? source : source?.path;
@@ -122,6 +127,9 @@ export function checkMarketplace(root) {
     for (const m of manifests) {
       if (m.json.name !== name) failures.push(`${m.file}: name is ${JSON.stringify(m.json.name)}, catalogs list "${name}"`);
       if (m.json.license !== LICENSE) failures.push(`${m.file}: license is ${JSON.stringify(m.json.license)}, expected "${LICENSE}"`);
+      if (SKILLS_PATH.manifests.some((s) => m.file.endsWith(s)) && m.json.skills !== SKILLS_PATH.value) {
+        failures.push(`${m.file}: skills is ${JSON.stringify(m.json.skills)}, expected "${SKILLS_PATH.value}"`);
+      }
     }
     const description = manifests[0]?.json.description;
     for (const { entry, where } of p.entries) {
@@ -148,6 +156,15 @@ export function checkMarketplace(root) {
       if (!fm.description) failures.push(`${rel(file)}: frontmatter has no description`);
       if (!fm.name) failures.push(`${rel(file)}: frontmatter has no name`);
       else if (fm.name !== d.name) failures.push(`${rel(file)}: name is "${fm.name}", expected the directory name "${d.name}"`);
+    }
+  }
+
+  const listed = new Set([...plugins.values()].flatMap((p) => [...p.dirs.keys()]));
+  const pluginsDir = path.join(root, PLUGINS_DIR);
+  if (fs.existsSync(pluginsDir)) {
+    for (const d of fs.readdirSync(pluginsDir, { withFileTypes: true })) {
+      const dir = path.join(pluginsDir, d.name);
+      if (d.isDirectory() && !listed.has(dir)) failures.push(`${rel(dir)}: is in no catalog`);
     }
   }
 

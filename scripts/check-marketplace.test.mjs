@@ -95,7 +95,22 @@ test('reports catalogs whose sources disagree', () => {
   assertReports(root, 'demo', 'source');
 });
 
+test('reports a plugin directory listed in no catalog', () => {
+  const root = makeRepo((r) => fs.cpSync(path.join(r, 'plugins/demo'), path.join(r, 'plugins/orphan'), { recursive: true }));
+  assertReports(root, 'plugins/orphan');
+});
+
 // Rule 3: the three manifests agree, and the license is Apache-2.0
+test('reports manifests that disagree on repository, author or keywords', () => {
+  for (const [field, value] of [['repository', 'https://x'], ['author', { name: 'Z' }], ['keywords', ['x']]]) {
+    const root = makeRepo((r) => editJson(r, 'plugins/demo/.codex-plugin/plugin.json', (j) => { j[field] = value; }));
+    assertReports(root, field);
+  }
+});
+test('reports a Codex or Cursor manifest whose skills path is not ./skills/', () => {
+  const root = makeRepo((r) => editJson(r, 'plugins/demo/.cursor-plugin/plugin.json', (j) => { j.skills = './skillz/'; }));
+  assertReports(root, '.cursor-plugin/plugin.json', 'skills');
+});
 test('reports manifests that disagree on version', () => {
   const root = makeRepo((r) => editJson(r, 'plugins/demo/.cursor-plugin/plugin.json', (j) => { j.version = '1.0.1'; }));
   assertReports(root, 'version');
