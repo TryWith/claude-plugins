@@ -43,15 +43,24 @@ first-pass reviewers already said — before forming any opinion.
   the user wants the head run.
 - In the review worktree, before checking anything out:
   1. **Look for a previous package** in every place Step 4.1 lists. If one
-     exists, this run is a re-review: take "HEAD before the review" from its
-     header instead of recording it again — after an earlier run, HEAD is
-     the old PR head, not the user's branch. If the package's head SHA
-     differs from the new one, do not check out now: the new head is code
-     the user has not agreed to put on disk, so read it through git and let
-     Step 5 ask first. If it is the same SHA and HEAD is already there,
-     nothing needs checking out.
-  2. **Otherwise record where HEAD is now** (`git symbolic-ref -q --short HEAD`,
-     or `git rev-parse HEAD` when detached) for Step 4.
+     exists, this run is a re-review. Whether its header's "HEAD before the
+     review" applies here depends on the worktree its header names:
+     - **This worktree** (same path as `git rev-parse --show-toplevel`):
+       take "HEAD before the review" from the header instead of recording
+       it again — after the earlier run, HEAD is the old PR head, not the
+       user's branch. If the package's head SHA differs from the new one,
+       do not check out now: the new head is code the user has not agreed
+       to put on disk, so read it through git and let Step 5 ask first. If
+       it is the same SHA and HEAD is already there, nothing needs checking
+       out.
+     - **Another worktree, or the git directory**: that value is where some
+       other checkout was, and putting this worktree back there would move
+       it onto a branch it was never on. Continue with sub-step 2. If the
+       package's head SHA differs from the new one, Step 5 still asks
+       before anything at the new head is checked out or run here.
+  2. **Unless sub-step 1 took it from this worktree's package, record where
+     HEAD is now** (`git symbolic-ref -q --short HEAD`, or `git rev-parse HEAD`
+     when detached) for Step 4.
   3. **Stop on local changes.** Run `git status --porcelain --untracked-files=no`;
      if it prints anything, stop and tell the user — never stash, reset or
      discard their changes.

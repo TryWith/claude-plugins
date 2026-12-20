@@ -45,9 +45,9 @@ package under the git directory:
   `git worktree list --porcelain` prints, this one included;
 - `$(git rev-parse --path-format=absolute --git-common-dir)/forge/review-pr/<owner>/<repo>/`.
 
-Skip a file that git tracks at `HEAD` or at `pr/<n>`
-(`git ls-files --error-unmatch <path>`,
-`git cat-file -e refs/remotes/pr/<n>:<path relative to the top>`): it came
+Skip a file that git tracks at that worktree's `HEAD` or at `pr/<n>`
+(`git -C <that worktree> ls-files --error-unmatch <path>`,
+`git cat-file -e refs/remotes/pr/<n>:<path relative to that worktree's top>`): it came
 from a branch, not from an earlier run, and a PR can plant one. If several
 remain, take the one whose header has the latest date, and say which.
 Read it from where it was found and write the update to `$REVIEW_DIR`.
