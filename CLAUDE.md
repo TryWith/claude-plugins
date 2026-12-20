@@ -4,12 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repository is
 
-A Claude Code plugin marketplace published as `TryWith/claude-plugins`. **There is no build pipeline** — every "command" is a markdown file that Claude reads and interprets at invocation time, and the only executable code in the repository is the eval suite's fixtures and its grader-pattern checker. Behaviour is checked by an eval suite under `plugins/forge/evals/` (see *Validation*). Currently ships one plugin: `forge`.
+A marketplace of development plugins for AI coding agents — Claude Code, Codex, Cursor and Grok — published as `TryWith/devforge-agents` under the marketplace name `trywith-dev`. Each agent reads its own catalog and its own manifest in each plugin; the skills themselves exist once. **There is no build pipeline** — every "command" is a markdown file that the agent reads and interprets at invocation time, and the only executable code in the repository is the eval suite's fixtures, its grader-pattern checker, and the catalog checker under `scripts/`. Behaviour is checked by an eval suite under `plugins/forge/evals/` (see *Validation*). Currently ships one plugin: `forge`, written for Claude Code; the root `README.md` says what of it works on the other agents.
 
 ## Repository layout
 
-- `.claude-plugin/marketplace.json` — marketplace manifest (registers plugins)
-- `plugins/<name>/.claude-plugin/plugin.json` — per-plugin manifest
+- `.claude-plugin/marketplace.json` — catalog read by Claude Code (and Grok)
+- `.agents/plugins/marketplace.json` — catalog read by Codex
+- `.cursor-plugin/marketplace.json` — catalog read by Cursor (and Grok's team marketplaces). Its plugin entries may carry only `name`, `source` and `description`
+- `plugins/<name>/.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.cursor-plugin/plugin.json` — the plugin's manifest for each agent. There is deliberately no `plugin.json` at the plugin root: Grok reads one there as a different schema
+- `scripts/check-marketplace.mjs` — fails when the catalogs or manifests disagree (see *Adding a plugin*)
 - `plugins/<name>/commands/*.md` — slash command files; frontmatter `description:` exposes each one as `/<plugin>:<command>`. Each command or skill is self-contained — a skill's `references/` belong to that skill alone, and there is no shared library directory; reuse across commands happens by invoking another slash command (e.g. `/forge:finalize` invokes `/forge:watch`).
 - `plugins/<name>/skills/<skill>/SKILL.md` — a skill, invoked as `/<plugin>:<skill>` like a command. Its steps name the files under its own `references/` directory, which Claude reads only when a step reaches them. `/forge:review-design` and `/forge:review-pr` live here.
 
@@ -18,8 +21,16 @@ A Claude Code plugin marketplace published as `TryWith/claude-plugins`. **There 
 ```bash
 claude plugin validate . --strict
 claude plugin validate plugins/<name> --strict
+node scripts/check-marketplace.mjs
+node --test scripts/
 node plugins/forge/evals/check-patterns.mjs
 ```
+
+`claude plugin validate` reads only the Claude Code catalog and manifest.
+`check-marketplace.mjs` is what keeps the other agents' copies in step with it:
+the same plugins in all three catalogs, one source directory, the same `name`,
+`version`, `description` and `license` in all three manifests, and a `name` in
+every `SKILL.md` equal to its directory.
 
 `claude plugin validate` is the check to run on a manifest, not `jq`. `jq -e .`
 only proves the file is JSON: it passes a manifest whose fields Claude Code
@@ -51,8 +62,8 @@ There is no build step, but there are **three copies** of every command file, an
 editing the first does not update the third:
 
 1. this repository — where you edit
-2. `~/.claude/plugins/marketplaces/trywith/` — a git clone of the GitHub repo
-3. `~/.claude/plugins/cache/trywith/forge/<version>/` — **what Claude Code actually reads**
+2. `~/.claude/plugins/marketplaces/trywith-dev/` — a git clone of the GitHub repo
+3. `~/.claude/plugins/cache/trywith-dev/forge/<version>/` — **what Claude Code actually reads**
 
 The cache is keyed on the `version` in `plugin.json`. While that string is
 unchanged, neither syncing the clone nor `/reload-plugins` replaces the cached
@@ -60,12 +71,13 @@ copy — Claude Code keeps serving the build that first populated that version's
 directory. A whole afternoon of "verification" can run against a stale command
 without a single error appearing.
 
-To test an edit end to end, **bump `version` in `plugins/forge/.claude-plugin/plugin.json`**,
-then `/reload-plugins`. Confirm what is actually loaded before trusting a result:
+To test an edit end to end, **bump `version` in `plugins/forge/.claude-plugin/plugin.json`**
+— and in the `.codex-plugin/` and `.cursor-plugin/` manifests, which `check-marketplace.mjs`
+holds to the same value — then `/reload-plugins`. Confirm what is actually loaded before trusting a result:
 
 ```bash
 diff -r plugins/forge/skills/review-design \
-     ~/.claude/plugins/cache/trywith/forge/$(jq -r .version plugins/forge/.claude-plugin/plugin.json)/skills/review-design
+     ~/.claude/plugins/cache/trywith-dev/forge/$(jq -r .version plugins/forge/.claude-plugin/plugin.json)/skills/review-design
 ```
 
 Note that `/plugin install ./plugins/forge` does **not** work — that command
@@ -84,6 +96,23 @@ for each one, and makes every document that records the target version stale
 again. Batch it: leave the version alone while iterating, and bump once before
 the run you intend to verify, and once more before merge if anything changed
 after that.
+
+## Adding a plugin
+
+1. Create `plugins/<name>/` with its skills under `skills/<skill>/SKILL.md`. Give every
+   `SKILL.md` a frontmatter `name` equal to its directory and a `description`: Codex,
+   Cursor and Grok find skills by that frontmatter. Prefer skills to `commands/`, which
+   Codex does not read.
+2. Write the three manifests — `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`
+   and `.cursor-plugin/plugin.json` — with the same `name`, `version`, `description`,
+   `author`, `license` (`Apache-2.0`), `repository` and `keywords`. The Codex and Cursor
+   ones also say `"skills": "./skills/"`.
+3. Add one entry to each catalog, copying an existing entry's shape: Claude Code takes
+   `"source": "./plugins/<name>"`, Codex `{"source": "local", "path": "./plugins/<name>"}`
+   plus `policy` and `category`, Cursor `"source": "plugins/<name>"`. Where an entry has
+   a `description`, it is the manifest's.
+4. Run `node scripts/check-marketplace.mjs` and `claude plugin validate . --strict`, then
+   add the plugin to the tables in the root `README.md`, in all three languages.
 
 ## Non-obvious conventions
 

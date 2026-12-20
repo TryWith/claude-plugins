@@ -6,14 +6,25 @@
 
 ## English
 
-A Claude Code plugin that reviews your design document before implementation, then orchestrates existing developer commands and takes a PR all the way from creation through CI / review monitoring to auto-fix.
+A plugin for AI coding agents, written for Claude Code, that reviews your design document before implementation, then orchestrates existing developer commands and takes a PR all the way from creation through CI / review monitoring to auto-fix.
 
 ### Install
 
 ```bash
-/plugin marketplace add TryWith/claude-plugins
-/plugin install forge
+# Claude Code
+/plugin marketplace add TryWith/devforge-agents
+/plugin install forge@trywith-dev
+
+# Codex
+codex plugin marketplace add TryWith/devforge-agents
+codex plugin add forge@trywith-dev
+
+# Grok
+grok plugin marketplace add TryWith/devforge-agents
+grok plugin install forge --trust
 ```
+
+On Cursor, a team admin imports `TryWith/devforge-agents` as a team marketplace. forge was written for Claude Code: see [What works where](../../README.md#what-works-where) for what runs on the other agents, and the same page for moving from the old `trywith` marketplace.
 
 ### Dependencies
 
@@ -187,14 +198,25 @@ needs whatever the repository's own setup docs require.
 
 ## 日本語
 
-実装前の設計書レビューに加え、既存の開発系コマンドをオーケストレーションし、PR作成後のCI・レビュー監視・自動修正までを完遂する Claude Code プラグイン。
+実装前の設計書レビューに加え、既存の開発系コマンドをオーケストレーションし、PR作成後のCI・レビュー監視・自動修正までを完遂する、AI コーディングエージェント向けのプラグイン（Claude Code 向けに書かれています）。
 
 ### インストール
 
 ```bash
-/plugin marketplace add TryWith/claude-plugins
-/plugin install forge
+# Claude Code
+/plugin marketplace add TryWith/devforge-agents
+/plugin install forge@trywith-dev
+
+# Codex
+codex plugin marketplace add TryWith/devforge-agents
+codex plugin add forge@trywith-dev
+
+# Grok
+grok plugin marketplace add TryWith/devforge-agents
+grok plugin install forge --trust
 ```
+
+Cursor では、チームの管理者が `TryWith/devforge-agents` をチーム用マーケットプレイスとして取り込みます。forge は Claude Code 向けに書かれています。ほかのエージェントで動く範囲と、旧マーケットプレイス `trywith` からの移り方は、[エージェントごとに動くもの](../../README.md#エージェントごとに動くもの) を見てください。
 
 ### 依存コマンド
 
@@ -358,14 +380,25 @@ checkout し、追跡ファイルに未コミットの変更があれば止ま�
 
 ## 中文
 
-在实现前评审设计文档，并将既有开发命令编排起来，从 PR 创建到 CI / 评审监控直至自动修复一并完成的 Claude Code 插件。
+在实现前评审设计文档，并将既有开发命令编排起来，从 PR 创建到 CI / 评审监控直至自动修复一并完成的 AI 编程代理插件（为 Claude Code 编写）。
 
 ### 安装
 
 ```bash
-/plugin marketplace add TryWith/claude-plugins
-/plugin install forge
+# Claude Code
+/plugin marketplace add TryWith/devforge-agents
+/plugin install forge@trywith-dev
+
+# Codex
+codex plugin marketplace add TryWith/devforge-agents
+codex plugin add forge@trywith-dev
+
+# Grok
+grok plugin marketplace add TryWith/devforge-agents
+grok plugin install forge --trust
 ```
+
+在 Cursor 中，由团队管理员将 `TryWith/devforge-agents` 导入为团队市场。forge 是为 Claude Code 编写的：其他代理上可运行的范围，以及如何从旧市场 `trywith` 迁移，请见[各代理的可用功能](../../README.md#各代理的可用功能)。
 
 ### 依赖命令
 

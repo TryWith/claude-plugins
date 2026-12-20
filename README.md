@@ -1,4 +1,4 @@
-# TryWith Claude Plugins
+# devforge-agents
 
 [English](#english) | [日本語](#日本語) | [中文](#中文)
 
@@ -6,12 +6,25 @@
 
 ## English
 
-Official Claude Code plugin catalog from TryWith Inc.
+Development plugins from TryWith Inc. for AI coding agents — Claude Code, Codex, Cursor and Grok. One repository, one copy of every skill; each agent reads its own catalog (marketplace name: `trywith-dev`).
 
 ### Install
 
+| Agent | Add the marketplace | Install forge |
+|-------|---------------------|---------------|
+| Claude Code | `/plugin marketplace add TryWith/devforge-agents` | `/plugin install forge@trywith-dev` |
+| Codex | `codex plugin marketplace add TryWith/devforge-agents` | `codex plugin add forge@trywith-dev` |
+| Grok | `grok plugin marketplace add TryWith/devforge-agents` | `grok plugin install forge --trust` |
+| Cursor | A team admin imports the GitHub repository `TryWith/devforge-agents` as a team marketplace in the Cursor dashboard | Install forge from that marketplace |
+
+#### Moving from `TryWith/claude-plugins` (Claude Code)
+
+The marketplace used to be called `trywith`. Re-register it once:
+
 ```bash
-/plugin marketplace add TryWith/claude-plugins
+/plugin marketplace remove trywith
+/plugin marketplace add TryWith/devforge-agents
+/plugin install forge@trywith-dev
 ```
 
 ### Plugins
@@ -20,33 +33,43 @@ Official Claude Code plugin catalog from TryWith Inc.
 |--------|----------|----------|
 | [`forge`](./plugins/forge) | Design-document review, final-review preparation for pull requests, plus post-implementation workflow orchestration: review spec/plan → commit → PR → code-review/security-review → CI/review watch → auto-fix until merge-ready. | `/forge:review-design`, `/forge:review-pr`, `/forge:finalize`, `/forge:watch` |
 
-### Usage
+### What works where
 
-```bash
-# List available plugins
-/plugin list
+forge was written for Claude Code. On the other agents it installs, but parts of it call Claude Code features those agents do not have.
 
-# Install
-/plugin install forge
-
-# Use
-/forge:finalize
-```
+| | Claude Code | Codex | Cursor | Grok |
+|---|---|---|---|---|
+| Add the marketplace and install forge | ✅ | ✅ | not yet verified | ✅ |
+| `review-design`, `review-pr` (skills) | ✅ | installs; running it not yet verified — no choice cards | not yet verified | installs; running it not yet verified — no choice cards |
+| `finalize`, `watch` (commands) | ✅ | not expected to work: they call `/code-review`, `/security-review` and `/commit-commands:commit-push-pr` | same as Codex | same as Codex |
 
 ### Contributing
 
-Add new plugins under `plugins/` and register them in `.claude-plugin/marketplace.json`.
+To add a plugin, see *Adding a plugin* in [`CLAUDE.md`](./CLAUDE.md): one directory under `plugins/`, a manifest for each agent, an entry in each of the three catalogs, then `node scripts/check-marketplace.mjs`.
 
 ---
 
 ## 日本語
 
-株式会社TryWith の Claude Code 拡張プラグイン公式カタログ。
+株式会社TryWith の、AI コーディングエージェント向け開発用プラグイン集です。Claude Code・Codex・Cursor・Grok に対応します。スキルの本体はこのリポジトリに 1 つだけ置き、各エージェントはそれぞれの目録を読みます（マーケットプレイス名は `trywith-dev`）。
 
 ### インストール
 
+| エージェント | マーケットプレイスの追加 | forge のインストール |
+|------------|----------------------|-------------------|
+| Claude Code | `/plugin marketplace add TryWith/devforge-agents` | `/plugin install forge@trywith-dev` |
+| Codex | `codex plugin marketplace add TryWith/devforge-agents` | `codex plugin add forge@trywith-dev` |
+| Grok | `grok plugin marketplace add TryWith/devforge-agents` | `grok plugin install forge --trust` |
+| Cursor | チームの管理者が Cursor のダッシュボードで、GitHub のリポジトリ `TryWith/devforge-agents` をチーム用マーケットプレイスとして取り込む | 取り込んだマーケットプレイスから forge を入れる |
+
+#### `TryWith/claude-plugins` から移る場合（Claude Code）
+
+マーケットプレイスの旧名は `trywith` です。一度だけ登録し直してください。
+
 ```bash
-/plugin marketplace add TryWith/claude-plugins
+/plugin marketplace remove trywith
+/plugin marketplace add TryWith/devforge-agents
+/plugin install forge@trywith-dev
 ```
 
 ### 提供プラグイン
@@ -55,33 +78,43 @@ Add new plugins under `plugins/` and register them in `.claude-plugin/marketplac
 |----------|------|---------|
 | [`forge`](./plugins/forge) | 設計書レビュー、PR の最終レビューの準備、実装完了後のワークフローを一括実行: 設計書・計画レビュー → コミット → PR → コードレビュー・セキュリティレビュー → CI・レビュー監視 → 自動修正でマージ可能まで。 | `/forge:review-design`, `/forge:review-pr`, `/forge:finalize`, `/forge:watch` |
 
-### 利用方法
+### エージェントごとに動くもの
 
-```bash
-# プラグイン一覧を確認
-/plugin list
+forge は Claude Code 向けに書かれています。ほかのエージェントでも入れられますが、そのエージェントに無い Claude Code の機能を呼ぶ部分があります。
 
-# インストール
-/plugin install forge
-
-# 使用
-/forge:finalize
-```
+| | Claude Code | Codex | Cursor | Grok |
+|---|---|---|---|---|
+| マーケットプレイスの追加と forge のインストール | ✅ | ✅ | 未確認 | ✅ |
+| `review-design`・`review-pr`（スキル） | ✅ | 入る。実行は未確認。選択肢カードは出ない | 未確認 | 入る。実行は未確認。選択肢カードは出ない |
+| `finalize`・`watch`（コマンド） | ✅ | 動かない見込み。`/code-review`・`/security-review`・`/commit-commands:commit-push-pr` を呼ぶため | Codex と同じ | Codex と同じ |
 
 ### コントリビュート
 
-新規プラグインは `plugins/` 配下に追加し、`.claude-plugin/marketplace.json` に登録する。
+プラグインの足し方は [`CLAUDE.md`](./CLAUDE.md) の *Adding a plugin* を見てください。`plugins/` にディレクトリを 1 つ作り、エージェントごとの定義ファイルと 3 つの目録のエントリを書いて、`node scripts/check-marketplace.mjs` を通します。
 
 ---
 
 ## 中文
 
-TryWith 公司官方 Claude Code 插件目录。
+TryWith 公司面向 AI 编程代理的开发用插件集，支持 Claude Code、Codex、Cursor 和 Grok。每个技能在本仓库中只保留一份，各代理读取各自的目录（市场名称：`trywith-dev`）。
 
 ### 安装
 
+| 代理 | 添加市场 | 安装 forge |
+|------|---------|-----------|
+| Claude Code | `/plugin marketplace add TryWith/devforge-agents` | `/plugin install forge@trywith-dev` |
+| Codex | `codex plugin marketplace add TryWith/devforge-agents` | `codex plugin add forge@trywith-dev` |
+| Grok | `grok plugin marketplace add TryWith/devforge-agents` | `grok plugin install forge --trust` |
+| Cursor | 由团队管理员在 Cursor 控制台中，将 GitHub 仓库 `TryWith/devforge-agents` 导入为团队市场 | 从该市场安装 forge |
+
+#### 从 `TryWith/claude-plugins` 迁移（Claude Code）
+
+市场原名为 `trywith`。请重新注册一次：
+
 ```bash
-/plugin marketplace add TryWith/claude-plugins
+/plugin marketplace remove trywith
+/plugin marketplace add TryWith/devforge-agents
+/plugin install forge@trywith-dev
 ```
 
 ### 提供插件
@@ -90,19 +123,16 @@ TryWith 公司官方 Claude Code 插件目录。
 |------|------|------|
 | [`forge`](./plugins/forge) | 设计文档评审、PR 最终评审准备，以及实现后工作流一键执行：评审设计文档/计划 → 提交 → PR → 代码评审/安全评审 → CI/评审监控 → 自动修复至可合并。 | `/forge:review-design`, `/forge:review-pr`, `/forge:finalize`, `/forge:watch` |
 
-### 使用方法
+### 各代理的可用功能
 
-```bash
-# 查看可用插件
-/plugin list
+forge 是为 Claude Code 编写的。其他代理也可以安装，但其中部分功能调用了这些代理所没有的 Claude Code 功能。
 
-# 安装
-/plugin install forge
-
-# 使用
-/forge:finalize
-```
+| | Claude Code | Codex | Cursor | Grok |
+|---|---|---|---|---|
+| 添加市场并安装 forge | ✅ | ✅ | 尚未验证 | ✅ |
+| `review-design`、`review-pr`（技能） | ✅ | 可安装；运行尚未验证，不显示选项卡片 | 尚未验证 | 可安装；运行尚未验证，不显示选项卡片 |
+| `finalize`、`watch`（命令） | ✅ | 预计无法运行：会调用 `/code-review`、`/security-review` 和 `/commit-commands:commit-push-pr` | 同 Codex | 同 Codex |
 
 ### 贡献
 
-新插件请添加到 `plugins/` 目录下，并在 `.claude-plugin/marketplace.json` 中注册。
+添加插件的方法见 [`CLAUDE.md`](./CLAUDE.md) 的 *Adding a plugin*：在 `plugins/` 下新建一个目录，为每个代理编写清单文件，在三个目录文件中各添加一条，然后运行 `node scripts/check-marketplace.mjs`。
