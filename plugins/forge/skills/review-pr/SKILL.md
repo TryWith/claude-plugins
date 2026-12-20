@@ -1,4 +1,5 @@
 ---
+name: review-pr
 description: Prepare a pull request for its final human review. Investigate the PR, its linked issues and the first-pass AI reviews, verify everything an AI can verify (code, tests, CI, E2E, browser), and hand the human reviewer only what needs a human — a checklist, hands-on steps, questions for the author, and a review draft.
 argument-hint: "<PR URL or number> [--no-env]"
 ---
