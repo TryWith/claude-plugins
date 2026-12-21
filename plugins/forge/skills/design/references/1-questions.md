@@ -18,9 +18,10 @@ person about what a source already answers.
    ```
 
    (Compare the start of the two SHAs: a short SHA can be written with more or
-   fewer characters.) If they differ, the code may have moved since the `code today:` notes were
-   written. Every `code today:` line that the design will rely on is opened again
-   (below), and the header of the design says which commit the trace was read at.
+   fewer characters.) If they differ, the code may have moved since the
+   `code today:` notes were written. Every `code today:` line that the design will
+   rely on is opened again (below), and the header of the design says which commit
+   the trace was read at.
 3. **Read the repository's own rules before you decide anything.** Start from the
    files that "Sources found in the repository" lists, then read what governs the
    files this change will touch: `CLAUDE.md` (and the files it imports), the
@@ -50,11 +51,12 @@ is, under its ID. The rest are the questions:
 |---|---|---|
 | Source `none` and `unspecified` in Notes | the product can be in this state and no source says what happens | decide the behaviour (1.5); one `D-` row; the row's coverage points to it |
 | `source not read:` in Notes | the row rests on a source nobody opened | write the behaviour as an assumption naming the link; the trace already has its `[unopened]` line, so add none; decide only what can be chosen without that source |
-| `see P-<number>` in Notes | sources disagreed and the trace chose provisionally | adopt the value in the `P-` row and cite it; do not decide it again. If it cannot hold (it breaks another row), keep it, and write the `[decide]` line for the clash |
+| `see P-<number>` in Notes | sources disagreed and the trace chose provisionally | adopt the value in the `P-` row and cite it; do not decide it again, and never override it with a `D-`. If it clashes with another row or with a `D-` the design needs, keep the `P-` value, write one `[decide]` line that names both IDs, and name the clashing ID in the Notes of the `P-` row in section 11 (`references/2-document.md`, 2.3). Only the user can change a `P-` value (2.1 of that file, `answers.md`) |
 | `code today: none` | nothing implements it yet | say in the design where it will live |
 | `code today: unverified` | the code was not read | do not state the current behaviour from it; list it as an assumption; the trace already wrote its `[unverified]` line |
 | a Shared code touched use that is `not covered`, or `unknown beyond this repository` | a use of shared code that no row exercises | decide (1.5): give the use its behaviour, or say why the change cannot reach it |
 | a bullet in Not found | something cited or searched for is not there | decide whether the design creates it or does without it |
+| a row of Sources found in the repository whose kind is an API definition, schema, message list, route list, documentation or README | a document that the change may make untrue | goes on the `to update:` list of section 8 (`references/2-document.md`, 2.3), or is checked and found still true |
 | `not stated` in Permission or Notes | no source says who may do it | decide who, by the policy of the neighbouring surfaces (1.4); one `D-` row may settle every row that needs the same answer, and lists their IDs |
 | `withdrawn` in Notes | the row no longer applies | it is not covered; list its ID (`references/2-document.md`, 2.3) |
 | something the design itself needs that the table does not list: a new stored value, a new input, a state pair, a role | a gap in the trace | a `D-` row marked `not in trace`. Do not edit `trace.md` |
@@ -116,20 +118,21 @@ is a `D-` decision like any other. Do not invent alternatives for the sake of a
 list: when only one way fits, say so and say why.
 
 **Alone.** Put the open points to the user. Ask only what 1.4 could not answer.
-Ask independent points together as a short numbered list, and a point whose
-answer changes the next one by itself. Each option is described by what it does
-and what it gives up, with the one you recommend first and the reason (the source
-or the code it follows). When the user answers, record the answer as Chosen, with
-the user's words and the date (from `date`) as the Basis. When your plan changes
-after an answer, say that the earlier proposal is withdrawn. If you cannot ask,
-decide as in the chain and say so in the report.
+Ask independent points together as a short numbered list. Ask a point whose
+answer changes the next one on its own, and wait for the answer before the next.
+Each option is described by what it does and what it gives up, with the one you
+recommend first and the reason (the source or the code it follows). When the user
+answers, record the answer as Chosen, with the user's words and the date (from
+`date`) as the Basis. When your plan changes after an answer, say that the
+earlier proposal is withdrawn. If you cannot ask, decide as in the chain and say
+so in the report.
 
 **In the chain.** Never ask. Choose by this order, and stop at the first rule that
 gives an answer:
 
 1. Where the sources speak, the order rule of the trace stands: an Issue decision,
    then Figma, then documents, then the current code. A `P-` row has already
-   applied it.
+   applied it, and a `D-` decision never overrides a `P-` value.
 2. Where the sources are silent, what the repository already does for the same
    kind of thing (1.4), with its `path:line`.
 3. The smaller change: the option that touches fewer files, fewer users and less
@@ -154,7 +157,8 @@ Each decision becomes a row of the Decisions table of the document
 - **Chosen** and **Over**: the value or behaviour taken, and what it was taken
   over (`none: the only way` when there was no alternative).
 - **Basis**: the rule of 1.5 that decided it with its `path:line` or source, or
-  `user decision <date>`: the user's words.
+  `user decision <date>` and the user's words. A decision that no longer holds
+  keeps its row, and `withdrawn` leads its Basis.
 - **Trace rows**: the `T-` IDs the decision settles, or `not in trace` when it
   settles something the table does not list.
 
