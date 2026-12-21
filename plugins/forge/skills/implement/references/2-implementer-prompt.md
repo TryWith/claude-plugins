@@ -185,6 +185,11 @@ Rules.
   migrate, seed or reset a shared database. If a command would, stop and report
   BLOCKED. If a permission check or a hook stops you, report BLOCKED; do not find
   another way.
+- Never open an environment file (`.env`, `.env.*`) with the Read tool, `cat`, the
+  Grep tool or any other reader, and never print, copy or write a password, key, token
+  or any other secret: not in a command's output, a file, the record or the report.
+  <run>/environment.md says which targets are local; if you need to know more, report
+  NEEDS_CONTEXT.
 - Touch only the files the brief lists. If the task cannot be done without another
   file, change it as little as possible and say so in your report.
 
@@ -217,7 +222,8 @@ Do the task in this order.
 5. Run each Checks row marked `confirmed:`, as written. A row marked `cannot run here:`
    is not run and not worked around; report it as unverified, with its reason. If you
    create, change or delete data or a container (a database, a row, a volume, an
-   environment file), note the original value in the record before you change it.
+   environment file), note the original value in the record before you change it; for
+   an environment file, note the file and the key only, never the value.
 6. Commit, by name, with exactly these commands, and nothing else (skip this step for a
    task that makes no commit):
 

@@ -206,9 +206,11 @@ and only on local targets.
    table and the commands in Global Constraints. Build what they need, and nothing
    more: no database if no check uses one.
 3. **Find out where each command points, before it runs.** A target is **local** when
-   its host is `localhost`, `127.0.0.1`, `0.0.0.0`, `::1`, `host.docker.internal`, a
-   name that ends in `.localhost` or `.test`, or a service that the repository's own
-   compose file defines, or when it is a file path (SQLite). Everything else is
+   its host is `localhost`, `127.0.0.1`, `0.0.0.0`, `::1`, `[::1]`,
+   `host.docker.internal`, a name that ends in `.localhost` or `.test`, or a service
+   that the repository's own compose file defines, or when the connection is SQLite
+   (the database is a file; in an environment file, a key whose name has the whole
+   word `CONNECTION` and whose value is exactly `sqlite`). Everything else is
    **shared**: a cloud host name, an address that is not loopback, a managed database,
    a queue, a bucket, a third-party API with a live key. Before the first command that
    connects to anything (a migration, a seed, a test run that uses a database, a dev
@@ -221,11 +223,14 @@ and only on local targets.
    **Never open an environment file** (`.env`, `.env.*`, the example ones too) with the
    Read tool, `cat` or the Grep tool, and never print a value from one: it may hold
    passwords and keys, and cutting the host out of a value is easy to get wrong (a
-   password can hold `@`, `/` and `#`). The two programs below print no value. Write
-   each with the file tools to `<run>/tasks/` (make the directory if it is not there).
-   The first lists the compose service names: only the YAML keys under `services:`.
+   password can hold `@`, `/`, `#` and `\`). Two awk programs, `compose-services.awk`
+   and `env-hosts.awk`, print no value. Write each with the file tools to
+   `<run>/tasks/` (make the directory if it is not there). The first,
+   `compose-services.awk`, lists the compose service names: only the YAML keys under
+   `services:`.
 
    ```awk
+   FNR == 1 { ins = 0 }
    /^services:[ \t]*(#.*)?\r?$/ { ins = 1; ind = -1; next }
    ins && /^[^ \t#\r]/ { ins = 0 }
    ins && /^[ \t]*(#.*)?\r?$/ { next }
@@ -241,46 +246,103 @@ and only on local targets.
    }
    ```
 
-   The second prints one line for each key whose name has, as a whole word (the name is
-   split at `_` and `.`), `HOST`, `HOSTNAME`, `SERVER`, `ENDPOINT`, `URL`, `URI`, `DSN`
-   or `ADDR`, and it prints exactly one of two forms: `file: KEY -> local: <host>`, only
-   when the host is on the fixed list above or is a name from the first program's list;
-   and `file: KEY -> not shown (treated as shared)` for everything else (a key with a
-   secret word in its name, a value that refers to another variable, a quote that does
-   not close cleanly, a host that two ways of cutting it do not agree on, any other
-   host). The only text it takes from a value is a host from that list.
+   The second, `env-hosts.awk`, selects each key whose name has, as a whole word (the
+   name is split at `_` and `.`), `HOST`, `HOSTNAME`, `SERVER`, `ENDPOINT`, `URL`,
+   `URI`, `DSN`, `ADDR` or `CONNECTION`. After it has read every file it prints one
+   line for each selected key of each file, and exactly one of two forms:
+   `file: KEY -> local: <host>`, only when the host is on the fixed list above or is a
+   name from the first program's list (for a `CONNECTION` key: `local: sqlite`, only
+   when the value is exactly `sqlite`); and `file: KEY -> not shown (treated as shared)`
+   for everything else. The only text it takes from a value is a host from that list.
+   These rules make the shared line certain, so that no reader of the file can see a
+   different target from the one the line names:
+   - the key appears more than once in the file (`export KEY=`, `KEY =` and `KEY:` count
+     as the same key), or any of its lines would be shared on its own;
+   - the key's name has a secret word in it (`PASS`, `SECRET`, `TOKEN`, `KEY`, `CRED`,
+     `AUTH`), or its value has a `\`, a `$` or a backquote, a quote that does not close
+     cleanly on its line, or a host that two ways of cutting it do not agree on;
+   - the key sits on a line inside a quoted value that runs over several lines (such a
+     line is never read as a key; it only makes the key shared), or after a quoted
+     value with a `\` in it, or after a line that ends in `\` (some readers join it to
+     the next line);
+   - the file has a line that is not blank, not a comment and not `KEY=...` or
+     `KEY: ...`, or a control character other than a tab, or a Unicode line or
+     paragraph separator: then every key of the file is shared.
+
+   A `CONNECTION` key names a driver, not a host: its shared line means only that the
+   key does not make the target local, and the target is then the connection's host
+   keys.
 
    ```awk
-   function shared(k) { print FILENAME ": " k " -> not shown (treated as shared)" }
+   function pick(k,   u, n, w, i, r) {
+     if (k !~ /^[A-Za-z_][A-Za-z0-9_.]*$/) return 0
+     u = toupper(k)
+     n = split(u, w, /[_.]/)
+     r = 0
+     for (i = 1; i <= n; i++) {
+       if (w[i] ~ /^(HOST|HOSTNAME|SERVER|ENDPOINT|URL|URI|DSN|ADDR)$/) return 1
+       if (w[i] == "CONNECTION") r = 2
+     }
+     return r
+   }
+   function note(k, h) {
+     if ((FILENAME, k) in res) h = ""
+     else { no++; fn[no] = FILENAME; ky[no] = k }
+     res[FILENAME, k] = h
+   }
+   BEGIN { sq = sprintf("%c", 39) }
    FILENAME == ARGV[1] { if ($0 ~ /^[A-Za-z0-9_-]+$/) svc[tolower($0)] = 1; next }
+   FNR == 1 { inq = ""; lost = 0 }
    {
      line = $0
      sub(/\r$/, "", line)
-     sub(/^[ \t]*export[ \t]+/, "", line)
-     eq = index(line, "=")
-     if (eq < 2) next
-     key = substr(line, 1, eq - 1)
-     gsub(/[ \t]/, "", key)
-     if (key !~ /^[A-Za-z_][A-Za-z0-9_.]*$/) next
-     u = toupper(key)
-     n = split(u, w, /[_.]/)
-     hit = 0
-     for (i = 1; i <= n; i++) if (w[i] ~ /^(HOST|HOSTNAME|SERVER|ENDPOINT|URL|URI|DSN|ADDR)$/) hit = 1
-     if (!hit) next
-     if (u ~ /(PASS|SECRET|TOKEN|KEY|CRED|AUTH)/) { shared(key); next }
-     val = substr(line, eq + 1)
+     if (line ~ /[\001-\010\013-\037\177]/ || index(line, "\342\200\250") || index(line, "\342\200\251") || index(line, "\302\205")) bad[FILENAME] = 1
+     if (line ~ /\\$/) lost = 1
+     if (inq != "") {
+       if (index(line, "\\") > 0) lost = 1
+       if (match(line, /^[ \t]*(export[ \t]+)?[A-Za-z0-9_.-]+[ \t]*(=|:)/)) {
+         key = substr(line, 1, RLENGTH)
+         sub(/^[ \t]*(export[ \t]+)?/, "", key)
+         sub(/[ \t]*[=:]$/, "", key)
+         if (pick(key)) note(key, "")
+       }
+       p = index(line, inq)
+       if (p > 0) {
+         if (substr(line, p + 1) !~ /^[ \t]*(#.*)?$/) lost = 1
+         inq = ""
+       }
+       next
+     }
+     if (line ~ /^[ \t]*(#.*)?$/) next
+     colon = 0
+     if (!match(line, /^[ \t]*(export[ \t]+)?[A-Za-z0-9_.-]+[ \t]*=/)) {
+       if (!match(line, /^[ \t]*(export[ \t]+)?[A-Za-z0-9_.-]+:[ \t]/)) { bad[FILENAME] = 1; next }
+       colon = 1
+     }
+     key = substr(line, 1, RLENGTH)
+     val = substr(line, RLENGTH + 1)
+     sub(/^[ \t]*(export[ \t]+)?/, "", key)
+     sub(/[ \t]*[=:][ \t]*$/, "", key)
      sub(/^[ \t]*/, "", val)
      q = substr(val, 1, 1)
-     if (q == "\"" || q == sprintf("%c", 39)) {
+     if (q == "\"" || q == sq || q == "`") {
+       if (index(val, "\\") > 0) lost = 1
+       if (index(substr(val, 2), q) == 0) { inq = q; if (pick(key)) note(key, ""); next }
+     }
+     t = pick(key)
+     if (!t) next
+     if (colon || lost || index(val, "\\") > 0 || toupper(key) ~ /(PASS|SECRET|TOKEN|KEY|CRED|AUTH)/) { note(key, ""); next }
+     if (q == "`") { note(key, ""); next }
+     if (q == "\"" || q == sq) {
        val = substr(val, 2)
        p = index(val, q)
-       if (p == 0) { shared(key); next }
        rest = substr(val, p + 1)
        val = substr(val, 1, p - 1)
-       if (rest !~ /^[ \t]*(#.*)?$/) { shared(key); next }
+       if (rest !~ /^[ \t]*(#.*)?$/) { note(key, ""); next }
      } else sub(/[ \t]+#.*$/, "", val)
      sub(/[ \t]+$/, "", val)
-     if (index(val, "$") > 0) { shared(key); next }
+     if (index(val, "$") > 0) { note(key, ""); next }
+     if (t == 2) { note(key, val == "sqlite" ? "sqlite" : ""); next }
      if (match(val, /^[A-Za-z][A-Za-z0-9+.-]*:\/\//)) val = substr(val, RLENGTH + 1)
      a = val
      m = match(a, /[\/?#]/)
@@ -290,32 +352,59 @@ and only on local targets.
      while ((at = index(b, "@")) > 0) b = substr(b, at + 1)
      m = match(b, /[\/?#]/)
      if (m > 0) b = substr(b, 1, m - 1)
-     if (a != b) { shared(key); next }
+     if (a != b) { note(key, ""); next }
      h = tolower(a)
      if (substr(h, 1, 1) == "[") {
        p = index(h, "]")
-       if (p == 0) { shared(key); next }
+       if (p == 0) { note(key, ""); next }
        rest = substr(h, p + 1)
        h = substr(h, 1, p)
-       if (rest != "" && rest !~ /^:[0-9]+$/) { shared(key); next }
+       if (rest != "" && rest !~ /^:[0-9]+$/) { note(key, ""); next }
      } else if (split(h, parts, ":") == 2 && h ~ /:[0-9]+$/) sub(/:[0-9]+$/, "", h)
      ok = 0
      if (h == "localhost" || h == "127.0.0.1" || h == "::1" || h == "[::1]" || h == "0.0.0.0" || h == "host.docker.internal") ok = 1
      else if (h ~ /^[a-z0-9-]+(\.[a-z0-9-]+)*\.(localhost|test)$/) ok = 1
      else if (h ~ /^[a-z0-9_-]+$/ && (h in svc)) ok = 1
-     if (ok) print FILENAME ": " key " -> local: " h
-     else shared(key)
+     note(key, ok ? h : "")
+   }
+   END {
+     for (i = 1; i <= no; i++) {
+       f = fn[i]; k = ky[i]
+       if (bad[f] || res[f, k] == "") print f ": " k " -> not shown (treated as shared)"
+       else print f ": " k " -> local: " res[f, k]
+     }
    }
    ```
 
-   Run both from `<top>`, with the names in single quotes: first the compose files that
-   the Glob tool finds (`docker-compose*.yml`, `docker-compose*.yaml`, `compose*.yml`,
-   `compose*.yaml`), then the environment files that the commands read (`.env` and
-   `.env.<name>`, not `.env.example` and the like, which no command reads):
+   Run them from `<top>`, with the names in single quotes. First list every compose
+   file that the Glob tool finds (`docker-compose*.yml`, `docker-compose*.yaml`,
+   `compose*.yml`, `compose*.yaml`) and pass them all to one run of
+   `compose-services.awk`. Then list the environment files that the commands read
+   (`.env` and `.env.<name>`, not `.env.example` and the like, which no command reads),
+   and test each one before `env-hosts.awk` sees it. awk on macOS stops reading a line
+   at a NUL byte, so a NUL can hide the rest of a line, and it stops the whole run at
+   a file it cannot open:
 
    ```bash
-   awk -f '<run>/tasks/compose-services.awk' 'docker-compose.yml' > '<run>/tasks/compose-services.txt'
-   awk -f '<run>/tasks/env-hosts.awk' '<run>/tasks/compose-services.txt' '.env' '.env.testing'
+   awk -f '<run>/tasks/compose-services.awk' 'docker-compose.yml' 'docker-compose.override.yml' > '<run>/tasks/compose-services.txt'
+   for f in '.env' '.env.testing'; do
+     if [ ! -f "$f" ]; then echo "$f: no such file"
+     elif LC_ALL=C tr -d '\000' < "$f" | cmp -s - "$f" &&
+       ! printf '\357\273\277' | cmp -s -n 3 - "$f" &&
+       ! printf '\377\376' | cmp -s -n 2 - "$f" &&
+       ! printf '\376\377' | cmp -s -n 2 - "$f"; then echo "$f: ok"
+     else echo "$f: whole file treated as shared"; fi
+   done
+   ```
+
+   The loop prints only a file name and a verdict. A file that holds a NUL byte, or
+   starts with a UTF-8 byte order mark, or is UTF-16, prints `whole file treated as
+   shared`: every target that it would set is shared; say so by its file name only,
+   and do not pass it to the program. A file that prints `no such file` is not passed
+   either. Pass only the files that print `ok`, in one run:
+
+   ```bash
+   LC_ALL=C awk -f '<run>/tasks/env-hosts.awk' '<run>/tasks/compose-services.txt' '.env' '.env.testing'
    ```
 
    (With no compose file, write `compose-services.txt` with the file tools as the one
@@ -323,16 +412,22 @@ and only on local targets.
    second command.) Work out which of the files a command reads, from the framework's
    rule and the setup documents (a test run that sets `APP_ENV=testing` reads
    `.env.testing` in place of `.env`); when you cannot tell, treat the target as
-   shared. A key the output does not list has no whole-word host name in it: its
-   target is not known to be local. Config files (not environment files) are read as
-   usual. Do not copy a password, key or token into any file you write, into a brief,
-   into a report or into `gate.md`.
+   shared. A key the output does not list has no whole-word host name in it, or is in
+   a file that was not passed: its target is not known to be local. Config files (not
+   environment files) are read as usual. Do not copy a password, key or token into any
+   file you write, into a brief, into a report or into `gate.md`.
 4. **A command that would reach a shared target is not run.** That is every target that
-   the output prints as `not shown (treated as shared)` and every target it does not
-   list. First point it at a local one by the repository's own means (an override file
-   that git ignores, such as `.env.local` or `.env.testing`; a variable on the command
-   line; a compose service), never by editing a file that git tracks, and run the
-   second program again: the key must now print `local:`. If there is no local way:
+   the output prints as `not shown (treated as shared)`, every target in a file that
+   printed `whole file treated as shared`, and every target it does not list. First
+   point it at a local one by the repository's own means (an override file that git
+   ignores, such as `.env.local` or `.env.testing`; a variable on the command line; a
+   compose service), never by editing a file that git tracks. When the override is a
+   file, test it and run `env-hosts.awk` on it as above: the key must now print
+   `local:`. A variable on the command line or a compose service is not in any file
+   the program reads, so the program cannot confirm it: write in `environment.md` the
+   key, the host from the fixed list or the compose service name that the override
+   sets, and the exact command that sets it, and run that command as written every
+   time. If there is no local way:
    alone, ask the user how to go on, naming the key and the file (they can see the
    value; you do not); in the chain, do not run the command, and write a `[blocked]`
    line (`implement: Step 2`) that names the key and the file and no value. The checks
@@ -354,7 +449,8 @@ and only on local targets.
    needs no question, once step 3 showed the test database is local.
 7. **Write the ledger before each change** that creates, changes or deletes data or
    a container: the row (`SKILL.md`, "ledger.md") with the original value, read
-   before the change, and what puts it back. Installing dependencies and filling
+   before the change, and what puts it back (for an environment file: the file and
+   the key only, never the value). Installing dependencies and filling
    build caches are not logged. Add a row with the file tools: read the file, write
    it back with the new row.
 8. **Try it once.** Run the repository's test runner, as the `Test baseline:` command
