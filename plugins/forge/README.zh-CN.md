@@ -2,7 +2,9 @@
 
 [English](./README.md) | [日本語](./README.ja.md) | **中文**
 
-一个面向 AI 编程代理的插件（为 Claude Code 编写），把一个 GitHub Issue 分成对照、设计、计划、实现、收尾、验证、监控、复盘（trace、design、plan、implement、finalize、verify、watch、retro）几个步骤，一直做到一个经过验证的 PR。每个步骤都可以单独调用；用 `/forge:develop` 把它们全部串起来，则只会在合并之前的关卡处停一次。除非你在对话里明确说要合并，forge 不会合并。它还能评审设计文档（`/forge:review-design`），并为人工最终评审做好 PR 的准备（`/forge:review-pr`）。
+一个面向 AI 编程代理的插件（为 Claude Code 编写），把一个 GitHub Issue 分成对照、设计、计划、实现、收尾、验证、监控、复盘（trace、design、plan、implement、finalize、verify、watch、retro）几个步骤，一直做到一个经过验证的 PR。每个步骤都可以单独调用；用 `/forge:develop` 把它们全部串起来，则只在合并之前的关卡处等人。除非你在对话里明确说要合并，forge 不会合并。它还能评审设计文档（`/forge:review-design`），并为人工最终评审做好 PR 的准备（`/forge:review-pr`）。
+
+新的技能（`trace`、`design`、`plan`、`implement`、`verify`、`retro`、`develop`）以及改写后的 `finalize` 和 `watch`，还没有从头到尾运行过。哪些已验证、哪些没验证，见[各代理的可用功能](../../README.zh-CN.md#各代理的可用功能)。
 
 ## 安装
 
@@ -72,9 +74,11 @@ grok plugin install forge --trust
 
 如果对话被压缩了摘要，或你开了新的会话，请不带参数调用 `/forge:develop`：当这个 worktree 里恰好有一次 run 在进行时，它会根据留下的文件接着往下做。
 
-## 关卡：串联在此停下
+一次只有一次 run：如果已经有另一次 run 在进行（别的 Issue 的，或别的仓库的），`/forge:develop` 不会再开始第二次，而是停下并指出那一次；有不止一次 run 在进行时，下面的合并钩子会拒绝任何合并。被放弃的 run，删掉它的 `active` 文件即可结束。
 
-串联流程只在合并之前停一次。它会交给你：
+## 关卡：串联在此等你
+
+串联流程只在合并之前的这里等人。它会交给你：
 
 - 验证过的提交：它的 SHA（与 PR 最新的提交相同），以及该提交上 `forge/verify` 的状态。
 - 通过、失败和无法确认的数量，以及拍下的画面（与 Figma 的对比）。
@@ -85,18 +89,22 @@ grok plugin install forge --trust
 
 **除非你在对话里明确说要合并，forge 不会合并。** 想合并时，在关卡处连同方式（squash、merge 或 rebase）一起提出，`/forge:develop` 就会对你批准的那个提交执行一次 `gh pr merge`。没有这个要求，就什么都不会合并。如果批准之后 PR 又有了变动，它会拒绝合并，并请你重新批准新的提交。合并之后再运行一次 `/forge:retro`，复盘评论就会更新到最新。
 
+除了关卡，串联流程在无法继续时也会停下，例如：缺少需要的工具、读不到 PR 最新的提交、另一次 run 正在进行、某个步骤没有完成。它会说明缺了什么、什么被拒绝，然后结束这一轮。你处理好之后，请再次调用 `/forge:develop`，它会接着这次 run 往下做。
+
 ## 产物存放位置
+
+主要产物，按存放位置列出：
 
 | 位置 | 内容 | git |
 |---|---|---|
 | `docs/forge/specs/`、`docs/forge/plans/` | 设计文档和计划 | 提交（随 PR 一起） |
-| worktree 中的 `.forge/develop/<owner>/<repo>/<key>/` | 对照文件（链接清单和对照表）、`gate.md`、`rulings.md`、`progress.md`、`ledger.md`、`evidence/<SHA>/`（拍下的画面、与 Figma 的对比、结果）、`retro.md`，以及这次 run 的控制文件（`active`、`stage`、`approval`、`answers.md`） | 不提交（`.forge/.gitignore` 的内容是 `*`） |
-| GitHub | 提交状态 `forge/verify`、PR 正文（对照表、涉及的共用部分、与设计的差异、本 PR 不涉及的内容、没能打开的链接、验证结果部分）、评审讨论串里的回复，以及一条只含数字的复盘评论 | — |
+| worktree 中的 `.forge/develop/<owner>/<repo>/<key>/` | `trace.md`（链接清单、暂定的决定和对照表）、`gate.md`、`rulings.md`、`progress.md`、`ledger.md`、`evidence/<SHA>/`（拍下的画面、与 Figma 的对比、结果）、`retro.md`，以及这次 run 的控制文件（`active`、`stage`、`approval`、`answers.md`） | 不提交（`.forge/.gitignore` 的内容是 `*`） |
+| GitHub | 提交状态 `forge/verify`、PR 正文（对照表、涉及的共用部分、与设计的差异、本 PR 不涉及的内容、没能打开的链接、验证结果部分）、评审讨论串里的回复、`/forge:watch` 对要求修改的评审留下的评论、`/forge:finalize` 把推迟处理的代码评审意见列出来的评论（仅在有推迟项时），以及一条只含数字的复盘评论 | — |
 | Figma、Outline、其他文档 | 回写的决定 | 仅在关卡之后、有你的明确表态时 |
 
 `<key>` 是 `issue-<n>`。对没有 Issue 的 PR 单独调用的技能，使用 `pr-<n>`，再没有就用分支名（`/` 换成 `-`）。
 
-**删除 worktree 会丢失什么。** `.forge/` 之下的所有内容都会随 worktree 一起消失：`retro.md`（分析）、对照文件（完整的链接清单、暂定的决定和对照表），以及 `evidence/`（拍下的画面和与 Figma 的对比）。留在 GitHub 上的是：验证了哪个提交以及检查结果（`forge/verify` 和 PR 正文）、创建 PR 时对照表的副本（在 PR 正文里），以及复盘评论里的数字。想保留的内容，请在删除 worktree 之前复制出来。
+**删除 worktree 会丢失什么。** `.forge/` 之下的所有内容都会随 worktree 一起消失：`retro.md`（分析）、`trace.md`（完整的链接清单、暂定的决定和对照表），以及 `evidence/`（拍下的画面和与 Figma 的对比）。留在 GitHub 上的是：验证了哪个提交以及检查结果（`forge/verify` 和 PR 正文）、创建 PR 时对照表的副本（在 PR 正文里），以及复盘评论里的数字。想保留的内容，请在删除 worktree 之前复制出来。
 
 ## 防线
 
@@ -105,7 +113,7 @@ grok plugin install forge --trust
 1. **每个技能里的指示。** 在说「完成」之前、把结果交给你之前、写 PR 正文之前，先确认它所说的提交就是 PR 最新的提交。
 2. **提交状态 `forge/verify`。** 由 `/forge:verify` 设在它检查过的那个提交上。新的提交在重新验证之前没有这个状态。只要能用 `gh`，任何代理上都有效。
 3. **Claude Code 的钩子**（`hooks/hooks.json`，用 `node` 运行）。只在 `/forge:develop` 有一次 run 正在进行时（run 目录里有名为 `active` 的文件）才起作用，不会干扰你的其他工作。
-   - `Stop` 钩子：在验证、监控和关卡这几个步骤，如果 PR 最新的提交不是验证过的那个，就不让这一轮结束。`gh` 读不到 PR 时，则允许结束。
+   - `Stop` 钩子：在验证、监控和关卡这几个步骤，只有当这次 run 已有验证记录、且 PR 最新的提交不是最后验证过的那个时，才不让这一轮结束。还没有验证记录，或 `gh` 读不到 PR 时，则允许结束。
    - `PreToolUse` 钩子：除非你批准的就是 PR 当前最新的提交，否则不放行 `gh pr merge`，而且只接受一种固定写法的单条命令。run 进行期间，同时含有 `gh` 和 `merge` 这个词的命令，即使并不是要合并，也会被拒绝：请把这样的文字写进文件，或放进不含 `gh` 的另一条命令。
 
 钩子拦的是关卡之前的合并。它分辨不出批准文件是不是如实写入的，看不到通过 `curl`、GraphQL API 或 MCP 工具完成的合并；钩子启动失败或超时时，Claude Code 也不会拦下命令。如果必须强制要求人工评审，请使用下面的分支保护。
@@ -118,7 +126,7 @@ grok plugin install forge --trust
 2. 你做完了下面的首次准备。
 3. 设备的 id 已写进 `.forge/devices`。
 
-不满足时，会写明缺了哪一步，并记为「未确认」，绝不会悄悄跳过。Android 模拟器和 iOS 模拟器不是真机，不需要写进 `.forge/devices`（模拟器要先启动，Xcode 要先装好）。
+第 1 条不满足（PR 没有改动移动应用的画面）时，不需要设备，结果记为「不需要」。第 1 条满足而第 2 或第 3 条不满足时，会写明缺了哪一步，并记为「未确认」，绝不会悄悄跳过。Android 模拟器和 iOS 模拟器不是真机，不需要写进 `.forge/devices`（模拟器要先启动，Xcode 要先装好）。
 
 **只使用测试专用的设备。** forge 会把待测的构建装在现有的应用之上，并且只操作这个应用。它不会卸载应用、清除应用数据、更改设备设置，也不会用个人自己的账号登录。尽管如此，操作的仍是 AI，所以请使用专门用于测试、没有放入个人账号和数据的设备。
 
@@ -152,7 +160,7 @@ forge 不会改动仓库的设置。如果希望 GitHub 这一侧也把关，请
 
 1. 在 Settings 的 Branches（或 Rules）中，为默认分支添加规则。
 2. 打开「Require a pull request before merging」，并要求至少 1 个批准。forge 用你的账号创建 PR，而 GitHub 不允许你批准自己的 PR，所以批准必须由另一个人给出。
-3. 打开「Require status checks to pass before merging」，并添加 `forge/verify`。它是提交状态，不是 GitHub Actions 的检查。如果列表里没有这个名称，请先用 `/forge:verify` 在某一个 PR 上设置一次（这是 GitHub 的行为，这里没有验证过）。
+3. 打开「Require status checks to pass before merging」，并添加 `forge/verify`。它是提交状态，不是 GitHub Actions 的检查。如果列表里没有这个名称，请先用 `/forge:verify` 在某一个 PR 上设置一次。GitHub 只列出过去 7 天内完成过的检查，所以一周没有动静后，这个名称可能又会从列表里消失（这是 GitHub 文档中写的行为，这里没有验证过）。
 
 有了这条规则，状态为 `pending`（没有失败，但还有未确认项）或 `failure` 的提交就不能合并。如果你在关卡处明知有未确认项而批准，forge 会设为 `success`，并把已接受的数量写进状态说明。
 
@@ -164,6 +172,8 @@ forge 不需要其他插件。它用到 Claude Code 的两项功能：
 |------|------|------|
 | `/code-review --fix` | Claude Code 内置 | `/forge:finalize` |
 | `/security-review` | Claude Code 内置 Skill | `/forge:finalize` |
+
+`/forge:trace`、`/forge:verify` 以及关卡之后的回写，还会用到你的会话里已有的 Figma、文档、浏览器和模拟器工具；forge 不会安装它们。缺少时，链接会记为「没能打开」，检查会记为「未确认」，并写明缺了什么。
 
 > **关于 `/code-review`:** Claude 能否自行启动它，取决于**运行时的功能开关**，
 > 而非 Claude Code 的版本。`/forge:finalize` 会先尝试启动：若当前会话允许，评审即自动运行。

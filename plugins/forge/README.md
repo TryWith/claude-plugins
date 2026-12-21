@@ -2,7 +2,9 @@
 
 **English** | [日本語](./README.ja.md) | [中文](./README.zh-CN.md)
 
-A plugin for AI coding agents, written for Claude Code, that takes a GitHub Issue to a verified pull request in separate steps: trace, design, plan, implement, finalize, verify, watch and retro. You can call each step on its own, or chain them with `/forge:develop`, which stops only once, at a gate before the merge. forge never merges unless you say so in the conversation. It also reviews design documents (`/forge:review-design`) and prepares a pull request for its final human review (`/forge:review-pr`).
+A plugin for AI coding agents, written for Claude Code, that takes a GitHub Issue to a verified pull request in separate steps: trace, design, plan, implement, finalize, verify, watch and retro. You can call each step on its own, or chain them with `/forge:develop`, which waits for a person only at a gate before the merge. forge never merges unless you say so in the conversation. It also reviews design documents (`/forge:review-design`) and prepares a pull request for its final human review (`/forge:review-pr`).
+
+The new skills (`trace`, `design`, `plan`, `implement`, `verify`, `retro` and `develop`) and the rewritten `finalize` and `watch` have not been run end to end yet. [What works where](../../README.md#what-works-where) says what was checked and what was not.
 
 ## Install
 
@@ -72,9 +74,11 @@ One pass of `/forge:develop` over an Issue is called a run here. Calling `/forge
 
 If the conversation is summarised or you start a new session, call `/forge:develop` with no argument: when exactly one run is live in the worktree, it picks that run up from its files.
 
-## The gate: where the chain stops
+One run at a time: if another run is already live (another Issue's, or another repository's), `/forge:develop` stops and names it instead of starting a second one, and the merge guard below refuses any merge while more than one run is live. An abandoned run ends when you delete its `active` file.
 
-The chain stops once, before the merge. It tells you:
+## The gate: where the chain waits for you
+
+The chain waits for a person only here, before the merge. It tells you:
 
 - the verified commit: its SHA, which is the PR's newest commit, and what `forge/verify` shows on it;
 - the counts of what passed, failed and could not be checked, and the screens it captured next to Figma;
@@ -85,18 +89,22 @@ You answer in the conversation. **Approve**, and forge sets `forge/verify` to `s
 
 **forge never merges unless you say so in the conversation.** Ask for it at the gate, with the method (squash, merge or rebase), and `/forge:develop` runs one `gh pr merge` on the commit you approved. Without that request nothing is merged. A merge on a PR that moved after your approval is refused: it asks you to approve the new commit. Call `/forge:retro` again after the merge to bring its comment up to date.
 
+The chain also stops, with no gate, when it cannot go on: a tool it needs is missing, the PR's newest commit cannot be read, another run is live, or a step is not done. It says what is missing or what was refused and ends its turn. Once you have fixed that, call `/forge:develop` again: it picks the run up.
+
 ## Where the artifacts go
+
+The main artifacts, by where they live:
 
 | Where | What | In git |
 |---|---|---|
 | `docs/forge/specs/`, `docs/forge/plans/` | the design document and the plan | yes, committed with the PR |
-| `.forge/develop/<owner>/<repo>/<key>/` in the worktree | the trace file (the link list and the trace table), `gate.md`, `rulings.md`, `progress.md`, `ledger.md`, `evidence/<SHA>/` (captured screens, the Figma comparison, the result), `retro.md`, and the control files of the run (`active`, `stage`, `approval`, `answers.md`) | no: `.forge/.gitignore` holds `*` |
-| GitHub | the commit status `forge/verify`, the PR body (trace table, shared code touched, differences from the design, what the PR does not touch, links that could not be opened, the verification part), the replies in review threads, and one retro comment of counts | — |
+| `.forge/develop/<owner>/<repo>/<key>/` in the worktree | `trace.md` (the link list, the provisional decisions and the trace table), `gate.md`, `rulings.md`, `progress.md`, `ledger.md`, `evidence/<SHA>/` (captured screens, the Figma comparison, the result), `retro.md`, and the control files of the run (`active`, `stage`, `approval`, `answers.md`) | no: `.forge/.gitignore` holds `*` |
+| GitHub | the commit status `forge/verify`, the PR body (trace table, shared code touched, differences from the design, what the PR does not touch, links that could not be opened, the verification part), the replies in review threads, a comment on a review that asks for changes (`/forge:watch`), a comment that lists the review findings `/forge:finalize` deferred (only when it deferred some), and one retro comment of counts | — |
 | Figma, Outline, other documents | the decisions written back | only after the gate, on your words |
 
 `<key>` is `issue-<n>`. A skill called alone on a PR with no Issue uses `pr-<n>`, and then the branch name with `/` turned into `-`.
 
-**What is lost when the worktree is deleted.** Everything under `.forge/` goes with it: `retro.md` (the analysis), the trace file (the full link list, the provisional decisions and the trace table) and `evidence/` (the captured screens and the Figma comparison). What stays on GitHub is which commit was verified and what the checks found (`forge/verify` and the PR body), a copy of the trace table in the PR body as it was when the PR was opened, and the counts in the retro comment. Copy what you want to keep before you delete the worktree.
+**What is lost when the worktree is deleted.** Everything under `.forge/` goes with it: `retro.md` (the analysis), `trace.md` (the full link list, the provisional decisions and the trace table) and `evidence/` (the captured screens and the Figma comparison). What stays on GitHub is which commit was verified and what the checks found (`forge/verify` and the PR body), a copy of the trace table in the PR body as it was when the PR was opened, and the counts in the retro comment. Copy what you want to keep before you delete the worktree.
 
 ## Guards
 
@@ -105,7 +113,7 @@ Three layers keep two failures from getting through: a "verified" that belongs t
 1. **The instructions in each skill.** They check that the commit they talk about is the PR's newest commit before they say "done", hand you a result, or write the PR body.
 2. **The commit status `forge/verify`**, set by `/forge:verify` on the commit it checked. A new commit has no such status until it is verified again, on any agent where `gh` works.
 3. **Claude Code hooks** (`hooks/hooks.json`, run with `node`). They act only while `/forge:develop` has a run live (a file `active` in the run directory), so your other work is not touched.
-   - The `Stop` hook refuses to end the turn at the verify, watch or gate step when the PR's newest commit is not the one that was verified. If `gh` cannot read the PR, it lets the turn end.
+   - The `Stop` hook refuses to end the turn at the verify, watch or gate step only when the run has a verification record and the PR's newest commit is not the last verified commit. With no record yet, or when `gh` cannot read the PR, it lets the turn end.
    - The `PreToolUse` hook refuses `gh pr merge` unless you approved the PR's current newest commit, and accepts one plain command form only. It also refuses a command that has both `gh` and the word `merge` while a run is live, even if no merge is meant: put such text in a file, or in a command without `gh`.
 
 The hooks stop a merge before the gate. They cannot tell whether the approval file was written honestly, they do not see a merge made through `curl`, the GraphQL API or an MCP tool, and Claude Code does not block a command when its hook fails to start or times out. If you need the human review enforced, use branch protection, below.
@@ -118,7 +126,7 @@ forge can drive a real phone or tablet in `/forge:verify` and `/forge:review-pr`
 2. you did the first-time setup below;
 3. the device's id is listed in `.forge/devices`.
 
-Otherwise the check is reported as unverified with the missing step named. It is never skipped quietly. An Android emulator and the iOS simulator are not real devices: they need no listing in `.forge/devices` (the emulator has to be running, and Xcode set up).
+If the first does not hold, no device is needed and the result is *not needed*. If the first holds and the second or third does not, the check is reported as unverified with the missing step named. It is never skipped quietly. An Android emulator and the iOS simulator are not real devices: they need no listing in `.forge/devices` (the emulator has to be running, and Xcode set up).
 
 **Use test devices only.** forge installs the build under test over the existing app and operates only that app. It never uninstalls the app, clears its data, changes a setting of the device, or signs in with a person's own account. Use a device kept for testing, with no personal accounts or data on it.
 
@@ -152,7 +160,7 @@ forge never changes a repository's settings. If you want GitHub itself to hold t
 
 1. Under Settings, Branches (or Rules), add a rule for the default branch.
 2. Turn on *Require a pull request before merging*, with at least one approval. forge opens the PR from your account and GitHub does not let you approve your own PR, so the approval has to come from another person.
-3. Turn on *Require status checks to pass before merging* and add `forge/verify`. It is a commit status, not a GitHub Actions check. If GitHub does not offer the name in its list, let `/forge:verify` set it on one PR first (GitHub's behaviour; not checked here).
+3. Turn on *Require status checks to pass before merging* and add `forge/verify`. It is a commit status, not a GitHub Actions check. If GitHub does not offer the name in its list, let `/forge:verify` set it on one PR first. GitHub offers only checks that completed in the past 7 days, so after a quiet week the name may be missing from the list again (GitHub's documented behaviour; not checked here).
 
 With that rule, a commit whose status is `pending` (nothing failed, something is unverified) or `failure` cannot be merged. If you accept the unverified items at the gate, forge sets `success` and writes the count of accepted items in the status description.
 
@@ -164,6 +172,8 @@ forge needs no other plugin. It uses two Claude Code features:
 |---------|--------|---------|
 | `/code-review --fix` | Claude Code built-in | `/forge:finalize` |
 | `/security-review` | Claude Code bundled skill | `/forge:finalize` |
+
+`/forge:trace`, `/forge:verify` and the write-back after the gate also use the Figma, document, browser and simulator tools that your session has; forge installs none of them. When one is missing, a link is reported as not opened, or a check as unverified, with what is missing.
 
 > **About `/code-review`:** whether Claude is allowed to start it is a runtime
 > feature gate, not a fixed property of your Claude Code version. `/forge:finalize`
