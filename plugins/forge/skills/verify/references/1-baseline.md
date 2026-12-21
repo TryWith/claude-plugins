@@ -1,11 +1,10 @@
 # Step 1: Fix the commit and the environment
 
-Goal: one commit SHA that the whole run is about; the checkout at exactly that commit;
-and a local environment that matches it. The commit to verify is the newest commit of the
-PR **on GitHub** (`headRefOid`), not the one this checkout happens to be at: a person or
-`/forge:watch` may have pushed since. Every result of this run belongs to that one SHA, and
-nothing is carried over from an earlier commit, however small the change was and also when
-the default branch was brought in.
+Goal: one commit SHA that the whole run is about, the checkout at exactly that commit, and
+a local environment that matches it. The commit is the newest commit of the PR **on GitHub**
+(`headRefOid`), not the one this checkout happens to be at: a person or `/forge:watch` may
+have pushed since. Every result belongs to that one SHA; nothing is carried over from an
+earlier commit, however small the change was.
 
 ## 1.1 Find the PR and read its head
 
@@ -34,9 +33,9 @@ or `baseRefName` in a command).
   (`verify: Step 1`) and stop.
 - **No PR.** Go to 1.3.
 - **`gh` fails** (not installed, not signed in, offline, a rate limit). The PR head cannot
-  be read, so nothing can be said about the newest commit. Do not guess it from the local
-  branch. Alone, say what failed and offer to continue with local evidence only (1.3,
-  "nothing pushed"). In the chain write a `[blocked]` line (`verify: Step 1`) and stop.
+  be read, and it is not guessed from the local branch. Alone, say what failed and offer
+  local evidence only (1.3, "nothing pushed"). In the chain write a `[blocked]` line
+  (`verify: Step 1`) and stop.
 - **The branch is not the PR's branch.** `git branch --show-current` must equal
   `headRefName`. If it does not (another branch, or a detached HEAD), this checkout is not
   the PR's code: alone, say so and stop; in the chain write a `[blocked]` line.
@@ -46,29 +45,13 @@ or `baseRefName` in a command).
 
 ## 1.2 Bring the checkout to the PR head
 
-First read what the checkout is at, and compare. In the chain, when `active` records a
-`pr`, `check-head` gives the checkout's commit and the PR head in one call:
-
-```bash
-node "${CLAUDE_PLUGIN_ROOT}/hooks/forge-guard.mjs" check-head --run '<run>'
-```
-
-(`${CLAUDE_PLUGIN_ROOT}` is the forge plugin's directory. If your agent does not fill it
-in, give the path of `hooks/forge-guard.mjs` in the installed plugin.) It prints one JSON
-line `{"evidenceSha","prHeadSha","localHead","status"}`. Read the fields from stdout; do not
-go by the exit code alone, because `node` itself exits 1 when it cannot start the script,
-which is also the code for `stale`. Nothing on stdout, or text that is not that JSON, means the
-script did not run (a wrong path, or `node` is missing): treat the head as `unknown` and
-read it yourself, as below. At this point use `prHeadSha` and `localHead`; the
-`status` only compares the evidence of an earlier call with the PR head, so `match` means
-that this commit was verified before: it is verified again all the same, and the new
-evidence replaces the old. A `null` `prHeadSha` (no `pr` in `active`, or `gh` failed) means
-you use `H` from 1.1. Alone there is no `active`, so `H` is from 1.1 and the checkout's
-commit is:
-
-```bash
-git rev-parse HEAD
-```
+First read what the checkout is at, and compare. Use the first part of the head check
+(`SKILL.md`, "The head check"): in the chain, with a `pr` in `active`, `prHeadSha` and
+`localHead` come from the guard in one call. Here only those two are used: `status` compares
+the evidence of an earlier call with the PR head, and a `match` would only say that this
+commit was verified before, which does not matter, since it is verified again and the new
+evidence replaces the old. Where the guard gives no `prHeadSha`, and alone, `H` is the one
+from 1.1 and the checkout's commit is `git rev-parse HEAD`.
 
 Then, with the answers as 40-hex SHAs (single-quoted below), decide:
 
@@ -77,21 +60,23 @@ Then, with the answers as 40-hex SHAs (single-quoted below), decide:
 | tracked files have changes (`git -c core.quotepath=false status --porcelain --untracked-files=no` prints anything) | stop: a run on a changed tree is not a run of the commit. Alone: name the files and ask. In the chain: `[blocked]`. Never stash, reset or discard them (the stash is shared with other sessions) |
 | `HEAD` is `H` | go on |
 | `H` is not in the checkout (`git cat-file -e '<H>^{commit}'` fails) | fetch it (below), then decide again |
-| `HEAD` is behind `H` (`git merge-base --is-ancestor '<HEAD>' '<H>'` exits 0) | fast-forward (below), then check `git rev-parse HEAD` is `H` |
+| `HEAD` is behind `H` (`git merge-base --is-ancestor '<HEAD>' '<H>'` exits 0) | fast-forward (below) |
 | `HEAD` is ahead of `H` (`git merge-base --is-ancestor '<H>' '<HEAD>'` exits 0) | there are commits that are not pushed. Verification is of the PR head, and this skill never pushes (`/forge:finalize` does). List them (`git log --oneline '<H>..<HEAD>'`), alone report them and stop; in the chain write a `[blocked]` line (`verify: Step 1`: unpushed commits, push first) and stop |
 | neither is an ancestor of the other | the branch has diverged from the PR. Same as ahead: report and stop, `[blocked]` in the chain. No rebase, no reset, no force |
 
 To fetch and fast-forward, use the remote that points at `<owner>/<repo>` (usually
-`origin`) and the branch of 1.1. `--ff-only` refuses anything that is not a straight
-catch-up, so it cannot rewrite local work:
+`origin`) and the branch of 1.1. `git merge --ff-only '<H>'` moves `HEAD` to exactly `H`, and
+refuses anything that is not a straight catch-up, so it cannot rewrite local work (a `pull`
+would land on whatever the branch holds by then, which can be newer than `H`):
 
 ```bash
 git fetch origin '<headRefName>'
-git pull --ff-only origin '<headRefName>'
+git merge --ff-only '<H>'
 ```
 
-If `git pull` refuses, report why and stop in the same way. When `HEAD` is `H`, that
-commit is `<sha>` for the rest of the run.
+If `H` is still not in the checkout after the fetch, or the merge refuses, report why and
+stop in the same way (alone: say so; in the chain: `[blocked]`). When `git rev-parse HEAD`
+prints `H`, that commit is `<sha>` for the rest of the run.
 
 ## 1.3 When there is no PR
 
@@ -108,7 +93,8 @@ branch is not pushed).
   on GitHub. There is no PR body part and nothing to mark ready; say so in the report.
 - **`HEAD` is ahead of `R`, or the two have diverged.** The same as "ahead" in 1.2: report
   and stop, `[blocked]` in the chain.
-- **`HEAD` is behind `R`.** Fast-forward as in 1.2 and verify `R`.
+- **`HEAD` is behind `R`.** Fetch the branch and fast-forward to `R` as in 1.2 (`git merge
+  --ff-only '<R>'`), and verify `R`.
 - **Nothing is pushed** (no remote branch), or `gh` could not be used and the user chose
   local evidence. Verify `HEAD`, write the evidence and `evidence/latest` as usual, set no
   status, and say so in the report: "no `forge/verify` was set, because the commit is not
@@ -151,7 +137,9 @@ stays on it).
 needs a rebuild. The reference commit `<old>` is, in this order: the SHA in
 `<run>/evidence/latest` as it is **now** (read it before this call replaces it); else the
 newest `Commit` of the table in `<run>/progress.md` (only if it is 7 to 40 characters of
-`0-9a-f`); else there is none, and the environment is rebuilt. Then:
+`0-9a-f`); else there is none, and the environment is rebuilt. A reference that this checkout
+does not have (`git cat-file -e '<old>^{commit}'` fails: another clone made it, or it was
+never fetched) counts as none, and the environment is rebuilt. Otherwise:
 
 ```bash
 git log --merges --oneline '<old>..<sha>'
@@ -185,5 +173,5 @@ mkdir -p '<run>/evidence/<sha>/screens' '<run>/evidence/<sha>/logs'
 With the file tools write `<run>/evidence/<sha>/checklist.md` (2.2 gives its layout) and
 `<run>/evidence/<sha>/targets.md` with: the SHA, how it was found (PR head, remote branch,
 or local only), the time from `date`, and the environment lines of 1.4. From here on, if
-`git rev-parse HEAD` is not `<sha>` any more, the checkout moved under you: stop and start
-Step 1 again (this counts as a restart: add one to `restarts` in `verify.md`, as 4.3 says).
+`git rev-parse HEAD` is not `<sha>` any more, the checkout moved under you: that is a
+restart (`SKILL.md`, "The head check").

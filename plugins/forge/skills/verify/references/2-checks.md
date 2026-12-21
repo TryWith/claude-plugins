@@ -1,9 +1,9 @@
 # Step 2: List what to verify, and run the checks the CI runs
 
 Goal: a `checklist.md` that holds everything this run must show, and a result for every
-item that is a command: the checks the CI would run, the checks of the plan, the test count
-against its baseline, and the coverage of the changed lines. Screens and states are tried
-in Step 3; they are on the same list.
+item that is a command: the CI's checks, the plan's checks, the test count against its
+baseline, and the coverage of the changed lines. Screens and states (Step 3) are on the
+same list.
 
 ## 2.1 Read the inputs
 
@@ -38,6 +38,21 @@ A missing source is reported as not done, never guessed:
 | plan | the test-count comparison, the plan's checks, the check scope | `limits`: `not done: no plan, so no test baseline and no plan checks`; the CI-equivalent checks still run |
 | design | the section 9 environments, the section 4 to 6 limits, and the out-of-scope list | `limits`: `not done: no design`; every trace row that is not withdrawn is checked |
 | trace rows | there is nothing to try on a screen | stop (Step 0 made sure the trace exists) |
+
+**The base.** 2.7 and 3.3 need the commit this branch started from, `<base>`. The base
+branch is the PR's `baseRefName`; with no PR, the repository's default branch, which GitHub
+tells (`gh repo view -R '<owner>/<repo>' --json defaultBranchRef --jq .defaultBranchRef.name`)
+or, when `gh` cannot, `git symbolic-ref --short refs/remotes/origin/HEAD` (leave off the
+`origin/`). Check the name by shape (`A-Za-z0-9._/-`, not starting with `-`). Fetch it first,
+so that `origin/<branch>` is the branch as it is now, then take the merge-base:
+
+```bash
+git fetch origin '<base branch>'
+git merge-base 'origin/<base branch>' '<sha>'
+```
+
+Its output is `<base>`. If no base branch can be found, there is no `<base>`: what needs it
+is `unverified` with the reason `no base commit`.
 
 ## 2.2 Write `checklist.md`
 
@@ -120,8 +135,10 @@ to the end: a failure does not stop the others.
   failing lines (the last 200 lines at most). A log is a place for secrets to leak: save no
   line that shows a password, a key, a token or the value of an environment variable.
 - Set the item's `Status` in `checklist.md` as soon as it is known. A check that needs a
-  program that is not there is `unverified`, never skipped, with a `[unverified]` line in
-  `gate.md` that names the preparation that is missing.
+  program that is not there is `unverified` (`SKILL.md`, Rules).
+- When the last item has run, run the head check (`SKILL.md`). A check can rewrite tracked
+  files (a formatter that writes, a snapshot update), and Step 3 must not start on a tree
+  that is not the commit.
 
 ## 2.5 The test count
 
@@ -153,35 +170,32 @@ the tests that were deleted, renamed, skipped or edited, with the reason.
 A failing item is not run again until it passes. Find the cause:
 
 1. Read the whole failure output once, from the first error, not the last line.
-2. Run the failing test alone. If it passed in the full run and fails alone (or the other
-   way), or the result changes from one run to the next, run it three times and record how
-   many failed: that is an intermittent failure, and it is a failure.
-3. Sort the cause: the code under test, the test, the environment (a migration that was not
-   run, a stale build, a port in use, data left behind by an earlier run, a time zone,
-   a missing tool), or a difference between two environments. Test the guess by changing one
-   thing in the environment (rebuild it, clear the cache, set the missing variable), within
-   what this skill may do, and run the test again. A guess is not a cause until the failure
-   went away and came back by that one change, or until you saw the line of code that makes
-   it fail.
-4. Write the cause in the entry's `reason`. When you have not found it, write `cause not
-   found: <what was tried>`. Never write "flaky" or "environment" without the run that
-   shows it.
-5. Do not change code to make a check pass: this skill changes none. The entry stays `fail`,
-   and a `[decide]` line (`verify: <check name>`) carries it to the gate.
+2. Run the failing test alone. If the result differs between the full run and alone, or
+   from one run to the next, run it three times and record how many failed: that is an
+   intermittent failure, and it is a failure.
+3. Sort the cause: the code under test, the test, the environment (a migration that was
+   not run, a stale build, a port in use, data left behind, a time zone, a missing tool), or
+   a difference between two environments. Test the guess by changing one thing in the
+   environment (rebuild it, clear the cache, set the missing variable), within what this
+   skill may do, and run the test again. A guess is not a cause until the failure went away
+   and came back by that one change, or until you saw the line of code that makes it fail.
+4. Write the cause in the entry's `reason`, or `cause not found: <what was tried>`. Never
+   write "flaky" or "environment" without the run that shows it.
+5. Do not change code to make a check pass. The entry stays `fail`, and a `[decide]` line
+   (`verify: <check name>`) carries it to the gate.
 6. To say that a failure is older than this PR, you need the same test failing at the PR's
-   base commit: a CI run on the base branch that shows it, or your own run there. With
-   neither, write "not shown to be older than this PR". A failure that is older, or in code
-   the PR does not touch, is still recorded; it also gets a `[follow-up]` line with a draft
-   title. It is never dropped as "not ours".
+   base commit (a CI run on the base branch, or your own run there); with neither, write
+   "not shown to be older than this PR". An older failure, or one in code the PR does not
+   touch, is still recorded, and also gets a `[follow-up]` line with a draft title. It is
+   never dropped as "not ours".
 
 ## 2.7 Coverage of the changed lines
 
 Use the repository's coverage tool, when it has one (look in the CI definition and in the
 scripts for `--coverage`, `nyc`, `c8`, `coverage.py`, `pytest-cov`, `phpunit --coverage`,
 `jacoco`, `kover`, `xccov`, `go test -cover`). Run it with the suite at `<sha>`, and
-intersect its report with the lines that the PR adds or changes: the base is the
-merge-base of the PR's base branch and `<sha>` (`git merge-base 'origin/<baseRefName>'
-'<sha>'`), and the lines are those of `git diff -U0 '<base>..<sha>'`. Report how many
+intersect its report with the lines that the PR adds or changes: the lines are those of
+`git diff -U0 '<base>..<sha>'` (`<base>` is the one of 2.1). Report how many
 executable changed lines there are and how many were run, and say what tool measured them
 (a file of docs or configuration has no executable lines and is left out).
 
