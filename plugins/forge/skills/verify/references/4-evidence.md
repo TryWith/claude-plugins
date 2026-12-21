@@ -140,7 +140,9 @@ The part of the PR body between `<!-- forge:verify:start -->` and `<!-- forge:ve
 is this skill's. These two markers are machine-read: `splice` of the tools finds the section
 by them, so that this skill rewrites its own section again and never another part of the
 body. Keep them exactly as written, never translated, and let nothing else edit between
-them. With no PR there is no body to write (1.3).
+them. `/forge:finalize` places an empty pair in the body when it creates the PR; a body
+without one (an older PR, or one made by hand) gets the section appended. With no PR there
+is no body to write (1.3).
 
 The text goes through the tools, not through your own editing of the body, so that what
 lies outside the markers cannot change by a slip:
