@@ -75,8 +75,8 @@ SuperPowers の扱いの案（必須にする／写しを持つ／考え方を�
 | 1 | `forge:design`（新規）→ `forge:review-design` | brainstorming | 照合表を入力にする。入力の上限とエラー応答まで書く |
 | 2 | `forge:plan`（新規）→ `forge:review-design` | writing-plans | 各タスクに、満たす照合表の行を書く |
 | 3 | `forge:implement`（新規） | subagent-driven-development、test-driven-development、using-git-worktrees | レビュー役に照合表の行と Figma の値を渡し、試験を流させる |
-| 4 | `forge:verify`（新規） | verification-before-completion | 全画面 × 全状態の確認。SHA 付きの記録と `forge/verify` |
-| 5 | `forge:finalize`（既存を直す） | finishing-a-development-branch | forge 自身で PR を作る。本文は照合表と記録から作る |
+| 4 | `forge:finalize`（既存を直す） | finishing-a-development-branch | forge 自身で push して PR を作る。本文は照合表から作る。code-review・security-review の直し |
+| 5 | `forge:verify`（新規） | verification-before-completion | PR の最新コミットで全画面 × 全状態を確かめる。SHA 付きの記録、`forge/verify`、PR 本文の確認結果 |
 | 6 | `forge:watch`（既存を直す） | receiving-code-review | 直して push したら、確認をやり直す |
 | — | 関門（マージの前） | なし | 止まるのはここだけ |
 | 7 | `forge:retro`（新規） | なし | 記録をもとにした分析・振り返り |
@@ -97,12 +97,12 @@ SuperPowers の扱いの案（必須にする／写しを持つ／考え方を�
 | review-design | 設計書か計画書 | 判定と直し |
 | plan | 設計書 | `docs/forge/plans/YYYY-MM-DD-<topic>.md` |
 | implement | 計画書 | ブランチとコミット、`<run>/progress.md`、`<run>/rulings.md` |
-| verify | 計画書・`trace.md` | `<run>/evidence/<SHA>/`、`forge/verify` の状態表示 |
-| finalize | 記録一式 | PR |
+| finalize | `trace.md`・計画書 | push 済みのブランチと PR |
+| verify | 計画書・`trace.md`・PR | `<run>/evidence/<SHA>/`、`forge/verify` の状態表示、PR 本文の確認結果の欄 |
 | watch | PR | 指摘への対応（push したら verify に戻す） |
 | retro | 記録一式・PR | 振り返りの報告 |
 
-`<run>` は `.forge/develop/<owner>/<repo>/<Issue 番号>/`。
+`<run>` は `.forge/develop/<owner>/<repo>/<key>/`。`<key>` は `issue-<番号>`。Issue が無い時は `pr-<番号>`、PR も無い時はブランチ名（`/` は `-` に置き換える）。1 つの worktree で同時に動く run は 1 つまで（15 章 Q7）。
 
 ### 6.2 前の工程のファイルが無い時
 
@@ -140,7 +140,7 @@ SuperPowers の扱いの案（必須にする／写しを持つ／考え方を�
 |---|---|---|
 | 指示文 | どの AI でも | 上の見直しを、各スキルの手順に書く。見直しはスクリプト（`check-head`）を呼んで行う |
 | GitHub | どの AI でも（`gh` が使えれば） | `forge:verify` が確かめた SHA に、状態表示 `forge/verify` を付ける。状態表示はコミットごとなので、新しいコミットには付いていない状態に戻る |
-| フック | Claude Code | Stop フック：`<run>/active` があり、記録の SHA が PR の最新コミットと違えば、完了を報告して終われない |
+| フック | Claude Code | Stop フック：`<run>/active` があり、記録の SHA が PR の最新コミットと違えば、完了を報告して終われない（止める条件は 15 章 Q2） |
 
 `forge/verify` は機械が読む名前（ブランチ保護の条件と、`review-pr` が読む）。定義する場所にそう書く。
 
@@ -255,7 +255,7 @@ SuperPowers の扱いの案（必須にする／写しを持つ／考え方を�
      - iOS 実機に Maestro を選ばなかった理由：Maestro は iOS では公式にはシミュレーターにしか対応していないため。
   4. 照合表の全画面 × 全状態を確かめる。画面を撮って、Figma と部品ごとに寸法を比べる。使った Figma のノードはリンクで示す。
   5. 確かめられなかった画面・状態は「未確認」とし、理由と足りない準備を書く（`gate.md` に積む）。
-  6. 結果を `<run>/evidence/<SHA>/` に記録し（端末名・OS の版も）、その SHA に `forge/verify` を付ける（成功・失敗・未確認があるか）。
+  6. 結果を `<run>/evidence/<SHA>/` に記録し（端末名・OS の版も）、その SHA に `forge/verify` を付け、PR 本文の確認結果の欄を書き換える。状態表示の値は 15 章 Q3 のとおり。
   7. 共有のブラウザの状態は、使い終わったら元に戻す。
 - **出力**：`evidence/<SHA>/`、`forge/verify` の状態表示
 
@@ -282,7 +282,7 @@ SuperPowers の扱いの案（必須にする／写しを持つ／考え方を�
 ### 9.7 `forge:develop`（通し）
 
 - **入力**：Issue 番号。
-- **手順**：`<run>/active` を作る → 0〜6 を順に呼ぶ（6 の後、確かめた SHA と PR の最新コミットが違えば 4 に戻る）→ 関門 → 承認されたら書き戻し → `<run>/active` を消す。
+- **手順**：`<run>/active` を作る → 0〜6 を順に呼ぶ（6 の後、確かめた SHA と PR の最新コミットが違えば 5 に戻る）→ 関門で結果を渡してターンを終える → 承認されたら書き戻し → `<run>/active` を消す。関門の動き方は 15 章 Q1。
 - 進み具合は、聞かれる前に報告する。
 - 途中で会話が要約されても、`progress.md` から再開する。
 
@@ -380,3 +380,49 @@ Claude Code 以外の欄は調べた結果だけで、動かしてはいない�
 - 設計書・計画書の置き場所は `docs/forge/`。
 - `forge:retro` の結果は、PR のコメントにも残す。
 - この設計書は、ユーザーが読みやすいように日本語で書いた。リポジトリの既定は英語なので、マージの前に英語に直すかどうかは相談したい。
+
+## 15. レビュー役の質問への答え（私の判断）
+
+設計書をレビュー役のエージェントに読ませたところ、計画を立てる前に答えが要る点が 8 つ返ってきた。どれも、これまでに決めたことから答えを導けたので、私が決めた。違っていれば直してください。
+
+**Q1. 関門で、develop はどう待つのか。承認は誰が記録するのか。**
+- develop は関門で結果を渡し、ターンを終える。同じ会話でのあなたの返事を待つ。会話が切れても、別のセッションで `/forge:develop` をもう一度呼べば、`progress.md` と `gate.md` から関門に戻る。
+- 承認と「ここが違う」は、会話で受け取る。承認されたら AI が `<run>/approval` に、承認の文面・時刻・承認された SHA を書く。
+- AI が書くファイルなので、PreToolUse フックが防げるのは「関門を通らないうちにマージしてしまう」ことまで。AI が承認を偽ることまでは防げない。PR を作るのはあなたの GitHub アカウントなので、GitHub の「Approve」は自分の PR には付けられず、使えない。人の承認を GitHub の側で必ず取りたいリポジトリでは、ブランチ保護で別の人のレビューを条件にする（README に書く）。
+
+**Q2. Stop フックは、比べるものがまだ無い時にどうするか。**
+- 止めるのは「確認の記録があり、その SHA が PR の最新コミットと違い、かつ完了や関門を報告しようとしている」時だけ。記録がまだ無い時期（照合〜実装）は止めない。
+- `gh` がつながらず PR の最新コミットを取れない時は、止めずに、取れなかったことを報告に書かせる（止め続けて抜けられなくなるのを避ける）。
+- 自動モードで止められた時や道具の失敗で止まる時も、上の条件に当たらなければ止めない。
+
+**Q3. 未確認がある時、`forge/verify` は何を付けるか。**
+- 全部確かめられた：`success`
+- 確かめて食い違いや失敗があった：`failure`
+- 失敗は無いが未確認が残る：`pending`（説明に「未確認 N 件」）。ブランチ保護を使っていれば、マージできない。
+- 関門であなたが未確認を承知で承認したら、`success` にする（説明に「未確認 N 件は承認済み」）。
+- 実機やシミュレーターを持たないリポジトリでも、`failure` にはならない。人の承認で先へ進める。
+
+**Q4. develop の中で、watch は人を待つ所でどうするか。**
+- 人の操作が要る CI（承認待ちの workflow など）、人のレビューや「変更を求める」レビュー、どう直すか分からない指摘は、その場で待たない。`gate.md` に積んで関門へ進む。どう直すか分からない指摘には、スレッドで質問を返したうえで積む。
+- 「2 回続けて問題なし」で終わる今の決まりは、そのまま使う。人を待つ項目は、問題の数に入れない。
+- 単独で `/forge:watch` を呼んだ時は、今の動き（人を待つ）のまま。
+
+**Q5. push と確認の順番。**
+- `forge/verify` は push 済みのコミットにしか付けられず、確認の基準は PR の最新コミットなので、順番を「実装 → PR（finalize）→ 確認（verify）→ watch」に変えた（流れ図も直した）。finalize の code-review・security-review の直しが push された後に確かめるので、確かめ直しも 1 回減る。
+- verify は push しない。単独で呼ばれてブランチが push されていない時は、手元の記録だけを書き、状態表示は付けない。そのことを報告に書く。
+
+**Q6. 「前の工程が無ければ自分で済ませる」はどこまでか。**
+- 各スキルに要る、いちばん少ない前の工程だけを済ませる。
+  - design は trace が要る。plan は設計書が要る。implement は計画書が要る。
+  - verify は照合表が要る。無ければ trace だけを済ませる（Issue が無ければ、PR の本文と差分から照合表を作る）。設計書と計画書は作らない。
+  - finalize・watch・retro は前の工程を要らない。記録があれば使い、無ければ今の動きのまま。
+- これで、finalize と watch を単独で呼んだ時の今の使い方は変わらない。
+
+**Q7. Issue が無い時の run の見分け方。**
+- 6.1 のとおり、`issue-<番号>` → `pr-<番号>` → ブランチ名 の順で決める。
+- 1 つの worktree で同時に動く run は 1 つまで。2 つ目を始めようとしたら、動いている run を知らせて止まる（単独の時）。
+
+**Q8. retro は、会話記録から拾った内容まで PR に載せるか。**
+- PR のコメントには、数と、GitHub と記録から分かることだけを載せる。会話記録から拾った「人に直された所」は、件数だけを載せ、中身は手元の `retro.md` にだけ書く。会話の文面を PR に引用しない。
+- 単独で呼ばれた時は、PR にコメントする前に聞く。develop から続けて流れた時は、承認の範囲（6.4）に入るのでそのまま載せる。
+

@@ -33,12 +33,12 @@
           <mxGeometry x="140" y="630" width="400" height="110" as="geometry"/>
         </mxCell>
 
-        <mxCell id="verify" value="&lt;b&gt;4. forge:verify（確認）&lt;/b&gt;　基準＝PR のいちばん新しいコミット&lt;br&gt;・CI と同じ検査を全部／変えた行のカバレッジ／試験件数の増減の理由&lt;br&gt;・全画面 × 全状態：Web はブラウザ、iOS はシミュレーター、&lt;br&gt;　Android はエミュレーター、実機も AI が操作（初回の準備は人）&lt;br&gt;・Figma と部品ごとに比べる／できなかった所は「未確認」&lt;br&gt;・結果を SHA 付きで記録し、forge/verify をその SHA に付ける" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
-          <mxGeometry x="140" y="780" width="400" height="140" as="geometry"/>
+        <mxCell id="verify" value="&lt;b&gt;5. forge:verify（確認）&lt;/b&gt;　基準＝PR のいちばん新しいコミット&lt;br&gt;・CI と同じ検査を全部／変えた行のカバレッジ／試験件数の増減の理由&lt;br&gt;・全画面 × 全状態：Web はブラウザ、iOS はシミュレーター、&lt;br&gt;　Android はエミュレーター、実機も AI が操作（初回の準備は人）&lt;br&gt;・Figma と部品ごとに比べる／できなかった所は「未確認」&lt;br&gt;・結果を SHA 付きで記録し、forge/verify と PR 本文に書く" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
+          <mxGeometry x="140" y="880" width="400" height="140" as="geometry"/>
         </mxCell>
 
-        <mxCell id="pr" value="&lt;b&gt;5. forge:finalize（PR）&lt;/b&gt;&lt;br&gt;forge 自身で PR を作る。本文は照合表と確認の記録から作る" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
-          <mxGeometry x="140" y="960" width="400" height="60" as="geometry"/>
+        <mxCell id="pr" value="&lt;b&gt;4. forge:finalize（PR）&lt;/b&gt;&lt;br&gt;forge 自身で push して PR を作る（本文は照合表から）／code-review の直し" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
+          <mxGeometry x="140" y="780" width="400" height="60" as="geometry"/>
         </mxCell>
 
         <mxCell id="watch" value="&lt;b&gt;6. forge:watch（CI・指摘への対応）&lt;/b&gt;&lt;br&gt;スレッドに返信してから解決／小さな指摘も「直す」か「理由を記録」" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
@@ -84,13 +84,13 @@
         <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="plan" target="impl">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="impl" target="verify">
+        <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="impl" target="pr">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="verify" target="pr">
+        <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="pr" target="verify">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="pr" target="watch">
+        <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="verify" target="watch">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="watch" target="d2">
@@ -100,7 +100,7 @@
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="640" y="1210"/>
-              <mxPoint x="640" y="850"/>
+              <mxPoint x="640" y="950"/>
             </Array>
           </mxGeometry>
         </mxCell>
