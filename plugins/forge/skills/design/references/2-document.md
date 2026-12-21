@@ -43,16 +43,21 @@ docs/forge/specs/<date>-<topic>-design.md
     `[decide]` line for it (`design: Decisions D-<n>`) is removed: a person has
     decided.
   - `T-<n>`: the row of section 11 changes to match (a row that was `out of scope`
-    gets its place in the design, or stays out by the person's choice), and a new
-    `D-` row records the answer, with Trace rows `T-<n>`. Your `[decide]` line for
-    the row (`design: Trace coverage T-<n>`) is removed.
+    gets its place in the design, or stays out because the person says so: Handled
+    in stays `out of scope: <the person's reason>`), and a new `D-` row records the
+    answer, with Trace rows `T-<n>`; Notes of the row names that `D-` row. Your
+    `[decide]` line for the row (`design: Trace coverage T-<n>`) is removed.
   - `P-<n>`: the person may change what the trace chose. Adopted as in the `P-`
-    table of section 11 becomes the answer, with `user decision <date>`, and the
-    places that use it follow. This is the only way a `P-` value changes in the
-    design.
+    table of section 11 becomes the answer, and Notes becomes `user decision
+    <YYYY-MM-DD>` (that table has no Basis column); the places that use it follow.
+    This is the only way a `P-` value changes in the design. Your `[decide]` line
+    for a clash of that `P-` (`design: Trace coverage P-<n>`) is removed too, as it
+    is for `D-` and `T-`.
 
-  An answer whose ID matches no row is not applied: write a `[blocked]` line that
-  names the ID (`design: answers.md`) and say so in the report. Then **rebuild
+  An answer whose ID matches no row is not applied, and it is not a stopped action
+  either: write a `[decide]` line that gives the ID and the answer in plain words
+  and says that the person is asked again (`design: answers.md`), and say so in the
+  report. Then **rebuild
   from the changed rows only**: search the document for every place that cites a
   changed ID (the Grep tool), change those places and what depends on them, and
   leave the rest as it is. Then the checks of 2.4, the review of 2.5 and the
@@ -118,13 +123,14 @@ this spelling and by nothing else:
 | Literal | Read by, and for what |
 |---|---|
 | Header labels `- Date:`, `- Issue:`, `- Trace:`, `- Size:`; the size words `small` and `project` | plan (the Issue address, the size); finalize (the Issue address for the pull request) |
-| The eleven headings above, `## <number>. <name>`, in this order with these numbers | plan (it reads sections 3 to 6, 8, 9 and 11); verify (sections 5, 9 and 11); finalize (sections 7, 10 and 11) |
+| The eleven headings above, `## <number>. <name>`, in this order with these numbers | plan, verify and finalize: each finds a section by its heading and number. Which sections each one reads is given by the rows below, and only by them |
 | `(new)` after a file to be created, in section 3 | plan (which files its tasks create) |
-| In section 8, the label `Documents and API definitions to update:` and its lines `to update: <path>: <what becomes untrue>` | plan (each line becomes a task); finalize (the documents the pull request touches) |
+| Sections 3 to 7: the table columns written in 2.3 (section 4: `State`, `Store`, `Scope`, `Lifetime`, `Who can read it`, `Notes`; section 6: `Input`, `Limit and format`, `When it is violated`, `Where it shows`, `Source`, and `Condition`, `Response`, `What the user sees and what a retry does`); in section 7 the markers `not in trace` and `not covered` | plan (a task or a test for each row); verify (the states and limits to try); finalize (the impact range of section 7, for the pull request body) |
+| In section 8, the label `Documents and API definitions to update:` (always present), and under it either lines `to update: <path>: <what becomes untrue>` or the one line `not applicable: <reason>` | plan (it finds the item by the label, and each `to update:` line becomes a task); finalize (the documents the pull request touches) |
 | Section 9, columns `Done when`, `Trace rows`, `Checked by`, `Environment` | plan (the checks of its tasks); verify (what to check, how, and where) |
 | Section 10, Decisions columns `ID`, `Question`, `Chosen`, `Over`, `Basis`, `Trace rows`; IDs `D-` and at least three digits (`D-001`); Basis starting `user decision <YYYY-MM-DD>` or `withdrawn`; Trace rows `not in trace` | finalize (the "difference from the design" part of the pull request body); plan (decisions its tasks cite); verify (a decision `not in trace` has no trace row to check it by, so it is checked on its own) |
-| Section 11, columns `Trace ID`, `Handled in`, `Notes`; Handled in `§<number> <item>` or `out of scope: <reason>`; the line starting `Withdrawn in the trace:` | plan (every ID must end in a task); verify (the rows to check; rows that are `out of scope` are not checked, and are on the gate list); finalize (rows left out of scope) |
-| Section 11, the provisional table, columns `Provisional decision`, `Adopted as`, `Handled in`, `Notes` | finalize (provisional decisions in the pull request body); verify |
+| Section 11, columns `Trace ID` (only the bare ID, `T-001`, nothing else in the cell), `Handled in`, `Notes`; Handled in `§<number> <item>` or `out of scope: <reason>`; the line starting `Withdrawn in the trace:` | plan (every ID must end in a task); verify (the rows to check; rows that are `out of scope` are not checked, and are on the gate list); finalize (rows left out of scope) |
+| Section 11, the provisional table, columns `Provisional ID` (only the bare ID, `P-001`, nothing else in the cell), `Adopted as` (the decision itself), `Handled in`, `Notes` (empty, `clashes with <ID>`, or `user decision <YYYY-MM-DD>`) | finalize (provisional decisions in the pull request body); verify |
 | In a cell or a section that does not apply: `not applicable: <reason>` | plan, verify, finalize (they tell "nothing to do" from "not looked at") |
 
 ## 2.3 Write each section (Step 5)
@@ -269,8 +275,10 @@ Documents and API definitions to update:
 - to update: README.md: the setup section names the old upload limit
 ```
 
-If there is none, the item is one line, `not applicable: <reason>`, with what you
-searched. The plan turns each `to update:` line into a task.
+If there is none, the label stays and the item is one line under it,
+`- not applicable: <reason>`, with what you searched. The plan finds the item by
+its label, so a design with nothing to update still has it, and the plan turns
+each `to update:` line into a task.
 
 **9. How it will be checked.** What "done" means, as statements that can fail.
 
@@ -306,9 +314,13 @@ IDs from `trace.md`, not from memory.
 |---|---|---|
 
 - One row for every `T-` ID that is not withdrawn, in the trace's order.
+- **Trace ID**: only the bare ID (`T-001`), nothing else in the cell: the check
+  of 2.4 reads that cell.
 - **Handled in**: `§<number> <item>` (the section and what in it: `§3 Orders
   list`, `§6 name field`), or `out of scope: <reason>`. A row left out of scope is
-  also a `[decide]` line in `gate.md`: nothing is dropped quietly.
+  also a `[decide]` line in `gate.md`, unless a person's answer in `answers.md`
+  made it so (a `D-` row with Basis `user decision <date>`, 2.1): nothing is
+  dropped quietly.
 - **Notes**: the `D-` or `P-` ID that settles the row, when one does.
 
 A line under the table, after a blank line, lists the withdrawn IDs (so that no ID
@@ -321,17 +333,20 @@ Withdrawn in the trace: T-005, T-012
 Write `Withdrawn in the trace: none` when there are none. Then one table for the
 provisional decisions of the trace:
 
-| Provisional decision | Adopted as | Handled in | Notes |
+| Provisional ID | Adopted as | Handled in | Notes |
 |---|---|---|---|
 
-with one row for every `P-` ID of the trace. **Adopted as** is the value in the
-`P-` row's Chosen column, copied as it is. The design never changes it, and never
-overrides it with a `D-`; only a person's answer does (2.1, `answers.md`).
-**Handled in** is where the design applies it (`§<number> <item>`). **Notes** is
-empty, unless the `P-` value clashes with another row or with a `D-` the design
-needs: then Adopted as still holds the original value, Notes names the clashing ID
+with one row for every `P-` ID of the trace. **Provisional ID** is only the bare
+ID (`P-001`), nothing else in the cell: the check of 2.4 reads that cell.
+**Adopted as** holds the decision itself, the value in the `P-` row's Chosen
+column, copied as it is. The design never changes it, and never overrides it with
+a `D-`; only a person's answer does (2.1, `answers.md`). **Handled in** is where
+the design applies it (`§<number> <item>`). **Notes** is empty, except in two
+cases. When the `P-` value clashes with another row or with a `D-` the design
+needs, Adopted as still holds the original value, Notes names the clashing ID
 (`clashes with T-012`), and one `[decide]` line names both IDs (`design: Trace
-coverage P-<number>`).
+coverage P-<number>`). When a person answered it, Notes is `user decision
+<YYYY-MM-DD>`.
 
 ## 2.4 Check the document before the review (Step 5)
 
@@ -418,11 +433,13 @@ uses for its re-reviews). For each run:
    the heading above the findings and the labels of the three lines under each
    finding are translated. The English words below (`Fix now`, `Ask`, `Reject`,
    `Before`, `After`) name positions in the report; they are not strings to search
-   for. Read the report by its structure. A finding is a heading line, `[severity]
-   location perspective - disposition`, followed by three labelled lines in this
-   order: the problem, the document's current text, and the proposed text. A
-   heading with no disposition and one line under it is a rejection; rejections
-   come after every counted finding, and you skip them: the reviewer withdrew them.
+   for. Read the report by its structure. A finding is a heading line (the
+   severity in brackets, the location, the perspective, a dash, and the
+   disposition: `[severity] location perspective — disposition`), followed by three
+   labelled lines in this order: the problem, the document's current text, and the
+   proposed text. A heading with no dash and no disposition, and one line under it,
+   is a rejection. Rejections come after every counted finding, and you skip them:
+   the reviewer withdrew them.
    - **Fix now** (the disposition says the text is replaced): open the document and
      confirm that the current text (`Before`) is there. Apply the proposed text
      (`After`). If it would contradict a source or another section, do not apply
@@ -439,8 +456,8 @@ uses for its re-reviews). For each run:
 3. Run the checks of 2.4 again for what you changed, then the next run. A fix is
    not reported as done until the run after it no longer lists the finding.
 
-When the third run is still `NOT READY`, every finding it lists (other than
-`[Reject]`) that is still open gets a `[decide]` line, and the Open points of
+When the third run is still `NOT READY`, every finding it lists (other than the
+rejections) that is still open gets a `[decide]` line, and the Open points of
 section 10 lists it. Do not run a fourth time, and do not report the document as
 ready. Report the verdict you read on the last `Verdict:` line, with the run
 number, and not the one you expect.

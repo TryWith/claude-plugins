@@ -293,8 +293,9 @@ This skill writes:
 | When | Tag | What goes on the line, and where |
 |---|---|---|
 | a decision the design made in place of a person (a `D-` row, in the chain, or alone when the user could not be asked; this includes an `Ask` of the review that you settled by taking its recommended choice) | `[decide]` | what was chosen and over what; `design: Decisions D-001` |
-| a trace row left `out of scope` | `[decide]` | the row, and why it is left out; `design: Trace coverage T-012` |
+| a trace row left `out of scope`, unless a person's answer in `answers.md` made it so (Basis `user decision <date>`) | `[decide]` | the row, and why it is left out; `design: Trace coverage T-012` |
 | a provisional decision of the trace that clashes with another row or decision (the design keeps the `P-` value and never overrides it with a `D-`) | `[decide]` | both IDs, and what clashes; `design: Trace coverage P-002` |
+| an answer in `answers.md` whose ID matches no row of the design | `[decide]` | the ID and the answer in plain words, and that the person is asked again; `design: answers.md` |
 | a review finding left open after the last round, or judged wrong and left unapplied | `[decide]` | the finding in plain words; `design: review 2/3 <section>` (the run number, then the section it is about) |
 | a claim about the current code or an environment that the design depends on and that could not be checked, and that no trace line already records | `[unverified]` | what, why, and what preparation is missing; `design: <section> <what>` |
 | a source the design itself needed and could not open | `[unopened]` | the address, the reason code, and what it was needed for; `design: <section>` |
