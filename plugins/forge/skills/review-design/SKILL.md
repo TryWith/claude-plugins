@@ -11,12 +11,15 @@ report whether it is ready for implementation. It reads two families of
 document: the ones forge writes (`/forge:design` writes a spec under
 `docs/forge/specs/`, `/forge:plan` a plan under `docs/forge/plans/`) and the ones
 SuperPowers writes (`superpowers:brainstorming`, `superpowers:writing-plans`).
-Section 2 tells them apart. For a forge document the review also checks the
-document against the trace table the Issue was traced into — every row carried,
-input limits and error responses, the combinations of data states, the documents
-to update, who else uses the shared code that changes — and Section 3 says which
-of those inputs it needs. When one is missing, that check is skipped and the
-report says so in one line; it is never a failure.
+Section 2 tells them apart. Five checks go beyond the ten perspectives, and
+Section 3 describes them. Four run on any document, of either family: input
+limits and error responses, the combinations of data states, the documents and
+API definitions that the change makes untrue, and who else uses the shared code
+that changes. The fifth, that every row of the trace table the Issue was traced
+into is carried, runs on a forge document only, because only forge's design names
+the trace it was written from. When that table cannot be found for a forge
+document, the fifth check is skipped and the report says so in one line; it is
+never a failure.
 
 ```
 /forge:review-design [<path>] [--report-only]

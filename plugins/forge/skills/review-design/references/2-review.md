@@ -84,8 +84,10 @@ the document says it will **create** is *supposed* to be absent, and a plan is
 mostly such paths: run every one of them through this check and a well-formed
 plan comes back as one `Blocker` per new file, pinned at `NOT READY` with
 nothing it could ever say to clear it. Sort the document's paths into the two
-groups first, from the sentence that names each one; when a path's group is
-genuinely unclear, leave it out of the block and raise it as a `Minor`
+groups first, from the sentence that names each one. In a forge design, a path
+marked `(new)` in section 3 is one to be created: `/forge:design` writes that
+mark for exactly that, and lists this command as a reader of it. When a path's
+group is genuinely unclear, leave it out of the block and raise it as a `Minor`
 `A Completeness` finding — the document did not say whether the file exists —
 rather than asserting it is missing.
 
@@ -185,15 +187,19 @@ work here because the document's provenance is known.
 
 ### Checks for a forge document
 
-Five checks, added for the documents forge writes and applied to any other
-document whose input they need. A check whose input is absent is skipped, and its
-perspective is still reported as checked: the perspective's other checks ran.
+Five checks. Check 1 needs the trace table, so it runs on a forge document only
+(`DOC_FAMILY` `forge`, Section 2). Checks 2 to 5 run on any document, forge or
+SuperPowers: they read the document's own text and the repository, and where the
+document is a forge one they say which section of it keeps the answer. A check
+whose input is absent is skipped, and its perspective is still reported as
+checked: the perspective's other checks ran.
 Each finding is recorded like any other (*Recording a finding*), under the
 perspective named here, and Section 4 gives its severity. Where a finding rests
-on a line of the document or on a use of code in the repository, its *current
-text* or *proposed text* cites it as `path:line`, after you opened that line in
-this session; the *finding* field stays the one plain sentence that section asks
-for. The names, headings,
+on a line of the trace file or on a use of code in the repository, its *proposed
+text* cites it as `path:line`, after you opened that line in this session. The
+*current text* stays the document's own words, verbatim, because *Challenge every
+finding* looks it up in the document; the *finding* field stays the one plain
+sentence that section asks for. The names, headings,
 columns and labels below are literals that `/forge:design` and `/forge:plan`
 write and this command reads: `/forge:design`'s `references/2-document.md` (2.2)
 and `/forge:plan`'s `references/2-write.md` (2.1) list this command as their
@@ -201,7 +207,7 @@ reader. Read them as the writers spell them.
 
 **1. Every trace row is carried** (`F Scope`; needs `TRACE_IDS`, which Section 2
 fills for a forge document only, and which is empty when the trace table was not
-found — then skip this check; the report already says so). The IDs are the
+found — then skip this check; Section 2 says when the report says so). The IDs are the
 `T-` IDs of the trace table's rows that are not withdrawn.
 
 - *Spec.* Each ID has a row of its own in the design's `## 11. Trace coverage`
@@ -220,14 +226,18 @@ found — then skip this check; the report already says so). The IDs are the
   invented.
 - *Severity, location and disposition.* A missing ID is a `Blocker`: Section 4
   rates a trace row that nothing carries like a requirement with no task, so a
-  document with one is `NOT READY`. In a spec the location is `§whole` (a row the
-  document does not contain), and where the row is handled is a design decision,
-  so it is an `Ask`: handle it in a named section, or mark it `out of scope` with
-  a reason. In a plan it is a `Fix now` when exactly one task already builds the
-  part of the design that section 11 names for the row — the location is that
-  task's heading, the *current text* its `Trace rows:` line, the *proposed text*
-  the same line with the ID added — and a `§whole` `Ask` otherwise: which task, or
-  a new one.
+  document with one is `NOT READY`. In a spec, an ID that the design's text names
+  nowhere has no row and no passage, so the location is `§whole`, and where it is
+  handled is a design decision: an `Ask` — handle it in a named section, or mark
+  it `out of scope` with a reason. An ID that a passage outside section 11 does
+  name, with only its row in section 11 missing, already has its place: the
+  section that names it. That is a `Fix now` — the location is `§11`, the *current
+  text* the last row of the table, the *proposed text* that row followed by a new
+  row `| <ID> | §<number> <item> | |` for that section. In a plan it is a
+  `Fix now` when exactly one task already builds the part of the design that
+  section 11 names for the row — the location is that task's heading, the
+  *current text* its `Trace rows:` line, the *proposed text* the same line with
+  the ID added — and a `§whole` `Ask` otherwise: which task, or a new one.
 
 **2. Input limits and error responses are stated** (`D Blind Spots`; any
 family). Every input the change accepts — a form field, a request body field, a
@@ -285,8 +295,8 @@ impact`, with its markers `not in trace` and `not covered`); in a forge plan, th
 `- Check scope:` lines and the tasks' `Files:`; elsewhere, wherever the document
 names affected places. A use the change reaches and the document does not list is
 a finding; so is a document silent about a shared file its own change plainly
-edits. Name the search and the number of hits in the finding, and each unlisted
-use as `path:line` in the *proposed text*. A deleted or
+edits. Name the search and the number of hits in the *consequence*, and give
+each unlisted use as `path:line` in the *proposed text*. A deleted or
 re-shaped symbol that something still calls is a `Blocker`; a use that is
 merely unlisted is a `Major`. Adding the use to a plan's `Check scope:` is a `Fix
 now`; how a spec handles a use (still correct, changed, covered by a new row) is

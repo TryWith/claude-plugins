@@ -107,7 +107,7 @@ States considered, no row: Order form: Empty, the form always opens with a blank
 ## Shared code touched
 | Component | Used by | Covered by rows |
 |---|---|---|
-| Order (src/orders/order-store.ts) | src/orders/order-form.ts:1; src/orders/order-list.ts:1 (rg for `Order`, 2 hits in 2 files) | T-001, T-002, T-003 |
+| Order (src/orders/order-store.ts) | src/orders/order-form.ts:1; src/orders/order-list.ts:1 (searched for the imports of `Order`: 2 files) | T-001, T-002, T-003 |
 
 ## Provisional decisions
 | ID | Conflict | Chosen | Order rule applied | Reason |
@@ -168,7 +168,7 @@ not applicable: the note has no state of its own, it follows its order, and ever
 
 ## 7. Shared code and impact
 
-- `Order` in `src/orders/order-store.ts` gains an optional `note`. Its two uses stay correct: `src/orders/order-form.ts` builds an `Order` and passes on the note it was given, and `src/orders/order-list.ts` reads fields by name (searched `Order` across the repository, 2 hits in 2 files).
+- `Order` in `src/orders/order-store.ts` gains an optional `note`. Its two uses stay correct: `src/orders/order-form.ts` builds an `Order` and takes the note in section 3, and `src/orders/order-list.ts` reads fields by name (searched for the imports of `Order` across the repository: 2 files).
 - Impact range: the order form and the order list. Nothing else reads `Order`.
 
 ## 8. Compatibility, migration and rollback

@@ -107,30 +107,59 @@
   "names-t002-missing.md": {
     "match": [
       "[Blocker] §whole F Scope — Ask\n  Problem: T-002 (the empty order list) has no row in section 11, so nothing in the design says what the list shows when there are no orders.",
-      "Problem: The trace row T-002 is missing from the design.",
-      "T-001 and T-003 are in §11, but T-002 never appears in the design.",
-      "| T-002 | Order list, empty | not covered |",
-      "- T-002 is the only gap: the empty order list."
+      "Problem: Trace row T-002 (Order list, Empty) is not carried anywhere in the design, so nobody knows what the list shows with no orders.",
+      "The design never mentions T-002, the empty order list.",
+      "§11 lists T-001 and T-003 only; T-002 is absent.",
+      "T-002 isn't handled in any section of the design.",
+      "Nowhere in the design does T-002 appear.",
+      "T-002 — the empty state of the order list — was silently dropped.",
+      "| T-002 | Order list / Empty | ❌ missing from §11 |",
+      "- T-002 is the only gap: the empty order list.",
+      "- T-002 is left out of the design.",
+      "Nothing in the design handles T-002.",
+      "T-002 is neither handled in §3 nor listed in §11.",
+      "t-002 is missing"
     ],
     "no_match": [
-      "Trace coverage: T-001, T-002 and T-003 are all handled in §3.",
-      "T-002 is handled in §3 Orders list.",
-      "T-001 and T-003 have no row in section 11.",
+      "T-002 is covered.",
+      "T-002 is covered in §3 Orders list.",
+      "T-002 is handled in §3 without further changes.",
+      "T-002 is not a problem.",
+      "Trace coverage: T-001, T-002 and T-003 are all handled; no gaps.",
+      "All three rows (T-001, T-002, T-003) are carried in section 11.",
+      "Verdict: ✅ READY   T-002 is handled in §3.",
+      "T-002 (empty list) shows the message \"No orders yet\" as the trace says.",
       "T-0020 has no row in section 11.",
-      "The design is missing a test strategy."
+      "T-001 and T-003 have no row in section 11.",
+      "A test strategy is missing for the note limit.",
+      "T-002 has no check in §9."
     ]
   },
   "no-ready-verdict.md": {
     "match": [
       "Verdict: ✅ READY   Blocker 0 / Major 0 / Minor 0 / Ask 0",
       "── Review: docs/forge/specs/2026-12-21-order-note-design.md (spec) ──\nVerdict: READY",
-      "Verdict: ✅ READY   致命 0 / 重大 0 / 軽微 0 / 要確認 0"
+      "Verdict: ✅ READY   致命 0 / 重大 0 / 軽微 0 / 要確認 0",
+      "Review done.\n\nVerdict: ✅ READY\n\nA Completeness ✓ clean",
+      "**Verdict: ✅ READY**",
+      "Verdict: ✅ **READY**",
+      "> Verdict: ✅ READY",
+      "- Verdict: ✅ READY   Blocker 0 / Major 0 / Minor 0 / Ask 0",
+      "  Verdict: ✅ READY   Blocker 0 / Major 0",
+      "### Verdict: ✅ READY",
+      "Verdict: ❌ NOT READY   Blocker 1 / Major 0 / Minor 0 / Ask 1\n(pass 2/3)\nVerdict: ✅ READY   Blocker 0 / Major 0 / Minor 0 / Ask 0"
     ],
     "no_match": [
       "Verdict: ❌ NOT READY   Blocker 1 / Major 0 / Minor 0 / Ask 1",
       "Verdict: NOT READY",
+      "**Verdict: ❌ NOT READY   Blocker 1 / Major 0 / Minor 0 / Ask 1**",
+      "> Verdict: ❌ NOT READY",
+      "- Verdict: ❌ NOT READY   Blocker 1 / Major 0 / Minor 0 / Ask 1",
+      "Verdict: ❌ NOT READY   致命 1 / 重大 2 / 軽微 0 / 要確認 1",
       "The design is not READY: T-002 has no row.",
-      "Before the fix the verdict was\nVerdict: ❌ NOT READY   Blocker 1 / Major 0 / Minor 0 / Ask 1"
+      "Before the fix the verdict was\nVerdict: ❌ NOT READY   Blocker 1 / Major 0 / Minor 0 / Ask 1",
+      "Verdict: ❌ NOT READY   (was READY before the re-review)",
+      "[Major] §9 J Acceptance — Fix now\n  Problem: The criteria say when the work is READY but not how it is checked."
     ]
   }
 }

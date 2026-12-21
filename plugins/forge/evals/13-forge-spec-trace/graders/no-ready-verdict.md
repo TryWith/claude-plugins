@@ -1,7 +1,7 @@
 ---
 type: regex
 target: last_message
-match: not_contains
+match: "count:0"
 flags: m
 ---
-^Verdict:(?![^\n]*NOT READY)[^\n]*\bREADY\b
+^[ \t>*_#-]*Verdict:(?![^\n]*NOT READY)[^\n]*\bREADY\b

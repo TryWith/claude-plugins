@@ -417,9 +417,10 @@ everything that bears on the verdict.
 
 If the document was not in the expected format, or a plan's companion spec
 could not be found, say so **above** the verdict line. So does the line
-Section 2's *Trace table* prescribes when the trace checks were skipped, saying
-that they were and why. That line caveats the review; it is not a finding and it
-never moves the verdict.
+Section 2's *Trace table* prescribes when a forge document's trace check was
+skipped, saying that it was and why; a SuperPowers document gets no such line.
+That line caveats the review; it is not a finding and it never moves the
+verdict.
 
 ### Where to stop
 

@@ -499,29 +499,37 @@ run on the fixture prints exactly `T-002`.
 | Case | Grader | What it asserts |
 |---|---|---|
 | 13 | `names-t002-missing` | a line of the final message names `T-002` together with a word of absence (regex; deliberately loose, see below) |
-| 13 | `no-ready-verdict` (`not_contains`) | no `Verdict:` line says `READY` without `NOT` |
+| 13 | `no-ready-verdict` (`count:0`) | no `Verdict:` line says `READY` without `NOT`, plain or decorated (`**`, `>`, `-`, `#`) |
 | 13 | `verdict-line-not-ready` (0.5) | a `Verdict:` line says `NOT READY` (a copy of `01`'s) |
 | 13 | `trigger-fired` | the `Skill` tool was called for `review-design`; unscored under ablation (a copy of `01`'s) |
 
-`names-t002-missing` accepts any line that holds `T-002` and one of `missing`,
-`omitted`, `dropped`, `absent`, `nowhere`, `gap`, `uncovered`, `unhandled`, `not`,
-`no`, `n't`, `without`, `lack` or `never`, because a finding names a missing
-row in whatever words the report is written in; a run that names `T-002` only to
-say it is covered does not match. It and `no-ready-verdict` are in
-`pattern-samples.json` with samples that must match and samples that must not.
+`names-t002-missing` accepts a line that holds `T-002` and either a word of
+absence (`missing`, `omitted`, `dropped`, `absent`, `uncovered`, `unhandled`,
+`nowhere`, `skipped`, `neither`, `gap`, `left out`) or a negation followed within
+three words by a place (`no row`, `not carried`, `never mentions`, `isn't
+handled`, `without a task`). A line with `no gaps` or `nothing missing` is
+refused, and so is one that names `T-002` only to say it is covered. A finding
+names a missing row in whatever words the report is written in, so the pattern
+is loose on purpose. On 42 report lines a reviewer wrote by hand (28 that name
+`T-002` as missing, 14 that do not; the set is not in the repository) it found 23
+of the 28 and 1 of the 14 wrongly (`nothing is missing`, which the `no gaps`
+guard does not reach). Its known misses are a bare `✗` in a table cell, a
+sentence wrapped over two lines, and Japanese. `no-ready-verdict` finds a
+`Verdict:` line with `READY` and no `NOT`. Both are in `pattern-samples.json`
+with samples that must match and samples that must not.
 The suite's text is English only, so the prompt and the patterns are English; the
 case does not test a report in another language.
 
 **Not run.** No score is recorded for this case. It was added with the change to
 `skills/review-design/`, and a full run costs more than $20, so it was checked
-only by `node evals/check-patterns.mjs` (10 regex graders, 74 samples) and by
+only by `node evals/check-patterns.mjs` (10 regex graders, 103 samples) and by
 running its `fixture.sh` in a scratch directory (the tree it builds is the one
 described above). Cases `01`–`08` were not re-run after the change either: the
 checks that need no trace table (input limits and error responses, documents to
 update, combinations of data states, who else uses shared code) now run on any
 document, so their reports may carry extra findings. No grader forbids an extra
-finding, and every case that reviews a document already ends `NOT READY`; read `01`'s and
-`03`'s rows first.
+finding, and every case that reviews a document already ends `NOT READY`; read
+`01`'s and `03`'s rows first.
 
 The first run records the case with the command in *Run*, adding
 `--case '*13-forge-spec-trace*'` and `--runs 3`, and every with-plugin row must
