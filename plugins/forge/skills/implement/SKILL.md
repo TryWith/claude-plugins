@@ -318,7 +318,10 @@ soon as its report comes back, from the original value it noted before it change
 anything). **Kind** is `data`, `container`,
 `service` or `file`; **Change** is `created`, `changed` or `deleted`; **Original
 value** is the value before the change (`absent` for a thing the run created; never a
-password or a token); **Restore by** says what puts it back, or `keep: <why>`. At
+password or a token; for an environment file, only the file and the key, never the
+value); **Restore by** says what puts it back, or `keep: <why>` (for an environment
+file: `git restore <file>` when git tracks it, or else the person puts the value back,
+since the run never saw it). At
 the end of the work `/forge:develop` tells the person which to restore and which to
 keep, from this file; `/forge:verify` adds its own rows in the same columns. A
 missing `ledger.md` means nothing was changed: the first row is written together

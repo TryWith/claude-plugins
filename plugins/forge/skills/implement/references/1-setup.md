@@ -254,20 +254,33 @@ and only on local targets.
    name from the first program's list (for a `CONNECTION` key: `local: sqlite`, only
    when the value is exactly `sqlite`); and `file: KEY -> not shown (treated as shared)`
    for everything else. The only text it takes from a value is a host from that list.
-   These rules make the shared line certain, so that no reader of the file can see a
-   different target from the one the line names:
+   These rules are meant to make a `local:` line agree with the readers that were
+   checked against them (Docker Compose, Node's `util.parseEnv` and phpdotenv); other
+   readers were not checked:
    - the key appears more than once in the file (`export KEY=`, `KEY =` and `KEY:` count
      as the same key), or any of its lines would be shared on its own;
    - the key's name has a secret word in it (`PASS`, `SECRET`, `TOKEN`, `KEY`, `CRED`,
-     `AUTH`), or its value has a `\`, a `$` or a backquote, a quote that does not close
-     cleanly on its line, or a host that two ways of cutting it do not agree on;
+     `AUTH`), or its value has a `\`, a `$` or a backquote, a space or a tab inside its
+     quotes, a quote that does not close cleanly on its line, or a host that two ways
+     of cutting it do not agree on;
    - the key sits on a line inside a quoted value that runs over several lines (such a
-     line is never read as a key; it only makes the key shared), or after a quoted
-     value with a `\` in it, or after a line that ends in `\` (some readers join it to
-     the next line);
+     line is never read as a key; it only makes the key shared), or after a line that
+     ends in `\`;
    - the file has a line that is not blank, not a comment and not `KEY=...` or
-     `KEY: ...`, or a control character other than a tab, or a Unicode line or
+     `KEY: ...`; a line, for any key, with text other than spaces and a `# comment`
+     after a closing quote (Compose reads `A="x" DB_HOST=...` as a second assignment),
+     including the closing line of a quoted value that runs over several lines; an
+     unquoted value, for any key, with a space, a tab or a quote inside it before its
+     `# comment` (phpdotenv drops every key of a file whose unquoted value has a `"`
+     that does not close); a key with nothing but spaces or tabs after its `=` (Node's
+     `util.parseEnv` then takes the next line as its value); a quoted value, for any
+     key, with a `\` in it; a control character other than a tab; or a Unicode line or
      paragraph separator: then every key of the file is shared.
+
+   A file that is loaded as shell or Make input (`source .env`, `. .env`, `set -a`,
+   Make's `include .env`) is not covered: those readers split and join lines in other
+   ways. When the setup documents or scripts load an environment file that way, treat
+   every target in that file as shared, and do not run the program on it.
 
    A `CONNECTION` key names a driver, not a host: its shared line means only that the
    key does not make the target local, and the target is then the connection's host
@@ -299,7 +312,7 @@ and only on local targets.
      if (line ~ /[\001-\010\013-\037\177]/ || index(line, "\342\200\250") || index(line, "\342\200\251") || index(line, "\302\205")) bad[FILENAME] = 1
      if (line ~ /\\$/) lost = 1
      if (inq != "") {
-       if (index(line, "\\") > 0) lost = 1
+       if (index(line, "\\") > 0) bad[FILENAME] = 1
        if (match(line, /^[ \t]*(export[ \t]+)?[A-Za-z0-9_.-]+[ \t]*(=|:)/)) {
          key = substr(line, 1, RLENGTH)
          sub(/^[ \t]*(export[ \t]+)?/, "", key)
@@ -308,7 +321,7 @@ and only on local targets.
        }
        p = index(line, inq)
        if (p > 0) {
-         if (substr(line, p + 1) !~ /^[ \t]*(#.*)?$/) lost = 1
+         if (substr(line, p + 1) !~ /^[ \t]*(#.*)?$/) bad[FILENAME] = 1
          inq = ""
        }
        next
@@ -324,10 +337,18 @@ and only on local targets.
      sub(/^[ \t]*(export[ \t]+)?/, "", key)
      sub(/[ \t]*[=:][ \t]*$/, "", key)
      sub(/^[ \t]*/, "", val)
+     if (val == "" && line ~ /[ \t]$/) bad[FILENAME] = 1
      q = substr(val, 1, 1)
      if (q == "\"" || q == sq || q == "`") {
-       if (index(val, "\\") > 0) lost = 1
-       if (index(substr(val, 2), q) == 0) { inq = q; if (pick(key)) note(key, ""); next }
+       if (index(val, "\\") > 0) bad[FILENAME] = 1
+       p = index(substr(val, 2), q)
+       if (p == 0) { inq = q; if (pick(key)) note(key, ""); next }
+       if (substr(val, p + 2) !~ /^[ \t]*(#.*)?$/) bad[FILENAME] = 1
+     } else {
+       u = val
+       sub(/[ \t]+#.*$/, "", u)
+       sub(/[ \t]+$/, "", u)
+       if (u ~ /[ \t"`]/ || index(u, sq) > 0) bad[FILENAME] = 1
      }
      t = pick(key)
      if (!t) next
@@ -338,7 +359,7 @@ and only on local targets.
        p = index(val, q)
        rest = substr(val, p + 1)
        val = substr(val, 1, p - 1)
-       if (rest !~ /^[ \t]*(#.*)?$/) { note(key, ""); next }
+       if (rest !~ /^[ \t]*(#.*)?$/ || val ~ /[ \t]/) { note(key, ""); next }
      } else sub(/[ \t]+#.*$/, "", val)
      sub(/[ \t]+$/, "", val)
      if (index(val, "$") > 0) { note(key, ""); next }
@@ -426,8 +447,10 @@ and only on local targets.
    `local:`. A variable on the command line or a compose service is not in any file
    the program reads, so the program cannot confirm it: write in `environment.md` the
    key, the host from the fixed list or the compose service name that the override
-   sets, and the exact command that sets it, and run that command as written every
-   time. If there is no local way:
+   sets, and the command that sets it, and run that command the same way every time.
+   No password, key or token goes into `environment.md`: when the value the override
+   sets holds one (a URL with a user and a password), write the key's name in place
+   of the value, not the URL. If there is no local way:
    alone, ask the user how to go on, naming the key and the file (they can see the
    value; you do not); in the chain, do not run the command, and write a `[blocked]`
    line (`implement: Step 2`) that names the key and the file and no value. The checks
