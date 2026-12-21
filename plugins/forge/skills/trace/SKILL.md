@@ -215,7 +215,11 @@ summarised conversation), and append to `gate.md` the moment an item is known.
       already cite those IDs.
 
    Shell variables do not survive from one command to the next: write the literal
-   paths, or repeat the assignments, in every command that uses them.
+   paths, or repeat the assignments, in every command that uses them. The path
+   of `<run>` comes from the worktree, not from the Issue, but if it contains a
+   `'`, a `$`, a backtick or a `\`, the quotes in the commands here do not hold:
+   use the file tools (Read, Write) for those files, and for an attachment write
+   `no` with `other: run path cannot be quoted safely`.
 1. **Collect the links.** `references/1-links.md`, 1.1. Every link in the Issue
    body and comments, the parent and child Issues, related PRs and attachments.
 2. **Open every link, one by one.** `references/1-links.md`, 1.2 to 1.4. Fill

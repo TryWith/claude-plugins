@@ -78,8 +78,9 @@ One row per difference:
 
 - **ID**: `P-001`, `P-002`, ...
 - **Conflict**: what the sources say, each with its Link value (the address in
-  the Link inventory) and the place in it ("<Issue URL> comment 3 (2026-12-01):
-  max 20 characters; <Figma URL> node 12:9: max 30").
+  the Link inventory; the Issue itself as `Issue <URL> comment <n>` or `Issue
+  <URL> body`) and the place in it ("Issue <URL> comment 3 (2026-12-01): max 20
+  characters; <Figma URL> node 12:9: max 30").
 - **Chosen**: the value or behaviour taken.
 - **Order rule applied**: the rank and name of the source taken (`1 Issue
   decision`, `2 Figma`, `3 documents`, `4 current code`), with `, tie-break`
@@ -96,8 +97,11 @@ line is needed (a missing file means no items). Its format and the six tags are
 defined in `SKILL.md` (section "`gate.md`"); `/forge:develop` reads those tags.
 Add each line the moment the item is known, with the file tools (read the file,
 write it back with the change) and not with a shell command built from the text:
-the text comes from the Issue. Write one line per item, in the conversation's
-language after the tag.
+the text comes from the Issue. The same goes for `trace.md`: write it with the
+file tools, never with `echo`, `printf` or a here document that holds text from
+the Issue or from a linked document. Files under `<run>/attachments/` get names
+you make up, and only the download command in 1.2 of `1-links.md` writes into
+them. Write one line per item, in the conversation's language after the tag.
 
 Do not append a line whose text and `<where to look>` are already in the file.
 The lines this skill wrote end in `-- trace: <where>`. This skill may rewrite or

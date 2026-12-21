@@ -42,9 +42,10 @@ gh issue view <n> --repo <issue-owner>/<issue-repo> --json body,comments --jq '.
 
 Trim punctuation that belongs to the sentence, not the address (a trailing `.`,
 `,` or `)`). Treat each distinct address once and note where it was found
-(body, comment by whom and when, or inside another link). Write down the count
-and how you counted it, for example "31 addresses: 12 in the body, 19 in 9
-comments, by the command above plus a read of the text".
+(body, comment, or inside another link). Write down the count and how you
+counted it, for example "33 links: 31 addresses (12 in the body, 19 in 9
+comments) and 2 references with no address, by the command above plus a read of
+the text".
 
 ## 1.2 Open every link, one by one (Step 2)
 
@@ -66,8 +67,9 @@ Open each link and put one row in the Link inventory:
   saw (a heading, a screen name, a state label) in **What was read**.
 - **Why not opened**: empty when `yes`; otherwise one code from 1.4, a colon,
   and the specific detail.
-- **What was read**: first where the link was found (`found in: Issue body`,
-  `found in: comment by <who>, <date>`, `found in: <Link of the source>`), then
+- **What was read**: first where the link was found (`found in: Issue <URL>
+  body`, `found in: Issue <URL> comment <n>`, `found in: <Link of the source>`;
+  `<n>` counts the comments from 1, oldest first), then
   what you actually saw (pages, headings, node IDs, line ranges, the date or
   version the tool showed). When it was not read, what the Issue cited the link
   for ("cited as the design of the order screen"), so a reader knows what is
@@ -106,9 +108,9 @@ can put it in single quotes.
 |---|---|
 | an Issue or PR number `<n>` | digits only |
 | `<owner>`, `<repo>` | letters, digits, `.`, `_`, `-` only |
-| `<sha>` in `git show` | matches `[0-9a-f]{7,40}` |
+| `<sha>` in `git show` | only the characters `0-9` and `a-f`, 7 to 40 of them |
 | `<path>` in a repository | none of `'` `"` a backtick `$` `\`, no whitespace, no line break, no leading `-`, no `..` segment |
-| a web address that is fetched with a credential | the rules under "Attachments" |
+| a web address that is fetched with the user's sign-in | the rules under "Attachments" |
 
 A value that fails its check is not run. The row is `no` with the code
 `unsafe-address` (1.4) and the rule it failed.
@@ -122,16 +124,20 @@ git show '<sha>:<path>'
 ### Attachments
 
 An image or file attached to an Issue in a private repository cannot be fetched
-without the user's GitHub sign-in. Fetch it with the signed-in `gh` into
-`<run>/attachments/`, then view it from there.
+without the user's GitHub sign-in. Fetch it with the signed-in `gh`, and only
+with `gh`: it sends its token only to the hosts it is configured for, whatever
+address it is given. There is no other way to fetch it here (no `curl` with a
+token). Save it into `<run>/attachments/`, then view it from there.
 
-**Check the address first.** It is text from the Issue, and the sign-in goes
-with the request, so a crafted address must never reach a command. Use it only
-when all of these hold:
+**Check the address first.** It is text from the Issue, and a crafted address
+must never reach a command. Use it only when all of these hold:
 
 - it starts with `https://`;
-- the part between `https://` and the next `/` is exactly `github.com`, or ends
-  in `.githubusercontent.com`, and contains no `@` and no `:`;
+- the host is exactly `github.com`, or ends in `.githubusercontent.com`. The
+  host is the text after `https://` up to the first `/`, `?` or `#` (or the end
+  of the address), and it consists only of the lowercase letters `a-z`, the
+  digits `0-9`, `.` and `-`. So `https://evil.example?.githubusercontent.com/x`
+  has the host `evil.example` and fails;
 - the whole address contains none of `'` `"` a backtick `$` `\`, and no
   whitespace or line break.
 
@@ -140,9 +146,9 @@ failed>`, and it gets its `[unopened]` line like any other unopened row.
 
 Put the checked address into a variable with a single-quoted assignment, and use
 it as `"${FORGE_ASSET_URL}"`. Never paste it into the command inside double
-quotes. `gh api` is the first choice: it keeps the token off the command line.
-The file name is one you make up (a running number and a short name of letters,
-digits, `.`, `_`, `-`), never one taken from the address or the Issue text.
+quotes. The file name is one you make up (a running number and a short name of
+letters, digits, `.`, `_`, `-`), never one taken from the address or the Issue
+text.
 
 ```bash
 mkdir -p '<run>/attachments'
@@ -150,20 +156,11 @@ FORGE_ASSET_URL='<checked address>'
 gh api "${FORGE_ASSET_URL}" > '<run>/attachments/<number>-<short name>'
 ```
 
-Only when `gh api` cannot fetch it for a reason that is not a refusal, use `curl`
-as the fallback. It reads the header from standard input, so the token does not
-appear in the process list, and it follows redirects without passing the token
-to another host (do not use `--location-trusted`):
-
-```bash
-FORGE_ASSET_URL='<checked address>'
-gh auth token | sed 's/^/Authorization: token /' | curl -sSL -H @- -o '<run>/attachments/<number>-<short name>' "${FORGE_ASSET_URL}"
-```
-
 Check what came down (`file` on it) and open it only as an image, PDF or text;
-never run it. If the download fails, the row is `no`, with the code from 1.4
+never run it. If `gh api` cannot fetch it, the row is `no`, with the code from 1.4
 that fits (`no-permission` for a `403` or a refusal, `not-found` for a `404`,
-`no-tool` when neither `gh` nor `curl` is there).
+`no-tool` when `gh` is not there, `other` with the error for anything else). Do
+not try another way to fetch it.
 
 ## 1.3 Figma: the whole file, not the linked page
 
