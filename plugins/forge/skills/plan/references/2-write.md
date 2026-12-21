@@ -2,7 +2,7 @@
 
 Goal: one file that later skills can find every part of by its name, and that an
 implementer can follow without the conversation. Read `references/3-check.md`
-(the checks) once the file is written.
+(the checks) when this file has been written, and not before.
 
 ## 2.1 The layout
 
@@ -56,7 +56,7 @@ spelling and by nothing else:
 | `- Design rows:` with `§<number> <item>` separated by `; ` | review-design (the mapping from task to design), implement (which part of the design to open) |
 | `- Files:` with the sub-lines `  - Create:`, `  - Modify:`, `  - Delete:`, each a path in backticks and no line number; or `- Files: none: <why>` for a check-only task | implement (the files the task may touch; another file needs a ruling in `rulings.md`; the task's commit stages these files by name) |
 | `- Check scope:` | implement (the reviewer runs the check of every use listed), verify (the uses to try) |
-| `- Tests changed:` `none`, or `<path>: <deleted\|renamed\|skipped\|edited>: <why>` separated by `; `; and `- Tests after: <n>` or `unknown: <reason>` | implement (its reviewer compares the whole-suite count after the task with `<n>`; a test that was removed and is not listed is a finding), verify (compares the final count with the baseline) |
+| `- Tests changed:` `none`, or `<test file path, or path::test name>: <deleted\|renamed\|skipped\|edited>: <why>` separated by `; `; and `- Tests after: <n>` or `unknown: <reason>` | implement (its reviewer compares the whole-suite count after the task with `<n>`; a test that was removed and is not listed is a finding), verify (compares the final count with the baseline) |
 | `- Takes from:`, `- Hands to the next task:` | implement (it builds the next task's instructions from them, and adds what earlier reviews found) |
 | `- Updates document:` | plan (3.1: against the `to update:` lines of section 8) |
 | `- Commit:`, or `- Commit: none: nothing changes` for a check-only task | implement (the commit subject; no `'`, `"`, backtick, `$` or backslash in it, so that it can be passed unchanged) |
@@ -146,7 +146,8 @@ refused`.
   does not exist yet is `Create:`; a file that an earlier task of this plan creates
   and this one changes is `Modify:`.
 - **Tests changed** is `none`, or the list of the existing tests the task deletes,
-  renames, skips or edits, each with what happens to it and why. The Steps say the
+  renames, skips or edits, each as the test file's path (`path::test name` for one
+  test of it) with what happens to it and why. The Steps say the
   same in more words: which test, why, and what the suite count is afterwards.
   **Tests after** is the whole-suite count expected once the task is done: the count
   of the task before (or the `Test baseline:` number for the first task), plus the

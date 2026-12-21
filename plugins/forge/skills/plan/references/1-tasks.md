@@ -123,7 +123,7 @@ here. Step 5 (`references/2-write.md`) writes them down.
    | section 7, each use, and each component marked `not in trace` or `not covered` | a check in the task's check scope (1.4) |
    | section 8, each `to update:` line under `Documents and API definitions to update:` (or its one `not applicable:` line); the order of shipping; the migration; the backing-out | a task of its own (1.3, "Document tasks"); the order binds the order of tasks; the migration and the backing-out go to Global Constraints |
    | section 9, each row (`Done when`, `Trace rows`, `Checked by`, `Environment`) | a check, written as 1.5 says, in the task that carries its Trace rows; the `Environment` goes into `Run` |
-   | section 10, each `D-` row that is not withdrawn | cited on the `Decisions:` line of each task that applies it; a row whose Trace rows is `not in trace` that no task applies gets a task |
+   | section 10, each `D-` row that is not withdrawn | cited on the `Decisions:` line of each task that applies it; a row whose Trace rows is `not in trace` that no task applies gets a task. A row whose Trace rows name only `T-` IDs that are out of scope or withdrawn (a person's answer kept the row out of scope) applies to no task and needs no citation |
    | section 10, each assumption | a Review Focus item: what happens if it is wrong, and the task whose check would show it (2.2) |
    | section 10, each open point | a Review Focus item that names the task it touches. The design already has the `[decide]` line: write none |
    | section 11, each `T-` ID with its `Handled in` (`§<number> <item>` or `out of scope: <reason>`), and the line `Withdrawn in the trace:` | the ID on the `Trace rows:` of each task that builds it; none for an ID that is out of scope or withdrawn |
@@ -396,15 +396,18 @@ Constraints), confirm it runs in this checkout **before you write it**.
    change:` in Global Constraints, so that nobody blames the task, and a
    `[decide]` line (`plan: Global Constraints`). When the failure needs its own
    fix, add a `[follow-up]` line with a draft title.
-7. **The test baseline.** Run the repository's whole test command once, on the
-   current code, before any task (the command that CI runs; one baseline for each
-   such command when there are several). It can take long: start it first and read
+7. **The test baseline.** First do sub-step 4: read what the test configuration
+   points at (the database, a queue, an outside service). Run the repository's whole
+   test command only when everything it opens is the repository's own local or
+   throwaway resource, never against a shared or production target. Run it once, on
+   the current code, before any task (the command that CI runs; one baseline for
+   each such command when there are several). It can take long: start it and read
    the code while it runs. Write what it counted as the `Test baseline:` line of
    Global Constraints (the shape is in 2.1): the number of tests it ran (passed and
    failed), the number it skipped, the command and the date from `date`. Later,
    verify compares the count after the work with this number, so that a test that
-   was deleted or skipped on the way shows. If it cannot run (sub-step 4, a missing
-   tool, a service that is not there), the line says `cannot run here: <reason, and
+   was deleted or skipped on the way shows. If it cannot run (sub-step 4 says so, a
+   missing tool, a service that is not there), the line says `cannot run here: <reason, and
    what preparation is missing>` and gets a gate line (`plan: Global Constraints`),
    `[unverified]` or `[blocked]` as in sub-step 5. If tests already fail, sub-step 6
    applies too, and the count is what the runner reports.

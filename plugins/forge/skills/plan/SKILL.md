@@ -169,8 +169,9 @@ in the chain for the questions and say so in the report.
 Work through the steps in order. Each step names the file under `references/`
 (relative to this skill's directory) that it needs; read that file in full when
 the step is reached, not before: Steps 1 to 4 `1-tasks.md`, Step 5 `2-write.md`
-and `3-check.md`, Steps 6 and 7 `4-finish.md`. Save the plan after each step that
-changes it, and append to `gate.md` the moment an item is known.
+(and `3-check.md` once the plan file is written), Steps 6 and 7 `4-finish.md`. Save
+the plan after each step that changes it, and append to `gate.md` the moment an
+item is known.
 
 0. **Set up the run.** In this order:
    1. **Resolve the argument.** In the chain, `/forge:develop` passes the Issue
@@ -229,8 +230,8 @@ changes it, and append to `gate.md` the moment an item is known.
 4. **Find what each task can break, and the checks that run here.**
    `references/1-tasks.md`, 1.4 and 1.5. Search the uses of every shared part a
    task changes and the documents that say what it changes, run the narrowest form
-   of each check before you write it, and run the whole test suite once for the
-   baseline.
+   of each check before you write it, and, once you have read where its
+   configuration points, run the whole test suite once for the baseline.
 5. **Write the plan, and check it.** `references/2-write.md`, 2.1 to 2.3, then
    `references/3-check.md`, 3.1: every in-scope trace ID on a task, every
    decision cited, every literal in its shape, every path real.

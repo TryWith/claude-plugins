@@ -31,9 +31,11 @@ variables do not carry over from one command to the next.
    do not add a task for it.
 2. **Every decision that applies is on a task, and every decision a task cites
    exists.** The first command prints the IDs that no task cites: the `D-` rows that
-   are not withdrawn, the `P-` rows that are not out of scope, and every `PL-` row.
-   The second prints cited IDs that no row has; the third prints cited IDs that are
-   withdrawn. No output means all is well:
+   are not withdrawn (leaving out a row whose Trace rows name only `T-` IDs that
+   are out of scope or withdrawn, such as the row a person's answer made when it
+   kept a `T-` row out of scope: no task applies it), the `P-` rows that are not
+   out of scope, and every `PL-` row. The second prints cited IDs that no row has;
+   the third prints cited IDs that are withdrawn. No output means all is well:
 
    ```bash
    SPEC='docs/forge/specs/<date>-<topic>-design.md'; PLAN='docs/forge/plans/<date>-<topic>.md'
@@ -41,8 +43,9 @@ variables do not carry over from one command to the next.
    d_rows()  { sed -n '/^## 10\./,/^## 11\./p' "$SPEC" | grep -E '^\| D-[0-9]{3,} '; }
    p_rows()  { sed -n '/^## 11\. Trace coverage/,$p' "$SPEC" | grep -E '^\| P-[0-9]{3,} '; }
    pl_rows() { sed -n '/^## Plan decisions$/,/^## Tasks$/p' "$PLAN" | grep -E '^\| PL-[0-9]{3,} '; }
+   t_in()    { sed -n '/^## 11\. Trace coverage/,$p' "$SPEC" | grep -E '^\| T-[0-9]{3,} ' | awk -F'|' '{id=$2; h=$3; gsub(/ /,"",id); sub(/^ +/,"",h); if (h !~ /^out of scope/) print id}'; }
    comm -23 \
-     <({ d_rows | awk -F'|' '{id=$2; b=$6; gsub(/ /,"",id); sub(/^ +/,"",b); if (b !~ /^withdrawn/) print id}'; p_rows | awk -F'|' '{id=$2; h=$4; gsub(/ /,"",id); sub(/^ +/,"",h); if (h !~ /^out of scope/) print id}'; pl_rows | cut -d'|' -f2 | tr -d ' '; } | sort -u) \
+     <({ d_rows | awk -F'|' -v ins=" $(t_in | tr '\n' ' ') " '{id=$2; b=$6; t=$7; gsub(/ /,"",id); sub(/^ +/,"",b); if (b ~ /^withdrawn/) next; n=split(t,a,/[ ,]+/); any=0; has=0; for(i=1;i<=n;i++) if (a[i] ~ /^T-[0-9]+$/) { any=1; if (index(ins," " a[i] " ")) has=1 } if (any && !has) next; print id}'; p_rows | awk -F'|' '{id=$2; h=$4; gsub(/ /,"",id); sub(/^ +/,"",h); if (h !~ /^out of scope/) print id}'; pl_rows | cut -d'|' -f2 | tr -d ' '; } | sort -u) \
      <(cited)
    comm -13 \
      <({ d_rows | cut -d'|' -f2 | tr -d ' '; p_rows | cut -d'|' -f2 | tr -d ' '; pl_rows | cut -d'|' -f2 | tr -d ' '; } | sort -u) \
@@ -112,7 +115,7 @@ variables do not carry over from one command to the next.
    /^- Commit: / && (index($0, "\047") || $0 ~ /["`$\\]/) { print task ": the Commit subject holds a quote, backtick, $ or backslash" }
    /^- Tests changed: / {
      changed = ($0 == "- Tests changed: none") ? "none" : "listed"
-     if ($0 !~ /^- Tests changed: (none|[^:]+: (deleted|renamed|skipped|edited): .+)$/) print task ": bad Tests changed line: " $0
+     if ($0 !~ /^- Tests changed: (none|.+: (deleted|renamed|skipped|edited): .+)$/) print task ": bad Tests changed line: " $0
    }
    /^- Tests after: / {
      if ($0 !~ /^- Tests after: ([0-9]+|unknown: .+)$/) print task ": bad Tests after line: " $0
