@@ -10,7 +10,7 @@ Run this step when there is something to push: commits that the remote branch do
 not have (`git rev-list --count '@{upstream}..HEAD'` is above 0, or the branch has
 no upstream yet) or changes that Step 2 will commit. With nothing to push (the
 branch is already on GitHub and the tree is clean) there is nothing new to check:
-write `Step 1 skipped: nothing to push` in the report and go to Step 3.
+write `Step 1 skipped: nothing to push` in the report and go to Step 2 (which still finds, creates or updates the PR).
 
 ## 1.1 Read what the CI does
 
@@ -100,7 +100,12 @@ Set each row's `Result` as soon as it is known.
   no line that shows a password, a key, a token or the value of an environment
   variable.
 - A check can rewrite tracked files (a formatter that writes, a snapshot update). Those
-  changes are part of this work: Step 2 commits them by name with the rest.
+  changes are part of this work: Step 2 commits them by name with the rest. It tells them
+  from what was there before by the list that Step 0 wrote to
+  `<run>/finalize/status-before.txt` (0.9), and a check can also leave files behind (a
+  cache, a coverage report, a build output): those are not part of the work and are not
+  committed. When you create or delete a file yourself as the fix of a failing check,
+  write its path in `checks.md` next to that check, as `fixed: <path>`: Step 2 commits it.
 - A check that fails because something that `environment.md` records is not running (a
   local database or service that has stopped) is not a failure of the code: start it by
   the command recorded there (a ledger row first, 1.4) and run the check again. That
@@ -124,13 +129,16 @@ and every check the fix can affect (all of them when a formatter ran).
 an attempt is one change made because of that check, followed by a run of it. After
 **2** attempts that did not make it pass:
 
-- In the chain: write a `[blocked]` line (`finalize: Step 1 <check name>`: the check,
-  the cause found or `cause not found: <what was tried>`, what was changed), **do not
-  push**, and end this skill there. The commits stay on the local branch.
+- In the chain: **stop** (see "How a stop ends" in `SKILL.md`) with a `[blocked]` line
+  (`finalize: Step 1 <check name>`: the check, the cause found or `cause not found: <what
+  was tried>`, what was changed). **Nothing is pushed.** The commits stay on the local
+  branch; Step 5 still updates the body of a PR that already exists, writes the gate lines
+  and reports, and does not hand anything to `/forge:verify`.
 - Alone: say what failed and what was tried, and ask what to do, naming each option by
   what it does and what it gives up: keep trying with your help, push the branch
-  anyway as a draft PR with the failing check named in the PR body (Step 2 does it, and
-  says so in "Differences from the design" and in the Summary), or stop here.
+  anyway as a draft PR with the failing check named in the PR body (Step 2 does it; the
+  Summary says it and "Differences from the design" lists the check, see 3.3 of
+  `references/3-body.md`), or stop here (a stop as above: nothing is pushed).
 
 A failure that you can show is older than this change (the same check fails on the
 base branch's own CI run) is still a failure and still counts toward the cap: record

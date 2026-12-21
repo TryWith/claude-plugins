@@ -13,10 +13,11 @@ whether this change set warrants a dedicated security pass, then run it if so.
 Inspect the full diff of the PR branch against its base:
 
 ```bash
-BASE_REF=$(gh pr view --json baseRefName --jq '.baseRefName')
-# Use the remote-tracking base: a PR branch's local base (e.g. `main`) is often
-# stale or absent, which would make the three-dot diff start from the wrong
-# common ancestor and skew the security-review trigger.
+BASE_REF='<default>'
+# The default branch, as Step 0 validated and fetched it. Use the remote-tracking
+# base: a PR branch's local base is often stale or absent, which would make the
+# three-dot diff start from the wrong common ancestor and skew the
+# security-review trigger.
 git diff "origin/$BASE_REF"...HEAD --stat
 git diff "origin/$BASE_REF"...HEAD
 ```
@@ -73,22 +74,27 @@ into `gate.md`, a PR comment or the PR body: name the file and the line only.
 ### Critical / High → auto-fix loop
 
 For each Critical or High finding, apply the fix. Then commit exactly the paths
-the fixes touched, the way 3.5 of `references/4-code-review.md` does: write the
-paths (one on each line) to `<run>/finalize/paths.txt` and the message (a subject
-that says what was fixed, in the repository's style, in your own words; a body
-that lists each fix; the attribution line if the session's instructions require
-one) to `<run>/finalize/message.txt`, both with the file tools, leave out the paths
-that `references/2-pull-request.md` (2.1) says are never staged, run the checks of
-Step 1 that the fix can affect (`references/1-checks.md`, 1.5), then:
+the fixes touched, the way 3.5 of `references/4-code-review.md` does, with two lists:
+write the paths (one on each line) to `<run>/finalize/paths.txt` (the commit list), and
+the same paths without those whose first `git status --porcelain -z` character is `D`
+(a deletion that is already staged, which `git add` cannot take) to
+`<run>/finalize/add-paths.txt` (the add list); write the message (a subject that says what
+was fixed, in the repository's style, in your own words; a body that lists each fix; the
+attribution line if the session's instructions require one) to
+`<run>/finalize/message.txt`; all with the file tools. Leave out of both the paths that
+`references/2-pull-request.md` (2.1, Part B) says are never staged. An empty add list is
+never given to git: skip the `git add` then. Run the checks of Step 1 that the fix can
+affect (`references/1-checks.md`, 1.5), then:
 
 ```bash
-git --literal-pathspecs add --pathspec-from-file='<run>/finalize/paths.txt'
+git --literal-pathspecs add --pathspec-from-file='<run>/finalize/add-paths.txt'
 git --literal-pathspecs commit -F '<run>/finalize/message.txt' --pathspec-from-file='<run>/finalize/paths.txt'
 git push origin '<branch>'
 ```
 
-Never stage the whole tree (`git add -A`, `git add` with the path `.`) or use `git commit -a` or `--no-verify`. A
-refused push is handled as in 3.5 of `references/4-code-review.md`.
+Never stage the whole tree (`git add -A`, `git add` with the path `.`), and never use
+`git commit -a` or `--no-verify`. A refused push is handled as in 3.5 of
+`references/4-code-review.md`.
 
 Then **re-run `/security-review`** (return to 4.2) to confirm the fix and catch
 any new findings. Repeat until no Critical / High findings remain.
@@ -97,12 +103,19 @@ Maximum 5 iterations. Count them yourself, in the conversation: a shell variable
 would be gone with the next command. If Critical / High findings still remain
 after 5 iterations:
 
-- Alone: report them to the user and stop.
-- In the chain: write a `[blocked]` line for each (`finalize: security
-  <file>:<line>`; the severity and the one-line summary, no secret value) and end
-  this skill there. Do **not** hand the PR to `/forge:verify` in that case: verify
-  marks a draft PR ready when it succeeds, and a PR with a known unresolved
-  Critical or High finding stays a draft until a person decides.
+- Alone: report them to the user and **stop**.
+- In the chain: **stop**, with one `[blocked]` line for each finding:
+
+  ```
+  - [blocked] [<severity>] <summary, in plain words> -- finalize: security <file>:<line>
+  ```
+
+  `<severity>` is `Critical` or `High`; no secret value on the line.
+
+Either way the stop ends as "How a stop ends" in `SKILL.md` says: Step 5 updates the PR body,
+writes the gate lines and reports, and does **not** hand the PR to `/forge:verify` (5.4 is
+skipped). Verify marks a draft PR ready when it succeeds, and a PR with a known unresolved
+Critical or High finding stays a draft until a person decides.
 
 (A Conventional Commits type in a subject stays English; translate only the body
 to the conversation's language.)
@@ -119,8 +132,9 @@ line to `gate.md` for each finding and go on to Step 5:
 ```
 
 The tag `[decide]` is the one `gate.md` uses for a security finding of medium or
-low severity that is left for a person; `<severity>` is `Medium` or `Low`, as the
-review gave it; the line stays one line.
+low severity that is left for a person; the text of the line is `[<severity>] <summary>`
+(the same shape as the `[blocked]` line of a Critical or High finding above), where
+`<severity>` is `Medium` or `Low`, as the review gave it; the line stays one line.
 
 **Alone:** surface them and let the user decide before moving on:
 

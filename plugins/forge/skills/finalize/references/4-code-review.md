@@ -68,11 +68,16 @@ report, so it is written with the file tools, which cannot write under `.git/`.
 `<run>/` is inside `.forge/`, which `.forge/.gitignore` hides from `git status`,
 so it cannot disturb `forge_snapshot` either (Step 0 made sure that file exists).
 
+In every block of this step, `<n>` is the PR number that Step 2 read back (2.6, sub-step 1),
+written out as digits, and `<owner>/<repo>` is the repository of Step 0: no block asks `gh`
+which PR the current branch has, because the answer could be another PR, and every `gh` call
+that names the PR also carries `-R '<owner>/<repo>'`.
+
 Run this block **once**, at the start of Step 3. It writes a small sourceable
 env file holding everything the later blocks need:
 
 ```bash
-PR_NUMBER=${PR_NUMBER:-$(gh pr view --json number --jq '.number')}
+PR_NUMBER='<n>'
 mkdir -p "$(git rev-parse --absolute-git-dir)/forge"
 REVIEW_ENV_FILE="${FORGE_REVIEW_ENV_FILE:-$(git rev-parse --absolute-git-dir)/forge/review-env-$PR_NUMBER.sh}"
 
@@ -141,7 +146,7 @@ echo 0 > "$REVIEW_LOOP_FILE"
 Every later Step 3 Bash block opens with the same two-line preamble:
 
 ```bash
-PR_NUMBER=${PR_NUMBER:-$(gh pr view --json number --jq '.number')}
+PR_NUMBER='<n>'
 . "${FORGE_REVIEW_ENV_FILE:-$(git rev-parse --absolute-git-dir)/forge/review-env-$PR_NUMBER.sh}"
 ```
 
@@ -158,7 +163,7 @@ increment it, snapshot the working tree so 3.3 can tell what this review
 changed, and start the review:
 
 ```bash
-PR_NUMBER=${PR_NUMBER:-$(gh pr view --json number --jq '.number')}
+PR_NUMBER='<n>'
 . "${FORGE_REVIEW_ENV_FILE:-$(git rev-parse --absolute-git-dir)/forge/review-env-$PR_NUMBER.sh}"
 
 # Default to the cap, not to 0: an unreadable counter must fail *closed*.
@@ -197,7 +202,7 @@ Branch on what comes back:
 - **Model invocation is declined** — the tool result refuses on
   invocation-policy grounds (e.g. a `disable-model-invocation` rejection) and
   tells you to ask the user to run the command instead → set
-  `REVIEW_MODE=manual`. Alone: print the prompt below, and **stop and wait**.
+  `REVIEW_MODE=manual`. Alone: print the prompt below, and **pause and wait**.
   In the chain: do not print it and do not wait (nothing is asked of anyone
   before the gate): skip the review loop, leave Step 3 through 3.8 and 3.9, and
   write a `[blocked]` line (`finalize: Step 3`: this session does not let Claude
@@ -295,7 +300,7 @@ fix, committed under a "fixes from the code review" message, and looping
 forever because it never goes away:
 
 ```bash
-PR_NUMBER=${PR_NUMBER:-$(gh pr view --json number --jq '.number')}
+PR_NUMBER='<n>'
 . "${FORGE_REVIEW_ENV_FILE:-$(git rev-parse --absolute-git-dir)/forge/review-env-$PR_NUMBER.sh}"
 
 forge_snapshot > "$REVIEW_TREE_FILE.after"
@@ -391,7 +396,7 @@ which would sweep unrelated dirt into the commit — then push.
 First, list what changed. This block only reads:
 
 ```bash
-PR_NUMBER=${PR_NUMBER:-$(gh pr view --json number --jq '.number')}
+PR_NUMBER='<n>'
 . "${FORGE_REVIEW_ENV_FILE:-$(git rev-parse --absolute-git-dir)/forge/review-env-$PR_NUMBER.sh}"
 
 # Re-take the after-snapshot: 3.3 wrote it *before* 3.4 applied any Fix now
@@ -405,47 +410,54 @@ forge_snapshot > "$REVIEW_TREE_FILE.after"
 # snapshot (the review reverted pre-existing dirt) are already back at HEAD —
 # nothing to stage for them, which is why only the added side is read.
 LC_ALL=C comm -13 "$REVIEW_TREE_FILE" "$REVIEW_TREE_FILE.after" | cut -f1
+
+# The snapshot keeps no status, so read it again: its first character, the index
+# column, says which of those paths are deletions that are already staged.
+git -c core.quotepath=false status --porcelain -z -uall --no-renames | tr '\0' '\n'
 ```
 
-Write those paths, one on each line and nothing else, to
-`<run>/finalize/paths.txt` with the file tools, leaving out the paths that
-`references/2-pull-request.md` (2.1) says are never staged (an environment
-file; a path with a `"`, a backslash or a line break) and naming each of them
-in the report (in the chain also as a `[decide]` line, as 2.1 says). Write the
-commit message to `<run>/finalize/message.txt` with the file tools: a subject
-that says what the fixes did, in your own words and in the repository's style
-(2.2 of the same file), a body that lists the fixes the review applied and, apart,
-anything you applied yourself in 3.4, and the attribution line if the
-session's instructions require one. Use the review's returned report for the
-list; if it came back without one, read the staged change (`git diff --cached`)
-and describe that. Never invent a summary. A path list that is empty means
-there is nothing to commit: skip to 3.6.
+Write two lists with the file tools, as 2.2 of `references/2-pull-request.md` says: the
+**commit list** `<run>/finalize/paths.txt` holds those paths (one on each line and nothing
+else), and the **add list** `<run>/finalize/add-paths.txt` holds the same paths **without**
+the ones whose first status character is `D` (`git rm`, or the old side of `git mv`). Git
+cannot add a path that is already gone from the index and the disk, and it fails on it with
+"did not match any files". Leave out of both the paths that `references/2-pull-request.md`
+(2.1, Part B) says are never staged (an environment file; a path with a `"`, a backslash or
+a line break), name each of them in the report, and in the chain write a `[decide]` line too,
+as 2.1 says. Write the commit message to `<run>/finalize/message.txt` with the file tools: a
+subject that says what the fixes did, in your own words and in the repository's style (2.2 of
+the same file), a body that lists the fixes the review applied and, apart, anything you
+applied yourself in 3.4, and the attribution line if the session's instructions require one.
+Use the review's returned report for the list; if it came back without one, read the staged
+change (`git diff --cached`) and describe that. Never invent a summary. An empty commit list
+means there is nothing to commit: skip to 3.6. An empty add list is never given to git: then
+skip the `git add` and commit.
 
 Before the push, run again the checks of Step 1 that these fixes can affect
 (at least format, lint and type check, and the tests of the changed files;
 `references/1-checks.md`, 1.5). A fix that breaks one is corrected first, under
 the same cap.
 
-Then stage and commit those paths and push. The paths reach git through the file,
-not through the command line. `<branch>` is the branch that Step 2 validated and
-pushed:
+Then stage and commit those paths and push. The paths reach git through the files,
+not through the command line. `<branch>` is the branch that Step 0 validated and
+Step 2 pushed:
 
 ```bash
-git --literal-pathspecs add --pathspec-from-file='<run>/finalize/paths.txt'
+git --literal-pathspecs add --pathspec-from-file='<run>/finalize/add-paths.txt'
 git --literal-pathspecs commit -F '<run>/finalize/message.txt' --pathspec-from-file='<run>/finalize/paths.txt'
 git push origin '<branch>'
 ```
 
 (`<run>` is single-quoted and made only of characters that hold in single
-quotes; see Step 0.) The commit stages a deletion like any other change. If the
-`add` or the `commit` fails (a hook, a path git does not know), read the error
-and correct the cause; never use `--no-verify`.
+quotes; see Step 0.) A deletion is committed like any other change: from the commit list,
+whether it is already staged or not. If the `add` or the `commit` fails (a hook, a path git
+does not know), read the error and correct the cause; never use `--no-verify`.
 
 If the push is refused (the branch moved on the remote: a person or `/forge:watch`
-pushed), do not force it and do not pull in a way that rewrites anything: alone,
-say so and stop; in the chain, write a `[blocked]` line (`finalize: Step 3`) and
-stop. In both, the work is committed locally and the PR still shows the older
-head.
+pushed), do not force it and do not pull in a way that rewrites anything: **stop**
+(see "How a stop ends" in `SKILL.md`), with a `[blocked]` line in the chain
+(`finalize: Step 3`). In both, the work is committed locally and the PR still shows the
+older head.
 
 > Note: a Conventional Commits type in the subject (`fix:` and the like) stays in
 > English whatever the conversation's language: it is language-neutral, and it is
@@ -458,7 +470,7 @@ returning to 3.2, not after. Each fix commit enlarges the diff the next review
 reads, so the findings count can climb rather than fall:
 
 ```bash
-PR_NUMBER=${PR_NUMBER:-$(gh pr view --json number --jq '.number')}
+PR_NUMBER='<n>'
 . "${FORGE_REVIEW_ENV_FILE:-$(git rev-parse --absolute-git-dir)/forge/review-env-$PR_NUMBER.sh}"
 
 tail -3 "$REVIEW_TREND_FILE"
@@ -542,7 +554,7 @@ the conversation's language, emoji unchanged.
 The comment goes to GitHub from the file, never inline:
 
 ```bash
-PR_NUMBER=${PR_NUMBER:-$(gh pr view --json number --jq '.number')}
+PR_NUMBER='<n>'
 MARKER='<!-- forge:deferred-findings -->'
 
 # `--edit-last` edits your most recent comment, whatever it is — not the one
@@ -557,12 +569,12 @@ if [ -z "$ME" ]; then
 fi
 # `gh --jq` takes one expression and has no `--arg`; pass the login through the
 # environment instead of interpolating it into the jq source.
-LAST_MINE=$(ME="$ME" gh pr view "$PR_NUMBER" --json comments \
+LAST_MINE=$(ME="$ME" gh pr view "$PR_NUMBER" -R '<owner>/<repo>' --json comments \
   --jq '[.comments[] | select(.author.login == env.ME)] | last | .body // empty')
 
 case "$LAST_MINE" in
-  *"$MARKER"*) COMMENT_URL=$(gh pr comment "$PR_NUMBER" --edit-last --body-file '<run>/finalize/deferred-comment.md') ;;
-  *)           COMMENT_URL=$(gh pr comment "$PR_NUMBER" --body-file '<run>/finalize/deferred-comment.md') ;;
+  *"$MARKER"*) COMMENT_URL=$(gh pr comment "$PR_NUMBER" -R '<owner>/<repo>' --edit-last --body-file '<run>/finalize/deferred-comment.md') ;;
+  *)           COMMENT_URL=$(gh pr comment "$PR_NUMBER" -R '<owner>/<repo>' --body-file '<run>/finalize/deferred-comment.md') ;;
 esac
 echo "$COMMENT_URL"   # Step 5 restates this link — keep it
 ```
@@ -594,7 +606,7 @@ deferred buffer, so posting the comment first is what makes deferring durable
 rather than just delayed:
 
 ```bash
-PR_NUMBER=${PR_NUMBER:-$(gh pr view --json number --jq '.number')}
+PR_NUMBER='<n>'
 FORGE_STATE_DIR="$(git rev-parse --absolute-git-dir)/forge"
 REVIEW_ENV_FILE="${FORGE_REVIEW_ENV_FILE:-$FORGE_STATE_DIR/review-env-$PR_NUMBER.sh}"
 # Source it when it exists, but do not depend on it: a run interrupted before

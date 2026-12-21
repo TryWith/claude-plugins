@@ -79,6 +79,9 @@ its heading and says `not applicable: <reason>`: a missing section reads as "nob
   not run, and why). A check that failed and was pushed anyway at the user's request is
   named here, with its failure.
 - `Status:` that the PR is a draft until `/forge:verify` has checked it.
+- `Stopped:` only when this call ended in a stop after the PR existed (3.7): one line that
+  says what stopped it and why, in the words of the `[blocked]` line or of the report.
+  Without a stop the line is not there.
 
 **Trace table.** With `trace.md`: one row for every row of its Trace table that is not
 marked `withdrawn` in Notes, in the trace's order. Columns: `ID | Screen | State |
@@ -133,7 +136,11 @@ in a person's place and may be overturned at the gate.
    - the rows of the design's section 11 whose `Handled in` starts `out of scope:` (the trace
      rows the design does not build) and its `Withdrawn in the trace:` line;
    - the tasks of the plan that are withdrawn after they had a commit (`progress.md`
-     has `withdrawn` and a commit that is not `none`).
+     has `withdrawn` and a commit that is not `none`);
+   - every check of `<run>/finalize/checks.md` whose Result is `fail` and that was pushed
+     anyway (alone, when the user chose that in 1.5 of `references/1-checks.md`): the
+     check and its failing output in one line. In the chain nothing is pushed with a check
+     failing, so there is none.
 2. Check them against `gate.md`: each decision has a `[decide]` line. A `[decide]` line
    that none of the tables explains becomes an entry of its own, in the line's own words.
 3. Compare the files. From the design's section 3: the files it names (with `(new)` after
@@ -142,10 +149,12 @@ in a person's place and may be overturned at the gate.
    write one `[decide]` line (`finalize: design files`) that lists them.
 4. Write one table: `ID | Decision | Instead of | Applied in | Status`. `ID` is the
    `P-`, `PL-` or `R-` ID, or `§3` for a file difference, or `§11` for an out-of-scope
-   row. `Instead of` is the conflicting value, the alternative it was chosen over, or
-   what the design says. `Applied in` is the task or the file. `Status` is `provisional:
-   a person may overturn it at the gate`, or `user decision <date>` when the record says a
-   person answered.
+   row, or `check` for a check that failed and was pushed anyway. `Instead of` is the
+   conflicting value, the alternative it was chosen over, what the design says, or (for a
+   `check` row) `every local check passing`. `Applied in` is the task or the file (for a
+   `check` row, the command). `Status` is `provisional: a person may overturn it at the
+   gate`, or `user decision <date>` when the record says a person answered (the date from
+   the `date` command; a `check` row is always a user decision).
 5. No design: `No design document was found for this change, so there is nothing to compare
    against.`, and still the rows of the trace, the plan and `rulings.md`, if they exist.
    Nothing differs: say what you compared (how many decisions, which sections, how many
@@ -229,9 +238,10 @@ once, and that it is under 60,000 bytes (`wc -c '<run>/finalize/pr-body.md'`). S
    gh pr view <n> -R '<owner>/<repo>' --json body --template '{{.body}}' > '<run>/finalize/pr-body.before.md'
    ```
 
-   If this fails (a non-zero exit), stop: the file may be empty or partial, and building from it
-   could replace the whole body. Alone, say so. In the chain write a `[blocked]` line
-   (`finalize: Step 2`: the PR body could not be read) and leave the body alone.
+   If this fails (a non-zero exit), **stop** (see "How a stop ends" in `SKILL.md`): the file may
+   be empty or partial, and building from it could replace the whole body. Leave the body
+   alone. In the chain write a `[blocked]` line (`finalize: Step 2`: the PR body could not be
+   read); alone, say so.
 2. Count the markers in it (each command prints a number):
 
    ```bash
@@ -242,8 +252,8 @@ once, and that it is under 60,000 bytes (`wc -c '<run>/finalize/pr-body.md'`). S
    ```
 
    Each pair must be 0 and 0, or 1 and 1, with the start before the end. Anything else (a
-   marker without its partner, a pair twice): leave the body alone. Alone, say what is
-   wrong. In the chain write a `[blocked]` line (`finalize: Step 2`).
+   marker without its partner, a pair twice): leave the body alone and **stop**. Alone, say
+   what is wrong. In the chain write a `[blocked]` line (`finalize: Step 2`).
 3. Write, once, the program that swaps what lies between two marker lines. Write it to
    `<run>/finalize/swap.awk` with the file tools (its text is fixed; the file exists
    so that no command has to carry it), and make an empty file `<run>/finalize/empty.md`
@@ -300,17 +310,23 @@ once, and that it is under 60,000 bytes (`wc -c '<run>/finalize/pr-body.md'`). S
 5. Check the result: each of the four markers is in `pr-body.md` once (the `grep -c` commands
    of step 2, on the new file), `wc -c` says under 60,000, and the Read tool shows that the text
    above the finalize start marker and below the verify end marker is what it was. If not, do
-   not give it to GitHub; write a `[blocked]` line in the chain, and in either case say what
-   was wrong.
+   not give it to GitHub: **stop**, with a `[blocked]` line in the chain (`finalize: Step 2`),
+   and in either case say what was wrong.
 6. Give it to GitHub from the file (`gh pr edit` of 2.5), then read the body back into
    `<run>/finalize/pr-body.after.md` as in step 1 and check that each marker is there once.
 
 ## 3.7 Refresh after fixes
 
-Steps 3 and 4 can push fixes. In Step 5, if they did, compare the diff again with what
-the body says: the parts built from the diff are `Shared code touched`, `Not touched by
-this PR`, the file differences of `Differences from the design`, and, with no trace, the
-summary of the diff. If any of them changed, rewrite `pr-block.md` and update the body as
-3.6 says, once, with the verify part handled by the same rule (emptied, because this call pushed).
-If none changed, leave the body, except for emptying a verify section that is not empty
-(3.6, step 4, the last command): it describes a commit that is no longer the PR head.
+Step 5.1 comes here when a PR exists and either Steps 3 and 4 pushed fixes, or this call is
+ending in a stop (the stop is also a reason, because the body must not read as if the run
+had finished). Compare the diff again with what the body says: the parts built from the diff
+are `Shared code touched`, `Not touched by this PR`, the file differences of `Differences
+from the design`, and, with no trace, the summary of the diff. If any of them changed,
+rewrite `pr-block.md` and update the body as 3.6 says, once, with the verify part handled by
+the same rule (emptied, because this call pushed). If none changed, leave the body, except
+for emptying a verify section that is not empty after a push (3.6, step 4, the last command):
+it describes a commit that is no longer the PR head.
+
+When the call is ending in a stop, `pr-block.md` is rewritten in any case, with the
+`Stopped:` line of 3.3 in the Summary. A body update that is itself what stopped (3.6, steps
+1, 2 and 5) is not tried again here.
