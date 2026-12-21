@@ -103,15 +103,16 @@ const SHELL_C_FLAG = /(?<![A-Za-z0-9_-])-[A-Za-z]*c/;
 const GH_ALIAS_OR_EXTENSION = /(?<![A-Za-z0-9_-])gh\s+(?:alias|ext|extensions?)(?![A-Za-z0-9_-])/;
 
 // The one command a forge run lets through, as shown to Claude when another one is refused.
-const CANONICAL_FORM = 'gh pr merge <PR> [--squash|--merge|--rebase] [--delete-branch] [--match-head-commit <approved sha>] [--subject "…"] [--body "…"]';
+const CANONICAL_FORM = 'gh pr merge <PR> --match-head-commit <approved sha> [--squash|--merge|--rebase] [--delete-branch] [--subject "…"] [--body "…"]';
 // Flags that stand alone, and flags that take one quoted value. No bundles (`-sd`), no `=`.
 // `--auto` is not accepted: it merges later, when the checks pass, by which time the head may have
 // changed from the commit the user approved.
 const PLAIN_FLAGS = new Set(['--squash', '--merge', '--rebase', '--delete-branch', '-s', '-m', '-r', '-d']);
 const VALUE_FLAGS = new Set(['--subject', '--body', '-t', '-b']);
 // Makes GitHub refuse the merge when the PR head is not that commit, so a push that lands between
-// this hook's read of the head and the merge cannot slip in. Its value is an unquoted full SHA, and
-// decideMerge requires it to be the approved one.
+// this hook's read of the head and the merge cannot slip in. It is required while a run is active
+// (decideMerge refuses a merge without it); its value is an unquoted full SHA, and decideMerge
+// requires it to be the approved one.
 const MATCH_HEAD_FLAG = '--match-head-commit';
 const FULL_SHA = /^[0-9a-fA-F]{40}$/;
 // A target is the run's PR as a number or as its URL (owner and repo in the URL are compared with
@@ -432,7 +433,7 @@ function activePrOf(run) {
 //   - the run has no approval;
 //   - the PR head could not be read (prHeadSha null): the hook does not guess;
 //   - the approved sha is not the PR head: the PR moved after the user approved;
-//   - --match-head-commit names another commit than the approved one.
+//   - --match-head-commit is missing, or names another commit than the approved one.
 export function decideMerge({ runs, command, prHeadSha } = {}) {
   if (!isMergeCommand(command)) return { deny: false };
   if (!Array.isArray(runs) || runs.length === 0) return { deny: false };
@@ -486,7 +487,16 @@ export function decideMerge({ runs, command, prHeadSha } = {}) {
         'Verify the new head with /forge:verify and ask the user to approve again.',
     };
   }
-  if (matchHead !== null && normSha(matchHead) !== normSha(run.approval.sha)) {
+  if (matchHead === null) {
+    return {
+      deny: true,
+      reason:
+        `Merge blocked: ${MATCH_HEAD_FLAG} is required while a forge run is active. Add ` +
+        `${MATCH_HEAD_FLAG} ${run.approval.sha} (the approved commit, the full SHA, unquoted), so that ` +
+        'GitHub refuses the merge if the PR head moves before it runs.',
+    };
+  }
+  if (normSha(matchHead) !== normSha(run.approval.sha)) {
     return {
       deny: true,
       reason:

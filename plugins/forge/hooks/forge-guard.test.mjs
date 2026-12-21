@@ -322,6 +322,22 @@ test('decideMerge refuses GH pr merge even with a matching approval, since only 
     assert.equal(verdict(c).deny, true, c);
 });
 
+test('decideMerge requires --match-head-commit while a run is active, with the approved SHA', () => {
+  const runs = [ownRun()];
+  // missing: refused, and the reason says the flag is required
+  const missing = decideMerge({ runs, command: 'gh pr merge 12 --squash', prHeadSha: A });
+  assert.equal(missing.deny, true);
+  assert.match(missing.reason, /--match-head-commit is required/);
+  // another SHA: refused
+  const other = decideMerge({ runs, command: `gh pr merge 12 --squash --match-head-commit ${B}`, prHeadSha: A });
+  assert.equal(other.deny, true);
+  assert.match(other.reason, /--match-head-commit names/);
+  // the approved SHA: allowed
+  assert.equal(decideMerge({ runs, command: `gh pr merge 12 --squash --match-head-commit ${A}`, prHeadSha: A }).deny, false);
+  // with no run nothing is enforced
+  assert.equal(decideMerge({ runs: [], command: 'gh pr merge 12 --squash', prHeadSha: A }).deny, false);
+});
+
 test('decideMerge accepts --match-head-commit only with the approved full SHA, unquoted, once', () => {
   assert.equal(verdict(`gh pr merge 12 --squash --match-head-commit ${A}`).deny, false);
   assert.equal(verdict(`gh pr merge 12 --match-head-commit ${A.toUpperCase()} --squash`).deny, false);
@@ -572,12 +588,20 @@ test('decideStop leaves the reason out when it does not block', () => {
 
 // ---- decideMerge ----
 
-const MERGE = 'gh pr merge --squash';
-const CANONICAL = 'gh pr merge <PR> [--squash|--merge|--rebase] [--delete-branch] [--match-head-commit <approved sha>] [--subject "…"] [--body "…"]';
+// The guard requires --match-head-commit <approved sha> on every accepted merge. Most tests below
+// are about something else (the form, the target, the approval, the head), so withHead adds the
+// flag, with A, to a one-line `gh pr merge` command that does not carry it already; the tests of the
+// flag itself (missing, another SHA, the approved one) call decideMerge without it.
+const withHead = (command) =>
+  typeof command === 'string' && /^\s*gh\s+pr\s+merge(?:\s|$)/.test(command) && !/[\r\n]/.test(command) && !command.includes('--match-head-commit')
+    ? `${command} --match-head-commit ${A}`
+    : command;
+const MERGE = withHead('gh pr merge --squash');
+const CANONICAL = 'gh pr merge <PR> --match-head-commit <approved sha> [--squash|--merge|--rebase] [--delete-branch] [--subject "…"] [--body "…"]';
 
 // A run for Acme/Shop, PR 12, whose approval is for A.
 const ownRun = (fields = {}) => run({ owner: 'Acme', repo: 'Shop', active: { skill: 'develop', pr: 12 }, approval: { sha: A, at: 't' }, ...fields });
-const verdict = (command, fields, prHeadSha = A) => decideMerge({ runs: [ownRun(fields)], command, prHeadSha });
+const verdict = (command, fields, prHeadSha = A) => decideMerge({ runs: [ownRun(fields)], command: withHead(command), prHeadSha });
 
 test('decideMerge', () => {
   // no run -> allow
@@ -1050,7 +1074,7 @@ function cli(args, { input = '', env = {}, cwd } = {}) {
 
 const stopInput = (cwd, extra = {}) => JSON.stringify({ hook_event_name: 'Stop', cwd, stop_hook_active: false, ...extra });
 const bashInput = (cwd, command) =>
-  JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', cwd, tool_input: { command } });
+  JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', cwd, tool_input: { command: withHead(command) } });
 
 // A run at the gate stage that verified A, for PR 12. Fields can be replaced or (undefined) dropped.
 function gateRun(top, fields = {}) {

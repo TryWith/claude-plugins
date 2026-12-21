@@ -328,9 +328,10 @@ earlier is repeated back there. No request: do nothing here. A request made afte
    gh pr merge <PR> --squash --match-head-commit <approved sha>
    ```
 
-   The block shows `--squash`: use the person's method instead. `<approved sha>` is `sha` in `approval`,
-   the full 40 characters, unquoted (the hook refuses any other value): GitHub then refuses the merge if
-   a commit was pushed after the hook read the PR head, so only the approved commit can be merged.
+   The block shows `--squash`: use the person's method instead. `--match-head-commit <approved sha>` is
+   required: the hook refuses a merge without it. `<approved sha>` is `sha` in `approval`, the full 40
+   characters, unquoted (the hook refuses any other value): GitHub then refuses the merge if a commit was
+   pushed after the hook read the PR head, so only the approved commit can be merged.
 4. **Refused** by the hook, a permission check or GitHub (a conflict, a required review or check): write
    `[blocked]` (`-- develop: merge`) with the reason, do not get it done another way, and go on to retro.
 5. **Read it back** and say what it printed:
