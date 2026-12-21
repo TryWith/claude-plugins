@@ -44,11 +44,12 @@ now, and touch no other skill's line:
   Issue) and stays true until a person handles it.
 - **Keep** a `[blocked]` line only while its cause still holds (the push is still refused,
   nothing has verified the pushed commit yet).
-- **Rewrite every `[waiting]` line** from what the last check read (the blocked checks in
-  `<state>/blocked.json`, the stuck checks, the people not yet asked or answered, the standing
-  reviews, the asked threads, the items with 2 pushes). A condition that has cleared loses its
-  line; a new one gets a line. If the loop ended on a stop before it read anything, keep the
-  `[waiting]` lines that are there.
+- **Rewrite every `[waiting]` line** from what the last check read: the blocked checks
+  (`<state>/blocked.json`), the parked checks (`parked` in `<state>/ci.json`: the stuck ones
+  and the ones with no fix, with the reason you wrote when you parked them), the people not
+  yet asked or answered, the standing reviews, and the asked threads and reviews. A condition
+  that has cleared loses its line; a new one gets a line. If the loop ended on a stop before
+  it read anything, keep the `[waiting]` lines that are there.
 - **Add** this call's `[blocked]` line for what stopped it, and, for the cap, the `[decide]`
   line of the table in `SKILL.md` (`watch: Step 2`: what is still open and how many checks were
   made).
@@ -87,17 +88,22 @@ says everything. A second report that repeats the first is the failure G12 names
 
 Always say: the PR number, title and address; the outcome; how many checks were made (and the
 cap) and over how long (the times come from `date`); how many fix commits and pushes this call
-made (count `git log '<START_HEAD>..HEAD' --oneline`, with `START_HEAD` of 2.1, rather than your memory); how many
-threads were replied to and how many resolved, and how many were asked a question; the evidence
-check's answer (5.1) in words; every path left out of a commit; what stopped the call, if it
-stopped; and the limits of what you read (for example, that the review-thread query read the
-first 100 of `<total>` threads, or that a PR with no CI checks has nothing to wait for).
+made (count `git log '<START_HEAD>..HEAD' --oneline`, with `START_HEAD` of 2.1, rather than
+your memory); how many threads were replied to and how many resolved, and how many were asked
+a question; the evidence check's answer (5.1) in words; every path left out of a commit; what
+stopped the call, if it stopped; and the limits of what you read (for example, that the
+review-thread query read the first 100 of `<total>` threads, or that a PR with no CI checks
+has nothing to wait for).
 
-**Success** (two clear checks):
+**Success** (two clear checks). "All pass" is written only when no check was blocked, stuck
+or parked. Otherwise the report reads "clear except for ...", and names each one: the check
+and why it is not counted (waiting for approval, stuck for `<minutes>` minutes, parked and
+why), each asked thread by `<path>:<line>`, each standing review by its reviewer:
 
 ```
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ✅ CI and review threads are clear
+   <only when something waits: "except for: <the names, as above>">
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 📋 PR #<number>: <title>
@@ -105,9 +111,9 @@ first 100 of `<total>` threads, or that a PR with no CI checks has nothing to wa
 
 | Item               | Result |
 |--------------------|--------|
-| CI checks          | ✅ all pass (<N> checks) |
-| Review threads     | ✅ 0 open (<A> asked a question, waiting for a person) |
-| Changes Requested  | ✅ none active (<S> standing, waiting for a person) |
+| CI checks          | ✅ <N> checks; all pass, or: pass except <check> (waiting for approval), <check> (stuck <minutes> min), <check> (parked: <why>) |
+| Review threads     | ✅ 0 open to act on (<A> asked a question and wait for a person: <path:line, ...>) |
+| Changes Requested  | ✅ none active (<S> standing and wait for the reviewer: <logins>) |
 | Verified by forge  | <the answer of 5.1: yes, `<sha7>`, status `<status>`; or no, and why> |
 ```
 
@@ -125,8 +131,8 @@ Then one closing line that depends on the answer of 5.1:
   verify checked (or that verify did not run, and why), and that `/forge:develop` runs
   `/forge:verify` again.
 
-The rows are filled from the checks of this call; the "waiting for a person" counts are 0 when
-nothing waits, and alone are not shown (alone does not look at them).
+The rows are filled from the checks of this call. Alone, nothing is parked and the asked and
+standing counts are not shown (alone counts them as problems until they clear).
 
 **Aborted or stopped**:
 
@@ -140,7 +146,7 @@ nothing waits, and alone are not shown (alone does not look at them).
 
 | Item               | State |
 |--------------------|-------|
-| CI checks          | <the failing, pending and waiting-for-approval check names; "all pass" if none> |
+| CI checks          | <the failing, pending, waiting-for-approval and parked check names; "all pass" if none> |
 | Review threads     | <N> open |
 | Changes Requested  | <the reviewers with an active one; "none"> |
 | Verified by forge  | <the answer of 5.1> |
@@ -152,8 +158,8 @@ nothing waits, and alone are not shown (alone does not look at them).
 
 The cap ends the loop at 2.1, before that check read anything, so the numbers of the last
 check can be one interval old. **Fill the State column by reading again**: run the blocks of
-2.2 to 2.4 (read-only; they also refresh `<state>/blocked.json`, which already unites both ways
-of finding the checks that wait for a person), so that the report shows the present state. A PR
+2.2 to 2.4 (read-only; they also refresh `<state>/blocked.json` and `<state>/ci.json`), so that
+the report shows the present state. A PR
 that waits on an approval gate looks exactly like a hung CI from the cap alone: name the
 waiting checks.
 
@@ -181,7 +187,7 @@ earlier call already asked and reported, and a later call on the same PR reads t
 the other files would let a later call read a stale streak or a stale outcome:
 
 ```bash
-rm -f '<state>/streak.tsv' '<state>/streak.new' '<state>/notified.txt' '<state>/result.txt' '<state>/loop.txt' '<state>/blocked.json' '<state>/attempts.tsv' '<state>/status-before.txt' '<state>/status-before.sorted' '<state>/status-after.txt' '<state>/paths.txt' '<state>/add-paths.txt' '<state>/message.txt' '<state>/reply.md' '<state>/comment.md'
+rm -f '<state>/streak.tsv' '<state>/streak.new' '<state>/notified.txt' '<state>/result.txt' '<state>/loop.txt' '<state>/blocked.json' '<state>/attempts.tsv' '<state>/status-before.txt' '<state>/status-before.sorted' '<state>/status-after.txt' '<state>/paths.txt' '<state>/paths.sorted' '<state>/add-paths.txt' '<state>/staged.txt' '<state>/committed.txt' '<state>/message.txt' '<state>/ci.json' '<state>/parked.tsv' '<state>/reply.md' '<state>/comment.md'
 ```
 
 Alone, the call ends with the report. In the chain control goes back to `/forge:develop`.

@@ -167,7 +167,7 @@ Whether a `<run>/active` exists that is not for another PR tells you which one y
 | A review requested from a person and not given | not looked at | `[waiting]` line, not counted |
 | A comment you cannot fix | ask in its thread; it stays open and counts as a problem until it is answered | ask in its thread, then a `[waiting]` line; not counted |
 | A "changes requested" review | as before: answered or fixed, it keeps counting until the reviewer acts | the same answer or fix, then a `[waiting]` line while it stands; not counted |
-| A fix that did not work twice for the same item | tried again at the next check | stop trying: a `[waiting]` line, not counted |
+| A failing check that no push can change, a pending check that has stuck, or a fix that did not work twice | tried (or held) again at the next check; a stuck check holds the loop, with a notification | **parked** (`parked.tsv`): a `[waiting]` line, not counted, so it cannot hold the loop. A thread or a review that two pushes did not settle is asked about, then waits |
 | After a push | wait 30 seconds; nothing verifies the pushed commit, and the report says so | run `/forge:verify` on the pushed commit before the next check |
 | Ends with | the final report and a desktop notification | control goes back to `/forge:develop`, which reads `gate.md`, runs `check-head` and, when the PR head is not the verified commit, runs `/forge:verify` again |
 
@@ -387,15 +387,16 @@ reads them, except that `last-report.md` stays for the next call of this skill.
 
 | File | Holds | Used by |
 |---|---|---|
-| `loop.txt` | `iter=<n> clear=<k> start=<the PR head the call started at>`, written after each check | a conversation that was summarised in the middle of the loop (3.6) |
+| `loop.txt` | `iter=<n> clear=<k> start=<the PR head the call started at> head=<the head this check read> pushed=<0 or 1>`, written after each check | a conversation that was summarised in the middle of the loop, and 2.1 and 2.5 of the next check (3.6) |
 | `streak.tsv` | for each check that is pending, `<count>`, a tab, `<name>` | 3.3 (stuck detection) |
-| `blocked.json` | the checks that wait for a person, as 2.2 found them | 3.1 and 5.4 |
+| `blocked.json`, `ci.json` | the checks that wait for a person, and the line 2.2 printed (`fail`, `pending`, `parked`, `blocked`, `total`) | 3.1, 3.3, 5.2 and 5.4 |
+| `parked.tsv` | in the chain, one row for each parked check: the head, a tab, `check:<name>`. Only the rows of the current head apply | 2.2; written by 3.3 and 4.4 |
 | `notified.txt` | the awaiting-approval set that was last notified (alone) | 3.1 |
 | `result.txt` | `success` or `aborted`: the outcome of the loop (1.2, 3.2) | Step 5 |
 | `asked.tsv` | a thread or a review that was asked a question: `<id>`, a tab, `<id of your reply>` (`-` for a review), a tab, `<PR head then>` | 2.3, 2.4 and 4.3: so that it is not asked or scored again, and, in the chain, not counted |
-| `attempts.tsv` | in the chain, `<number of pushes made for it>`, a tab, `check:<name>`, `thread:<id>` or `review:<id>` | 2.5 and 4.6 |
+| `attempts.tsv` | in the chain, `<number of pushes made for it>`, a tab, `check:<name>`, `thread:<id>` or `review:<id>` | written by 4.6, read by 4.4 |
 | `last-report.md` | the facts of the last report (5.5) | the next call (1.3) |
-| `status-before.txt`, `status-after.txt`, `paths.txt`, `add-paths.txt`, `message.txt` | the changed paths before and after a fix, the commit list, the add list and the message of a fix commit (4.5) | `git add` and `git commit`, through `--pathspec-from-file` and `-F` |
+| `status-before.txt`, `status-after.txt`, `paths.txt`, `add-paths.txt`, `message.txt` (and `paths.sorted`, `staged.txt`, `committed.txt`) | the changed paths before and after a fix, the commit list, the add list and the message of a fix commit, and the sorted lists that the index and the commit are compared with (4.5) | `git add` (`--pathspec-from-file`), `git commit -F`, `diff` |
 | `reply.md`, `comment.md` | the body of a reply in a thread, and of a comment on the PR | `gh api ... -F 'body=@...'`, `gh pr comment --body-file` |
 
 ### `gate.md`
@@ -415,11 +416,12 @@ a line is a secret value. A name or a path that holds ` -- ` is replaced by `PR 
 |---|---|---|
 | a stop of Step 0 (a tool is missing, the repository or the PR cannot be named, the PR is closed, it is from a fork, the checkout is not its branch) | `[blocked]` | what stopped and why; `watch: Step 0` |
 | a CI check is held for a person's approval (`waiting`, `requested`, `action_required`, `manual`) | `[waiting]` | the check, and that it needs approval; `watch: PR #<n> check <name>` |
-| a CI check stayed pending for the stuck threshold | `[waiting]` | the check and for how long (minutes, counted by you); `watch: PR #<n> check <name>` |
+| a CI check stayed pending for the stuck threshold (it is parked) | `[waiting]` | the check and for how long (minutes, counted by you); `watch: PR #<n> check <name>` |
+| a failing CI check that no push can change: no failing run behind it, a cause outside the code, or no cause found (it is parked) | `[waiting]`, or `[decide]` when a person must settle a difference between the code and the Issue or design | what was read and tried, the cause or `cause not found: <what was tried>`; `watch: PR #<n> check <name>` |
 | a review is requested from a person or a team and has not been given, or the branch rules require a review and none was given | `[waiting]` | who, or that a review is required; `watch: PR #<n> reviews` |
 | a "changes requested" review stands (answered, fixed, or both) | `[waiting]` | who, and whether a fix was pushed or a question was asked; `watch: PR #<n> review of <login>` |
 | a review comment whose fix is unclear, after you asked in its thread | `[waiting]` | what is unclear and what was asked; `watch: <path>:<line>` |
-| an item for which two pushes did not fix it | `[waiting]` | the check or the thread, what was tried, the cause or `cause not found: <what was tried>`; `watch: PR #<n> check <name>` or `watch: <path>:<line>` |
+| a thread or a review that two pushes did not settle (it was asked about, in its thread or on the PR) | `[waiting]` | what was tried and what is still wrong; `watch: <path>:<line>` or `watch: PR #<n> review of <login>` |
 | a comment judged not to apply, answered and resolved | `[decide]` | what was asked, why it was judged not to apply, that the thread is resolved and can be reopened; `watch: <path>:<line>` |
 | something found while fixing that lies outside this Issue and that no comment asked about | `[follow-up]` | a draft title for a new Issue and one sentence why; `watch: <path>:<line>` |
 | a changed path was left out of a fix commit (an environment file, a path that cannot be passed to git, a path a command left behind) | `[decide]` | the path and why; a person stages it if it belongs; `watch: Step 4 <path>` |
@@ -438,7 +440,7 @@ language.
 | String | Defined in | Read by |
 |---|---|---|
 | `success`, `aborted` in `result.txt` | `references/1-start.md` (1.2), `references/3-act.md` (3.2) | Step 5 of this skill, tested against these literals |
-| the rows of `asked.tsv`, `streak.tsv` and `attempts.tsv` | `references/4-fix.md` (4.3, 4.6), `references/3-act.md` (3.3) | this skill, on a later check or call |
+| the rows of `asked.tsv`, `streak.tsv`, `attempts.tsv` and `parked.tsv` | `references/4-fix.md` (4.3, 4.4, 4.6), `references/3-act.md` (3.3) | this skill, on a later check or call (`parked.tsv` is read by 2.2 with the head it names) |
 | the keys of `last-report.md` | `references/5-finish.md` (5.5) | this skill, on the next call |
 | `[waiting]`, `[decide]`, `[follow-up]`, `[blocked]` and the ` -- ` | above | `/forge:develop` (the gate groups the lines by tag and splits each at its last ` -- `) |
 | `active` (the key `pr`), `stage` (the word `watch`), `evidence/latest` | the guard (`hooks/forge-guard.mjs`) | the Stop hook (which stops a report of "done" at stage `watch` when the verified commit is not the PR head), the merge guard, and the forge skills |

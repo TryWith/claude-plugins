@@ -88,9 +88,9 @@ Guardrails:
   burden of the rebuttal to the reviewer: use it honestly. In the chain it also becomes a
   `[decide]` line, so that a person sees what was set aside (G2).
 - A fix you cannot make (you tried and it does not work, or you do not know how) is
-  **Ambiguous**: ask, do not guess. For a CI failure there is no thread: in the chain write the
-  `[waiting]` line with `cause not found: <what was tried>` (`watch: PR #<n> check <name>`),
-  and alone say so in the progress line and try again at the next check, as before.
+  **Ambiguous** for a thread or a review: ask, do not guess. A failing check has no thread to
+  ask in: in the chain it is **parked** (4.4), and alone you say so in the progress line and
+  try again at the next check, as before.
 
 A "changes requested" review has no "resolve": GitHub does not give one, and this skill never
 dismisses other people's reviews. So an Invalid or Ambiguous review is found again at each
@@ -126,15 +126,23 @@ printf '%s\t-\t%s\n' '<review id>' '<head>' >> '<state>/asked.tsv'
 
 ## 4.4 Handle each item
 
+### First, in the chain: an item that was already tried twice
+
+Read `<state>/attempts.tsv` (4.6 writes it). An item with a count of 2 that is still failing
+or open is **not tried a third time**, and it must not stay in the counts either:
+
+- a failing check is parked (below), with "two pushes did not fix it: `<what was tried>`";
+- a thread or a review is asked: write one specific question (what was tried, what is still
+  wrong) as in the Ambiguous case below, post it, record it in `asked.tsv` (4.3), and write the
+  `[waiting]` line. From the next check it is asked, so it does not count.
+
 ### A CI failure
 
-Look only at the runs of this PR's head commit. Without `--commit`, `gh run list` returns the
-runs of every branch and the loop could "fix" an unrelated failure. Match the conclusions that
-2.2's `fail` and `cancel` buckets cover and that a log can explain: `failure`, `cancelled`,
-`timed_out` and `startup_failure`. `action_required` is left out on purpose: 2.2 already took
-those runs out as waiting for a person, and they have no failing log; they never reach this
-fixer. Without `startup_failure` a run that never started would leave nothing to fix and the
-loop would spin to the cap.
+Look only at the runs of this PR's head commit: without `--commit`, `gh run list` returns the
+runs of every branch, and the loop could "fix" an unrelated failure. List the conclusions that
+a log can explain: `failure`, `cancelled`, `timed_out` and `startup_failure` (a run that never
+started leaves nothing else to fix). `action_required` is left out: 2.2 took those runs out as
+waiting for a person, and they have no failing log.
 
 ```bash
 gh run list -R '<owner>/<repo>' --commit '<head>' --limit 20 --json databaseId,conclusion,name \
@@ -156,6 +164,24 @@ after you reproduced the failure or, when it cannot be run here (it needs a secr
 service, another operating system), after you say so and say what you read instead: put "not
 reproduced here: `<why>`" in the commit message. Then fix the code, run the command again, and
 commit (4.5).
+
+**In the chain, park a check that no push of yours can change, right away.** That is a failing
+check with no failing run of this commit behind it (an external status, a required status
+that nobody reports), one whose log shows a cause outside the code (a secret, a permission,
+a quota, a service that is down, a runner that fails for its own reasons), and one where you
+read the log and found no cause. Do not push a guess, and do not leave the check in `fail`
+for the loop to meet at every check until the cap. Parking it takes three things:
+
+1. Add a row to `<state>/parked.tsv`: the head `<head>`, a tab, `check:<name>`. Read the file
+   with the Read tool and write the whole file back with the Write tool (the name is untrusted
+   text, so no `echo` or `printf`). 2.2 leaves a parked check out of `fail` from the next check
+   on, as long as the head is this commit; a new commit takes it up again.
+2. Write its line in `gate.md`: `[waiting]` with what you read and what you tried and the cause
+   or `cause not found: <what was tried>`, or, when it is a difference between the code and
+   the Issue or the design that a person must settle (G2), `[decide]`. `watch: PR #<n> check
+   <name>` is where to look.
+3. Go on with the other items of this check. A parked check is not a problem at any later
+   check, so it never keeps the counter at 0 (3.4), and the report names it (5.4).
 
 ### A review comment (a thread)
 
@@ -260,17 +286,17 @@ the repository passes through a shell.
    |---|---|
    | its last component is `.env`, or starts with `.env.` (`.env.example`, `.env.sample`, `.env.dist` and `.env.template` are not meant) | **never stage it**, and never open it: it may hold production settings. Name it in the report; in the chain also write a `[decide]` line (`watch: Step 4 <path>`: left out of the commit; a person stages it if it belongs) |
    | the path holds a `"`, a backslash or a line break (a line with no status in front of it is the rest of a path with a line break) | cannot be passed to git safely: leave it out, name it, and in the chain write the same `[decide]` line |
+   | a path that has a `??` line **and** a `D ` line (a file removed with `git rm --cached`, still on disk) | the deletion is the fix's: it is one path, on the commit list once (from the `D ` line). The `??` line is the file left on disk, and is not a new file |
    | untracked (`??`) and not a file you wrote with a file tool as part of this fix (a build output, a cache, a log that a command made) | not this fix's: leave it out, name it, same `[decide]` line |
    | anything else | commit it |
 
 3. **Two lists of paths**, written with the file tools, one path on each line and nothing else:
    - `<state>/paths.txt`, the **commit list**: every path to commit.
    - `<state>/add-paths.txt`, the **add list**: the same paths **without** those whose first status
-     character is `D` (a deletion that is already staged: `git rm`, or the old side of `git mv`).
-     Such a path is in neither the index nor the working tree any more, so `git add` fails on it
-     with "did not match any files" and stages nothing at all, and the commit that follows then
-     fails on a new file in the same list. The commit still takes the path from the commit list
-     and records the deletion. A deletion that is not staged yet (` D`) stays in the add list.
+     character is `D` (a deletion that is already staged: `git rm`, `git rm --cached`, or the old
+     side of `git mv`). Such a path is already a deletion in the index, and `git add` on a path
+     that is in neither the index nor the working tree fails with "did not match any files" and
+     stages nothing at all. A deletion that is not staged yet (` D`) stays in the add list.
 
    An empty commit list means the fix changed nothing: it did not fix the item; treat it as one
    you cannot fix (4.2). An empty add list is never given to git (it adds nothing and prints a
@@ -285,17 +311,41 @@ the repository passes through a shell.
    line on commits, add it as the last line exactly as they give it; never make one up. A
    Conventional Commits type, when used, stays in English whatever the conversation's language:
    the repository's tooling reads it.
-5. **Commit**:
+5. **Stage, check the index, then commit.** The commit takes what is in the index and nothing
+   else: `git commit` gets no pathspec. (`commit --pathspec-from-file` reads the working tree
+   again for each path it names: a file that was removed with `git rm --cached` and is still on
+   disk would be staged again by it, and the deletion would be lost without a word.) Skip the
+   `git add` when the add list is empty (git is never given an empty list):
 
    ```bash
    git --literal-pathspecs add --pathspec-from-file='<state>/add-paths.txt'
-   git --literal-pathspecs commit -F '<state>/message.txt' --pathspec-from-file='<state>/paths.txt'
+   git -c core.quotepath=false diff --cached --no-renames --name-only -z | tr '\0' '\n' | LC_ALL=C sort > '<state>/staged.txt'
+   LC_ALL=C sort '<state>/paths.txt' > '<state>/paths.sorted'
+   diff '<state>/paths.sorted' '<state>/staged.txt'
+   ```
+
+   `diff` must print nothing: the index holds exactly the commit list. The index was clean when
+   the fix began (4.1), so a difference is a path that the fix did not name (staged by a tool
+   or a hook) or a named path that did not get staged. If it prints anything, **stop** and do
+   not commit: in the chain write a `[blocked]` line (`watch: Step 4`: the index differs from
+   the paths of the fix, and which paths). Do not unstage, reset or add anything to make it
+   match: whose they are is for a person to say. If it prints nothing, commit and check what
+   the commit holds:
+
+   ```bash
+   git commit -F '<state>/message.txt'
+   git -c core.quotepath=false show --no-renames --name-only --format= -z HEAD | tr '\0' '\n' | LC_ALL=C sort > '<state>/committed.txt'
+   diff '<state>/paths.sorted' '<state>/committed.txt'
    git -c core.quotepath=false status --porcelain
    ```
 
-   The last command must show nothing of the committed paths. If the `add` or the `commit` fails
-   (a hook, a path git does not know), read why and correct the cause, then commit again: do not
-   skip the hook.
+   The second `diff` must print nothing either: every path in the commit is in the commit list.
+   A commit hook can change the index, and then the commit would hold a path that was never
+   named: stop in the same way and do not push. `status` must show no path of the commit list as
+   modified or staged (a file that was removed with `git rm --cached` and is still on disk shows
+   as `??`: that is its deletion in place). If the `add` or the `commit` fails (a hook, a path
+   git does not know), read why and correct the cause, then try again: do not skip the hook and
+   do not use `-f`.
 
 ## 4.6 Push once, then reply and resolve
 
@@ -324,10 +374,9 @@ follows):
 3. **In the chain, count the pushes** for each item you pushed a fix for (`check:<name>`,
    `thread:<id>`, `review:<id>`): in `<state>/attempts.tsv`, one `<count>`, a tab, `<item>` per
    line. Read the file, add 1 to the item's count (or add the line with 1), and write the whole
-   file with the Write tool (the names are untrusted text). An item with a count of 2 that is
-   still failing or open at a later check is **not** fixed a third time: 2.5 leaves it out of
-   the counts, and you write a `[waiting]` line for it (two pushes did not fix it: what was
-   tried, the cause or `cause not found: <what was tried>`). Alone there is no such count; the
-   item is tried again at the next check, as before.
+   file with the Write tool (the names are untrusted text). An item that is still failing or
+   open at a later check with a count of 2 is not fixed a third time: Step 4 parks it or asks
+   about it (4.4, "First, in the chain"). Alone there is no such count; the item is tried again
+   at the next check, as before.
 
 Go back to 3.5.

@@ -14,9 +14,10 @@ stop ends" in `SKILL.md` says.
    `MAX_WATCH_ITER`, leave the loop: `<state>/result.txt` still says `aborted`, which is the
    outcome. Go to Step 5 and run nothing below.
 2. **Wait**, except before the first check of this call, and except in the chain right after a
-   `/forge:verify` run (3.5): that run took the time. Give this command a timeout of at least
-   330000 ms: the Bash tool ends a command at 120000 ms unless told otherwise, and a sleep of
-   300 seconds would be cut off.
+   `/forge:verify` run (3.5): that run took the time. Give this command a timeout of 330000 ms
+   or more: the Bash tool's default of 120000 ms would cut a 300-second sleep. A command that
+   outlives the default timeout may be moved to the background: then wait for its completion
+   notice, and never start the wait a second time.
 
    ```bash
    date '+%H:%M'
@@ -36,25 +37,35 @@ stop ends" in `SKILL.md` says.
    `state` must still be `OPEN`; if it is `MERGED` or `CLOSED`, stop (a `[blocked]` line in the
    chain: `watch: Step 0`, the PR is no longer open). `headRefOid` is 40 hex characters and is
    `<head>`. On the first check of this call, remember it as `START_HEAD` (5.4 counts the
-   commits since it). If it is not the head of the previous check and not a commit that this
-   call pushed, someone pushed in between: say so in one line. Nothing is carried over from
-   the previous check's CI results; they are read again below.
+   commits since it). Nothing is carried over from the previous check's CI results; they are
+   read again below.
+4. **Has the head moved?** Read `<state>/loop.txt` for the previous check's `head=` and
+   `pushed=` (neither is there before the first check). If `<head>` is not that `head=`, the
+   commit changed: a person pushed, or you did. Say so in one line. Start the stuck streaks
+   again (`: > '<state>/streak.tsv'`), because a check on a new commit is a new run. The
+   checks parked for the old commit fall away by themselves: their rows in
+   `<state>/parked.tsv` name that commit.
 
 ## 2.2 CI checks
 
-`gh pr checks --json` does not take `conclusion`; use `bucket`, the derived state that
-collapses every check into `pass`, `fail`, `pending`, `skipping` or `cancel`. That is enough
-for red or green, but it **hides the checks that are neither and will not move without a
-person**: a workflow run held at "Approve and run" (a fork PR), an environment or deployment
-rule waiting for a required reviewer, or any check the Checks API reports as `waiting`,
-`requested` or `action_required`. They land in `pending` or `fail`, and if they were treated
-as those they would either burn the checks to the cap or be sent to the log-fetching fixer
-that has no log for them. So they are found on their own and taken out of the counts.
+`gh pr checks --json` has no `conclusion`; use `bucket` (`pass`, `fail`, `pending`,
+`skipping`, `cancel`). `bucket` hides the checks that wait for a person and will not move
+on their own (a run held at "Approve and run", an environment rule waiting for a reviewer, a
+check run that is `waiting`, `requested` or `action_required`): they look pending or failed,
+and would burn the checks to the cap or go to a fixer that has no log for them. They are
+found on their own and taken out of the counts.
+
+In the chain a check can also be **parked**: taken out of the counts, for the commit it was
+parked at, because nothing this skill does will change it (a pending check that has stuck,
+3.3; a failure that has no cause to fix, or that a push cannot fix, 4.4). A parked check is
+named on a `[waiting]` line and in the report, and never counts as a problem, so it cannot
+hold the loop to the cap. `<state>/parked.tsv` holds one row for each: the head, a tab,
+`check:<name>`. Only the rows of the current `<head>` apply. Alone the file stays empty.
 
 One block, so that nothing depends on a variable from another block. It reads the checks,
-finds the ones that wait for a person by both ways (the raw check runs of the head commit,
-and the raw state `gh pr checks` shows), keeps those in `<state>/blocked.json` (3.1 reads
-it), and prints one JSON line:
+finds the ones that wait for a person by both ways (the raw check runs of the head commit and
+the raw state `gh pr checks` shows), keeps those in `<state>/blocked.json`, applies the parked
+rows, prints one JSON line and keeps it in `<state>/ci.json` (3.1 and 3.3 read both files):
 
 ```bash
 CHECKS="$(gh pr checks <n> -R '<owner>/<repo>' --json name,state,bucket,link)"
@@ -68,27 +79,33 @@ CHECK_BLOCKED="$(printf '%s' "$CHECKS" | jq -c '.[]
   | select($s == "ACTION_REQUIRED" or $s == "WAITING" or $s == "MANUAL")
   | {name, status: $s, conclusion: null, link}')"
 printf '%s\n%s\n' "$API_BLOCKED" "$CHECK_BLOCKED" | jq -s 'unique_by(.name)' > '<state>/blocked.json'
-printf '%s' "$CHECKS" | jq -c --slurpfile blocked '<state>/blocked.json' '
+PARKED="$(jq -R -s -c --arg head '<head>' 'split("\n") | map(select(length > 0) | split("\t") | select(.[0] == $head and ((.[1] // "") | startswith("check:"))) | .[1][6:])' '<state>/parked.tsv')"
+printf '%s' "$CHECKS" | jq -c --slurpfile blocked '<state>/blocked.json' --argjson parked "$PARKED" '
   ($blocked[0] | map(.name)) as $b
-  | { fail:    [.[] | select(.name as $n | ($b | index($n)) | not) | select(.bucket == "fail" or .bucket == "cancel") | .name],
-      pending: [.[] | select(.name as $n | ($b | index($n)) | not) | select(.bucket == "pending") | .name],
+  | [.[] | select(.name as $n | ($b | index($n)) | not)] as $open
+  | { fail:    [$open[] | select(.bucket == "fail" or .bucket == "cancel") | select(.name as $n | ($parked | index($n)) | not) | .name],
+      pending: [$open[] | select(.bucket == "pending") | select(.name as $n | ($parked | index($n)) | not) | .name],
+      parked:  [$open[] | select(.bucket == "fail" or .bucket == "cancel" or .bucket == "pending") | select(.name as $n | ($parked | index($n))) | .name],
       blocked: $blocked[0],
-      total:   length }'
+      total:   length }' | tee '<state>/ci.json'
 ```
 
 (`gh --jq` takes no `--argjson` (cli/cli#10263), so the filter that needs one is a standalone
 `jq`. A PR with no checks at all makes `gh pr checks` print something that is not a JSON array;
 the second line turns that into an empty list, and `total` says 0.)
 
-Read the line. `fail` and `cancel` checks that are not blocked are failures; `pending` ones
-are still running; `blocked` ones are the checks that wait for a person. CI is, **first match
-wins**:
+Read the line. `fail` holds the failing checks that are neither blocked nor parked; `pending`
+the checks still running (the same exclusions); `blocked` the checks that wait for a person;
+`parked` the checks that were taken out in the chain. CI is, **first match wins**:
 
 1. `fail` is not empty: ❌ (a failure dominates other checks that are still running: do not
    wait for them).
 2. `blocked` is not empty: 🔔 (waits for a person: report it, do not fix it; 3.1).
 3. `pending` is not empty: ⏳ (wait and read again; remember the streak, 3.3).
-4. Otherwise: ✅ (every check is `pass` or `skipping`).
+4. Otherwise: ✅ (every check is `pass`, `skipping`, blocked or parked).
+
+In the chain 2 is not part of the verdict (2.5), and a parked check is never one: both are
+named in the report and on `gate.md`.
 
 Say how many checks you counted (`total`), and that 0 means the PR has none: a PR with no
 checks is "clear" only in that it has nothing to wait for, and the report says so.
@@ -146,7 +163,10 @@ Read the list and look for the thread's `path` in it, with your own eyes and not
 test (the path is untrusted). If the file is not in the list, nobody has answered your
 question and the code it was about has not moved: the thread is asked, and it is not scored
 again (4.3). If a person answered (the newest comment is not your reply, so `askedHead` is
-`null`), or the file moved, the thread is scored again as a new one.
+`null`), or the file moved, the thread is scored again as a new one. If the command cannot
+tell (`git cat-file -e '<askedHead>^{commit}'` fails: the commit is no longer in this checkout,
+for example after a force push), do not guess: treat every asked thread as one that needs
+another look, and score it again.
 
 Threads, for the verdict (2.5):
 
@@ -178,13 +198,11 @@ gh pr view <n> -R '<owner>/<repo>' --json reviews,reviewRequests,reviewDecision 
                 | {id, author: .author.login, submittedAt, active: (.submittedAt > $last), body} ] }'
 ```
 
-An empty `LAST_COMMIT_AT` would make every review look newer than the commit, so the loop
-would find superseded reviews again for ever: the `:?` line stops the block instead. A
-reviewer's current state is the latest of `APPROVED`, `CHANGES_REQUESTED` and `DISMISSED`;
-`COMMENTED` reviews never change it and `PENDING` ones are private drafts, so both are dropped
-before `group_by`. Without that, a clarifying comment submitted after a `CHANGES_REQUESTED`
-would be taken as the reviewer's last word and the active review would vanish, and the loop
-would end too early.
+The `:?` line stops the block when the date is empty: an empty date would make every review
+look newer than the commit. A reviewer's current state is the latest of `APPROVED`,
+`CHANGES_REQUESTED` and `DISMISSED`: `COMMENTED` reviews never change it and `PENDING` ones
+are private drafts, so both are dropped before `group_by` (a clarifying comment after a
+`CHANGES_REQUESTED` would otherwise hide it).
 
 Read it:
 
@@ -206,19 +224,19 @@ Read it:
 
 ## 2.5 The verdict
 
-Count what counts (2.2 to 2.4): `FAIL` (failing checks that are not parked: in the chain, a
-check with 2 or more pushes in `attempts.tsv` is parked, 4.6), `THREADS` and `CR`. Then,
-**first match wins**:
+Count what counts (2.2 to 2.4): `FAIL` (the `fail` of 2.2, which leaves out the blocked and
+the parked checks), `THREADS` and `CR`. Then, **first match wins**:
 
 | Match | Branch |
 |---|---|
 | `FAIL` ≥ 1, or `THREADS` ≥ 1, or `CR` ≥ 1 | ❌ problems found: Step 4. Threads and reviews are things you can act on now, so they route here **even when CI is held or pending**: fix what is actionable first |
 | alone, and `blocked` is not empty | 🔔 awaiting a person: 3.1 |
 | `pending` is not empty | ⏳ hold: 3.3 |
-| otherwise | ✅ clear: 3.2. In the chain the blocked checks, the unreviewed requests and the asked threads are on `gate.md` and are not part of this; say that the clear is "clear except what waits on a person", and what that is |
+| `total` is 0 and the previous check pushed (`pushed=1` in `loop.txt`, 2.1) | ⏳ hold, once: CI has not registered the new commit yet. Say so. The next check has `pushed=0`, and a PR that has no checks is then clear |
+| otherwise | ✅ clear: 3.2. In the chain the blocked checks, the parked checks, the unreviewed requests and the asked threads are on `gate.md` and are not part of this: say that the clear is "clear except what waits on a person", and name each one (check names, reviewers, threads) |
 
 Say the verdict in one line in the conversation's language: the time (from `date`), the
-check number, the three results (names of the failing, pending and blocked checks; how many
+check number, the results (names of the failing, pending, blocked and parked checks; how many
 threads and reviews), and the head's first 7 characters. If it is the same as the line of the
 check before, say so in one line instead (G12).
 

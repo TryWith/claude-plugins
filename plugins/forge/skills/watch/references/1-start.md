@@ -16,30 +16,31 @@ Two numbers can be set from the session's environment:
 - `FORGE_STUCK_THRESHOLD`: the number of checks in a row that a check may stay pending before
   it is called stuck. The default is 6, about 30 minutes.
 
-Only a positive integer is taken. A value that is not one is replaced by the default and
-said out loud: silence would read as the variable being ignored. Two tests do it, and they
-fail in different ways if one is missing. `case` rejects a value with a non-digit in it,
-which would make every later `[ ... -gt ... ]` fail with an error: a failed comparison is not
-true, so the cap would never fire and the loop would run without end (and a stuck check would
-never be reported). `-gt 0` rejects zero, which would make the cap fire at the first check,
-or stuck detection never fire (the streak starts at 1), and also an integer too large for `[`
-to read. Do not fold the zero test into the `case` as a `0*` arm: `[` reads base 10, so
-`010` is a working 10, and a `0*` arm would reject it and still miss `00`.
+Only a positive integer is taken. Anything else is replaced by the default, and the user is
+told: silence would read as the variable being ignored. The `case` rejects a non-digit, which
+would make every later `[ ... -gt ... ]` fail with an error (a failed comparison is not true,
+so the cap would never fire). `-gt 0` rejects zero and an integer too large for `[` to read.
+The number is written again in base 10 (`10#`) because it is used below in `$(( ))`, where
+a leading zero means octal: `010` is 10 here, never 8, and `08` is not an error.
 
 ```bash
-MAX_WATCH_ITER="${FORGE_MAX_WATCH_ITER:-24}"
-case "$MAX_WATCH_ITER" in *[!0-9]*) MAX_WATCH_ITER=24 ;; esac
-[ "$MAX_WATCH_ITER" -gt 0 ] 2>/dev/null || MAX_WATCH_ITER=24
-[ -z "${FORGE_MAX_WATCH_ITER:-}" ] \
-  || [ "$FORGE_MAX_WATCH_ITER" = "$MAX_WATCH_ITER" ] \
-  || echo "FORGE_MAX_WATCH_ITER='${FORGE_MAX_WATCH_ITER}' is not a positive integer: using $MAX_WATCH_ITER" >&2
+MAX_WATCH_ITER=24
+RAW="${FORGE_MAX_WATCH_ITER:-24}"
+case "$RAW" in *[!0-9]*) RAW=bad ;; esac
+if [ "$RAW" != bad ] && [ "$RAW" -gt 0 ] 2>/dev/null; then
+  MAX_WATCH_ITER=$((10#$RAW))
+else
+  echo "FORGE_MAX_WATCH_ITER='${FORGE_MAX_WATCH_ITER}' is not a positive integer: using 24" >&2
+fi
 
-STUCK_THRESHOLD="${FORGE_STUCK_THRESHOLD:-6}"
-case "$STUCK_THRESHOLD" in *[!0-9]*) STUCK_THRESHOLD=6 ;; esac
-[ "$STUCK_THRESHOLD" -gt 0 ] 2>/dev/null || STUCK_THRESHOLD=6
-[ -z "${FORGE_STUCK_THRESHOLD:-}" ] \
-  || [ "$FORGE_STUCK_THRESHOLD" = "$STUCK_THRESHOLD" ] \
-  || echo "FORGE_STUCK_THRESHOLD='${FORGE_STUCK_THRESHOLD}' is not a positive integer: using $STUCK_THRESHOLD" >&2
+STUCK_THRESHOLD=6
+RAW="${FORGE_STUCK_THRESHOLD:-6}"
+case "$RAW" in *[!0-9]*) RAW=bad ;; esac
+if [ "$RAW" != bad ] && [ "$RAW" -gt 0 ] 2>/dev/null; then
+  STUCK_THRESHOLD=$((10#$RAW))
+else
+  echo "FORGE_STUCK_THRESHOLD='${FORGE_STUCK_THRESHOLD}' is not a positive integer: using 6" >&2
+fi
 
 echo "MAX_WATCH_ITER=$MAX_WATCH_ITER STUCK_THRESHOLD=$STUCK_THRESHOLD"
 ```
@@ -52,7 +53,7 @@ and `STUCK_THRESHOLD` (as printed), `WATCH_ITER` (0) and `CONSECUTIVE_CLEAR` (0)
 is its own shell, so a plain variable would start again from nothing at each check:
 `WATCH_ITER` would stay at 1 and `CONSECUTIVE_CLEAR` would never reach 2. Write the current
 numbers into each later command literally. After each check they are also written to
-`<state>/loop.txt` (2.5), so that a conversation that was summarised in the middle of the
+`<state>/loop.txt` (3.6), so that a conversation that was summarised in the middle of the
 loop can read them again.
 
 ## 1.2 The state files
@@ -62,6 +63,7 @@ mkdir -p '<state>'
 : > '<state>/streak.tsv'
 : > '<state>/notified.txt'
 : > '<state>/attempts.tsv'
+: > '<state>/parked.tsv'
 printf 'aborted\n' > '<state>/result.txt'
 printf 'iter=0 clear=0\n' > '<state>/loop.txt'
 touch '<state>/asked.tsv'
@@ -72,7 +74,7 @@ and reported. Every other file starts empty.
 
 `result.txt` starts as `aborted`, so that any abnormal end (the cap, an error, the session
 killed) produces an honest report and never a false success. `success` is written only by
-3.1. Both words are machine keys: Step 5 reads the file back and tests it against those two
+3.2. Both words are machine keys: Step 5 reads the file back and tests it against those two
 literals, so they stay in English whatever language the report is in.
 
 ## 1.3 The earlier report, and the first words

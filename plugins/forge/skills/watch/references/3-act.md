@@ -17,13 +17,14 @@ depends on where it runs.
 
 **In the chain, in every check, whatever the verdict.** Never wait for them and never ask.
 Make sure each one that is true now has its `[waiting]` line in `<run>/gate.md` (the table in
-`SKILL.md`, "`gate.md`"): the blocked checks of 2.2 (read `<state>/blocked.json`), the stuck
-checks of 3.3, the reviews not yet given and the standing "changes requested" reviews of 2.4,
-and the asked threads and reviews of 2.3 and 2.4. Read `gate.md` first and add, with the file
-tools, only a line that is not there yet (same text and same `<where to look>`). Put the
-reason in your own words, on one line. None of these is counted as a problem, so they do not
-stop the loop from reaching two clear checks. There is no desktop notification in the chain:
-`/forge:develop` tells the person at the gate.
+`SKILL.md`, "`gate.md`"): the blocked and the parked checks of 2.2 (`<state>/ci.json`; a check
+parked by 3.3 or by Step 4 already has its line from that step), the reviews not yet given and
+the standing "changes requested" reviews of 2.4, and the asked threads and reviews of 2.3 and
+2.4. Read `gate.md` first and add, with the file tools, only a line that is not there yet
+(same text and same `<where to look>`). Put the reason in your own words, on one line. None of
+these is counted as a problem: 2.2 to 2.4 leave each of them out of `fail`, `pending`, `THREADS`
+and `CR`, so they cannot stop the loop from reaching two clear checks. There is no desktop
+notification in the chain: `/forge:develop` tells the person at the gate.
 
 **Alone, in the 🔔 branch.** There is no gate to write to, and a person must be told once.
 Tell the user in the conversation which checks wait (the name, the state, the link) and send
@@ -78,21 +79,17 @@ still running, holding at `<k>`/2".
 
 A plain `pending` cannot tell a check that is moving from one that is hung or waits on
 something the loop cannot see, so each pending check's streak is kept, and a check that
-reaches `STUCK_THRESHOLD` is called out once, exactly when it crosses. A check that waits for a
-person's approval is not in the streaks: it is already known to wait, and it was taken out in 2.2
-(`<state>/blocked.json`). The streaks are in
-`<state>/streak.tsv`, one `<count>`, a tab, `<name>` per line (the name is the whole second
-field, so spaces and brackets survive). Each pass writes the file again from the checks that are
-still pending, so a check that cleared drops out and its streak starts again. The name goes
-through `ENVIRON`, because `awk -v` would read a backslash in it as an escape.
-`<STUCK_THRESHOLD>` is the number from Step 1, written in.
+reaches `STUCK_THRESHOLD` is called out once, exactly when it crosses. The names come from
+`<state>/ci.json` (2.2), which already leaves out the blocked and the parked checks. The
+streaks are in `<state>/streak.tsv`, one `<count>`, a tab, `<name>` per line (the name is the
+whole second field, so spaces and brackets survive). Each pass writes the file again from the
+checks that are still pending, so a check that cleared drops out and its streak starts again.
+The name goes through `ENVIRON`, because `awk -v` would read a backslash in it as an escape.
+`<STUCK_THRESHOLD>` is the number from Step 1, written in; `<PARK>` is `1` in the chain and
+`0` alone.
 
 ```bash
-PENDING_NOW="$(gh pr checks <n> -R '<owner>/<repo>' --json name,bucket \
-  | jq -r --slurpfile blocked '<state>/blocked.json' '
-      ($blocked[0] | map(.name)) as $b
-      | [.[] | select(.bucket == "pending") | select(.name as $n | ($b | index($n)) | not) | .name]
-      | unique | .[]')"
+PENDING_NOW="$(jq -r '.pending[]' '<state>/ci.json')"
 : > '<state>/streak.new'
 while IFS= read -r name; do
   [ -z "$name" ] && continue
@@ -101,6 +98,7 @@ while IFS= read -r name; do
   printf '%s\t%s\n' "$count" "$name" >> '<state>/streak.new'
   if [ "$count" -eq <STUCK_THRESHOLD> ]; then
     printf 'STUCK\t%s\t%s\n' "$name" "$(( <STUCK_THRESHOLD> * 5 ))"
+    if [ '<PARK>' = 1 ]; then printf '%s\tcheck:%s\n' '<head>' "$name" >> '<state>/parked.tsv'; fi
   fi
 done <<< "$PENDING_NOW"
 mv '<state>/streak.new' '<state>/streak.tsv'
@@ -108,17 +106,30 @@ mv '<state>/streak.new' '<state>/streak.tsv'
 
 A line `STUCK`, the name and the minutes means that check has stayed pending for
 `<STUCK_THRESHOLD>` checks, about that many minutes. Tell the user, and say "possibly stuck:
-inspect it". Alone, also send one desktop notification (the text carries only the number of
-minutes, never the name, as in 3.1: "A CI check has been pending about `<minutes>` minutes and
-may be stuck; see the terminal for which"). In the chain, write a `[waiting]` line for it
-(3.1) and send no notification. Then go to 3.6.
+inspect it".
+
+- **Alone**: also send one desktop notification (the text carries only the number of minutes,
+  never the name, as in 3.1: "A CI check has been pending about `<minutes>` minutes and may
+  be stuck; see the terminal for which"). The check stays pending, and the loop holds, as
+  before.
+- **In the chain**: the block has **parked** it (a row in `<state>/parked.tsv` for this
+  commit). Write its `[waiting]` line (3.1: the check and how long) and send no notification.
+  From the next check 2.2 leaves it out of `pending`, so it no longer holds the loop, and the
+  report says "clear except the stuck check `<name>`". It is looked at again only when the
+  commit changes.
+
+Then go to 3.6.
 
 ## 3.4 ❌ Problems found
 
 Set `CONSECUTIVE_CLEAR` to 0 and say that problems were found and that the counter was reset,
-with the time from `date`. Then do Step 4 (`references/4-fix.md`) for everything that is
-actionable in this check: the failing checks, the open threads and the active reviews that
-count. When Step 4 comes back, go to 3.5 if it pushed, and to 3.6 if it did not.
+with the time from `date`. Only what counts in this check (2.5) resets it: a blocked or parked
+check, an asked thread and a standing review are left out of the counts at every later check,
+so none of them can keep the counter at 0.
+
+Then do Step 4 (`references/4-fix.md`) for everything that is actionable in this check: the
+failing checks, the open threads and the active reviews that count. When Step 4 comes back, go
+to 3.5 if it pushed, and to 3.6 if it did not.
 
 ## 3.5 After a push
 
@@ -153,64 +164,14 @@ A push has made the PR head a commit that nothing has checked.
 
 ## 3.6 End of the check
 
-Write the counters down, with the two numbers as they are now (digits) and the head the call
-started at (40 hex), so that a conversation that was summarised in the middle of the loop can
-read them again:
+Write the counters down, with the two numbers as they are now (digits), the head the call
+started at, the head this check read (both 40 hex) and whether Step 4 pushed in this check
+(`<PUSHED>` is `1` or `0`), so that a conversation that was summarised in the middle of the loop can read
+them again, and so that the next check knows whether the head moved (2.1) and whether CI has
+had no time to register a push (2.5):
 
 ```bash
-printf 'iter=<WATCH_ITER> clear=<CONSECUTIVE_CLEAR> start=<START_HEAD>\n' > '<state>/loop.txt'
+printf 'iter=<WATCH_ITER> clear=<CONSECUTIVE_CLEAR> start=<START_HEAD> head=<head> pushed=<PUSHED>\n' > '<state>/loop.txt'
 ```
 
 Then go back to 2.1 for the next check. (After 3.2 has left the loop, go to Step 5 instead.)
-
-## 3.7 CI completion polling (a helper)
-
-If CI stays pending for a long time, poll for it to end instead of waiting a full interval.
-Key off `bucket`, as 2.2 does, so that the states 2.2 treats as pending (`QUEUED`, `WAITING`,
-`REQUESTED`, `STALE`, `EXPECTED`) are honoured here too: a different filter would end the
-poll while 2.2 still sees pending, and waste a whole interval. It is bounded to fit the Bash
-tool's longest timeout (600000 ms, which you give this command), about 7 minutes:
-
-```bash
-for i in $(seq 1 40); do
-  PENDING="$(gh pr checks <n> -R '<owner>/<repo>' --json bucket --jq '[.[] | select(.bucket == "pending")] | length')"
-  [ "${PENDING:-1}" -eq 0 ] && break
-  sleep 10
-done
-```
-
-## 3.8 Example timelines
-
-Alone, a pass with a hold for pending CI, then an approval gate:
-
-```
-00:00  Watch start (first check)
-00:00  ❌ CI failure -> fix -> push -> counter = 0
-05:00  ⏳ CI still running, nothing else open -> counter stays 0
-10:00  ✅ clear -> counter = 1
-15:00  ❌ a review comment -> fix, push, reply, resolve -> counter = 0
-20:00  🔔 a workflow waits for "Approve and run" -> one notification, hold
-25:00  🔔 the same set -> no new notification, hold
-...    (the person approves on GitHub)
-40:00  ⏳ CI now running -> hold
-45:00  ✅ clear -> counter = 1
-50:00  ✅ clear -> counter = 2 -> success, Step 5
-```
-
-In the chain, a push and a person who has not looked yet:
-
-```
-00:00  Watch start, stage = watch
-00:00  ❌ a failing check -> fix -> commit by name -> push -> /forge:verify
-12:00  ✅ clear except: review requested from a person (a [waiting] line) -> counter = 1
-17:00  ✅ clear except the same -> counter = 2 -> success, Step 5, back to /forge:develop
-```
-
-And an abort, in either:
-
-```
-00:00  Watch start
-00:00  ❌ a persistent CI failure -> fix -> push -> counter = 0
-...
-2:00:00  ⛔ MAX_WATCH_ITER reached -> leave the loop -> Step 5 (outcome: aborted)
-```
