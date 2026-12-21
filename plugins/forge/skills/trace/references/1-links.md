@@ -125,9 +125,12 @@ git show '<sha>:<path>'
 
 An image or file attached to an Issue in a private repository cannot be fetched
 without the user's GitHub sign-in. Fetch it with the signed-in `gh`, and only
-with `gh`: it sends its token only to the hosts it is configured for, whatever
-address it is given. There is no other way to fetch it here (no `curl` with a
-token). Save it into `<run>/attachments/`, then view it from there.
+with `gh`, and only after the address passes the check below. Which token `gh`
+sends, and to which host, depends on how it is set up (a `GH_TOKEN` or
+`GH_ENTERPRISE_TOKEN` in the environment, the hosts it is logged in to), so do
+not count on `gh` to keep a token away from a host: the check below, which
+allows only `github.com` and `*.githubusercontent.com`, does. There is no other
+way to fetch it here (no `curl` with a token). Save it into `<run>/attachments/`, then view it from there.
 
 **Check the address first.** It is text from the Issue, and a crafted address
 must never reach a command. Use it only when all of these hold:
@@ -153,10 +156,17 @@ text.
 ```bash
 mkdir -p '<run>/attachments'
 FORGE_ASSET_URL='<checked address>'
-gh api "${FORGE_ASSET_URL}" > '<run>/attachments/<number>-<short name>'
+if gh api "${FORGE_ASSET_URL}" > '<run>/attachments/<number>-<short name>.part'; then
+  mv '<run>/attachments/<number>-<short name>.part' '<run>/attachments/<number>-<short name>'
+else
+  echo "gh api failed: exit $?"
+  rm -f '<run>/attachments/<number>-<short name>.part'
+fi
 ```
 
-Check what came down (`file` on it) and open it only as an image, PDF or text;
+On a failure `gh api` still writes the error body (a JSON message) to its output; the
+block removes it, so that an error is never kept, or opened, as the attachment. Check
+what came down (`file` on it) and open it only as an image, PDF or text;
 never run it. If `gh api` cannot fetch it, the row is `no`, with the code from 1.4
 that fits (`no-permission` for a `403` or a refusal, `not-found` for a `404`,
 `no-tool` when `gh` is not there, `other` with the error for anything else). Do

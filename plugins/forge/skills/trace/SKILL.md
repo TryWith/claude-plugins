@@ -199,15 +199,15 @@ summarised conversation), and append to `gate.md` the moment an item is known.
       `git add`. Never edit the repository's own ignore files.
 
       ```bash
-      mkdir -p "<run>"
-      [ -f "<top>/.forge/.gitignore" ] || printf '*\n' > "<top>/.forge/.gitignore"
+      mkdir -p '<run>'
+      [ -f '<top>/.forge/.gitignore' ] || printf '*\n' > '<top>/.forge/.gitignore'
       ```
 
    6. **In the chain, write the stage** (one word and a newline; the forge hooks
       read it). Alone, write nothing:
 
       ```bash
-      printf 'trace\n' > "<run>/stage"
+      printf 'trace\n' > '<run>/stage'
       ```
 
    7. **Look for an earlier `trace.md`.** If it exists, update it in place: keep

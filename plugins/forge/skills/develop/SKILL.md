@@ -1,6 +1,6 @@
 ---
 name: develop
-description: Run the whole forge chain for one Issue without stopping — trace, design, plan, implement, finalize, verify, watch — then stop once, at the gate before the merge, and hand a person the verified commit, every open item of gate.md, the evidence and the data it changed. After the person approves in conversation it writes back the settled decisions, turns forge/verify to success if the person accepted what was unverified, runs retro, and merges only when asked. Picks up again after a summary or in a new session. Never merges before approval.
+description: Run the whole forge chain for one Issue — trace, design, plan, implement, finalize, verify, watch — and wait for a person only at the gate before the merge (it also stops, with no gate, when a step cannot go on). At the gate it hands a person the verified commit, every open item of gate.md, the evidence and the data it changed. After the person approves in conversation it writes back the settled decisions, turns forge/verify to success if the person accepted what was unverified, runs retro, and merges only when asked. Picks up again after a summary or in a new session. Never merges before approval.
 argument-hint: "[<issue number or URL>]"
 ---
 

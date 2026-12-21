@@ -74,7 +74,7 @@ One pass of `/forge:develop` over an Issue is called a run here. Calling `/forge
 
 If the conversation is summarised or you start a new session, call `/forge:develop` with no argument: when exactly one run is live in the worktree, it picks that run up from its files.
 
-One run at a time: if another run is already live (another Issue's, or another repository's), `/forge:develop` stops and names it instead of starting a second one, and the merge guard below refuses any merge while more than one run is live. An abandoned run ends when you delete its `active` file.
+One run at a time in each worktree: if another run is already live in the same worktree (another Issue's, or another repository's), `/forge:develop` stops and names it instead of starting a second one, and the merge guard below refuses any merge while more than one run is live there. Runs in different worktrees do not see each other: each worktree keeps its own runs under its own `.forge/`, and neither the check nor the guard looks into another worktree. An abandoned run ends when you delete its `active` file.
 
 ## The gate: where the chain waits for you
 
@@ -122,11 +122,11 @@ The hooks stop a merge before the gate. They cannot tell whether the approval fi
 
 forge can drive a real phone or tablet in `/forge:verify` and `/forge:review-pr`. It does so only when all three of these hold:
 
-1. the PR changes a screen of a mobile app;
+1. the PR changes a screen of a mobile app (for `/forge:review-pr`, also: a completion criterion of the Issue names a test on a device);
 2. you did the first-time setup below;
 3. the device's id is listed in `.forge/devices`.
 
-If the first does not hold, no device is needed and the result is *not needed*. If the first holds and the second or third does not, the check is reported as unverified with the missing step named. It is never skipped quietly. An Android emulator and the iOS simulator are not real devices: they need no listing in `.forge/devices` (the emulator has to be running, and Xcode set up).
+If the first does not hold (the PR changes no mobile screen and, for `/forge:review-pr`, no criterion names a device test), no device is needed and the result is *not needed*. If the first holds and the second or third does not, the check is reported as unverified with the missing step named. It is never skipped quietly. An Android emulator and the iOS simulator are not real devices: they need no listing in `.forge/devices` (the emulator has to be running, and Xcode set up).
 
 **Use test devices only.** forge installs the build under test over the existing app and operates only that app. It never uninstalls the app, clears its data, changes a setting of the device, or signs in with a person's own account. Use a device kept for testing, with no personal accounts or data on it.
 

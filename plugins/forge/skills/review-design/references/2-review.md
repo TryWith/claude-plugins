@@ -6,7 +6,7 @@
   - Run every perspective, including the clean ones
   - Perspective C: grounding against the repository
   - Perspective H: why this is checkable at all
-  - Checks for a forge document
+  - The five numbered checks (check 1 for a forge document only)
   - Direction
   - Recording a finding
   - Challenge every finding
@@ -48,9 +48,9 @@ execution, but it never invokes another command.)
 | A | `Completeness` | TBD / TODO / empty sections / placeholders / vague words ("appropriately", "as needed", "etc.") | ○ | ◎ |
 | B | `Consistency` | Contradictory numbers, names or ordering across sections; drifting terminology; type and signature mismatches between tasks | ◎ | ◎ |
 | C | `Repo Grounding` | Do the paths the document treats as **already present** exist? Are assumed dependencies declared? Does anything contradict a convention written in `CLAUDE.md`? | ◎ | ○ |
-| D | `Blind Spots` | Error handling / test strategy / migration and backward compatibility / security and permissions / observability / concurrency and idempotency / rollback / input limits and error responses / combinations of data states / who else uses shared code that changes (the last three: *Checks for a forge document*) | ◎ | ○ |
+| D | `Blind Spots` | Error handling / test strategy / migration and backward compatibility / security and permissions / observability / concurrency and idempotency / rollback / input limits and error responses / combinations of data states / who else uses shared code that changes (the last three: *The five numbered checks*, any document) | ◎ | ○ |
 | E | `Buildability` | Task granularity, dependency ordering, whether an implementer could follow it without getting stuck | – | ◎ |
-| F | `Scope` | Too large for one plan (propose decomposition); scope boundary stated; and when a companion spec was found, coverage in both directions — every spec requirement maps to at least one task, and no task exceeds what the spec calls for; for a forge document, every row of the trace table is carried and every document the change makes untrue has a task (*Checks for a forge document*) | ○ | ◎ |
+| F | `Scope` | Too large for one plan (propose decomposition); scope boundary stated; and when a companion spec was found, coverage in both directions — every spec requirement maps to at least one task, and no task exceeds what the spec calls for; for a forge document, every row of the trace table is carried (check 1); for any document, every document the change makes untrue has a task (check 3) (*The five numbered checks*) | ○ | ◎ |
 | G | `Assumptions` | Are unverified assumptions (traffic, external API behaviour, performance targets) stated, and is a basis given? | ◎ | ○ |
 | H | `Alternatives` | Is there a record of why this approach, and what was rejected and why? | ◎ | – |
 | I | `YAGNI` | Features not needed now, abstractions built for a hypothetical future, unused extension points | ◎ | ○ |
@@ -185,7 +185,7 @@ chosen approach and one that lost, or says why only one fits.
 Neither check would be writable for a general-purpose document reviewer. They
 work here because the document's provenance is known.
 
-### Checks for a forge document
+### The five numbered checks (check 1 for a forge document only)
 
 Five checks. Check 1 needs the trace table, so it runs on a forge document only
 (`DOC_FAMILY` `forge`, Section 2). Checks 2 to 5 run on any document, forge or

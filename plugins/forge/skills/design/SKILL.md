@@ -203,7 +203,7 @@ moment an item is known.
       read it). Alone, write nothing:
 
       ```bash
-      printf 'design\n' > "<run>/stage"
+      printf 'design\n' > '<run>/stage'
       ```
 
    Shell variables do not survive from one command to the next: write the literal

@@ -77,6 +77,7 @@ FORGE_REPO='repos/<owner>/<repo>'; FORGE_PR='<n>'
 HEAD_SHA=$(gh api "${FORGE_REPO}/pulls/${FORGE_PR}" --jq .head.sha)
 printf '%s\n' "${HEAD_SHA}" | grep -Eq '^[0-9a-f]{40}$' || { echo "head unknown"; exit 1; }
 COMMITS=$(gh api --paginate "${FORGE_REPO}/pulls/${FORGE_PR}/commits?per_page=100" --jq '.[].sha') || echo "commit list unreadable: only the head is read"
+[ "$(printf '%s\n' "${COMMITS}" | grep -Ec '^[0-9a-f]{40}$')" -ge 250 ] && { echo "250 commits or more: the list does not reach the head, only the head is read"; COMMITS=; }
 { echo "${HEAD_SHA}"; printf '%s\n' "${COMMITS}" | grep -E '^[0-9a-f]{40}$' | grep -vxF "${HEAD_SHA}" | tail -5 | sed '1!G;h;$!d'; } | while read -r SHA; do
   LINE=$(gh api "${FORGE_REPO}/commits/${SHA}/status?per_page=100" --jq '.sha + " " + (([.statuses[] | select(.context == "forge/verify")][0] // {state: "absent", description: ""}) | .state + " " + .description)' </dev/null) || { echo "${SHA} unreadable"; continue; }
   [ "${LINE%% *}" = "${SHA}" ] || { echo "${SHA} mismatch: answered for ${LINE%% *}"; continue; }
@@ -91,6 +92,9 @@ NOW=$(gh api "${FORGE_REPO}/pulls/${FORGE_PR}" --jq .head.sha)
 Each line is `<sha> <state> <description>`; `absent` means no `forge/verify` on
 that commit.
 
+- `250 commits or more`: GitHub lists at most 250 commits of a PR, the oldest
+  first, so the earlier commits read from that list would not be the ones just
+  before the head. Only the head is read; say so in Not seen.
 - `head unknown`, `unreadable`, `mismatch`: not used; list it in Not seen and
   verify as in 3.5. `head moved`: nothing read is for the newest commit; fetch
   again (Step 5).

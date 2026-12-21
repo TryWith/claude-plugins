@@ -316,7 +316,7 @@ the wrong perspective set.
 
 Two families of document reach this command. `DOC_FAMILY` is `forge` or
 `superpowers`, decided from the path first and then from the content. Of the
-five checks in Section 3's *Checks for a forge document*, the first (every trace
+five checks in Section 3's *The five numbered checks*, the first (every trace
 row carried) runs on a `forge` document only; the other four run on either.
 
 | # | Condition | `DOC_FAMILY` |
