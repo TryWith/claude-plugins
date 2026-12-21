@@ -11,22 +11,26 @@ commit name taken from a file name or a record, checked by shape before it goes 
 
 Every number is written with: its **unit** (what one is), its **rule** (what makes one count and
 what does not), and the **rows** of `sources.md` it came from. A number whose source is `not
-there` or `not readable` is `not counted: <why>`, never 0. The one exception is a file that its
+there` or `not readable` is `not counted: <why>`, never 0. The one exception is a record that its
 writer leaves out when there is nothing to record (the last column of 1.2 says "none"): that is a
-real 0, and the rule says that the file was not there. A count that the API cut (250 commits, 50
-comments in a thread) says so. The ten counts below are the ones the look-back gives; the first
-seven are the ones the design asks for.
+real 0, and the rule says that the file was not there. A call that failed, or an empty answer
+where 1.3 says that empty is not a zero, is `not counted` too. A count that the API cut (250
+commits, 50 comments in a thread) says so. The numbers of one count are of different things (a
+thread, a review, a comment, a finding, a line): they are **never added**, and no total is given
+unless the rule says so. The ten counts below are the ones the look-back gives; the first seven
+are the ones the design asks for.
 
-**C1. Rework** (R4, R8, R10, H1). Five numbers, never added, because they are different things:
+**C1. Rework** (R4, R7, R9, H1). Five numbers, never added, because they are different things:
 1. fix rounds: the files `task-*-findings-*.md`, one for each round of must-fix findings that
    went back to the implementer, plus one if `final-findings.md` exists (the fix wave after the
-   review of the whole branch);
-2. send-backs: the lines of every `task-*-sendbacks.md` (a report or a review that went back for
-   something missing; not a fix round);
+   review of the whole branch). The findings in them are counted in C5, not here;
+2. send-backs: the lines that start `re-send:` in every `task-*-sendbacks.md` (a report or a
+   review that went back for something missing; not a fix round);
 3. tasks withdrawn after a commit: the rows of `progress.md` whose `Status` is `withdrawn` and
    whose `Commit` is not `none`;
-4. rebuilds after the gate: the lines of `answers.md`, each an answer that sent a row back to the
-   design or the plan, by the kind of its ID (`T-`, `P-`, `D-`, `PL-`);
+4. answers recorded at the gate: the lines of `answers.md`, by the kind of the ID (`T-`, `P-`,
+   `D-`, `PL-`). Each can have sent a row back to the design or the plan, and the file does not
+   say which did: this is not a count of rebuilds;
 5. commits after the PR was opened: the rows of `commits.tsv` whose date is later than the PR's
    `createdAt`. Dates, not pushes: a rebase rewrites dates. Both are UTC `...Z` strings and compare
    as text:
@@ -35,23 +39,30 @@ seven are the ones the design asks for.
    awk -F '\t' -v c='<createdAt>' '$2 > c' '<state>/commits.tsv' | wc -l
    ```
 
-**C2. Re-verification** (H6, R12). `statuses.tsv` has one row for each time `/forge:verify` set
-`forge/verify` on a commit:
+**C2. Re-verification** (H6, R11). `statuses.tsv` has one row for each time the status
+`forge/verify` was set on a commit. A row is a status setting, not a run of `/forge:verify`: one run
+can set it more than once on a head:
 
 ```bash
 wc -l < '<state>/statuses.tsv'
 cut -f1 '<state>/statuses.tsv' | sort -u | wc -l
 ```
 
-1. verify runs: the rows; 2. commits verified: the different SHAs; 3. runs after the first: runs
-minus 1, and not below 0; 4. evidence directories: the directories of `evidence/` named by 40 hex
-characters (when this is not the number of commits verified, say so: a verification that set no
-status, or a status that has no record, is a find); 5. restarts: the `restarts:` line of
-`verify.md` (how many times the PR head moved under the last call); 6. the final head: whether the
-PR's `headRefOid` is the SHA in `evidence/latest` with a `result.json`, and the newest status on
-the head (its first row in `statuses.tsv`) and the `status` of its `result.json`.
+1. status settings: the rows;
+2. commits verified: the different SHAs;
+3. re-verifications: commits verified minus 1, not below 0 (every later commit had to be verified
+   again);
+4. settings on a commit that already had one: settings minus commits verified;
+5. evidence directories: the directories of `evidence/` named by 40 hex characters (when this is
+   not the number of commits verified, say so: a verification that set no status, or a status
+   that has no record, is a find);
+6. restarts: the `restarts:` line of `verify.md` (how many times the PR head moved under the
+   last call);
+7. the final head: whether the PR's `headRefOid` is the SHA in `evidence/latest` with a
+   `result.json`, and the newest status on the head (its first row in `statuses.tsv`) and the
+   `status` of its `result.json`.
 
-**C3. Unverified** (R12, R9, R11). The entries of a `result.json` whose `result` is `unverified`,
+**C3. Unverified** (R11, R8, R10). The entries of a `result.json` whose `result` is `unverified`,
 for the commit of `evidence/latest`, and for every other `<sha>` that has one (so that the trend
 shows). Check the number against the `unverified` key of the same file: they must agree, and when
 they do not, say so:
@@ -64,7 +75,7 @@ jq -r '.status, .unverified' '<run>/evidence/<sha>/result.json'
 Also: the `[unverified]` lines of `gate.md` by skill (below), and `unverifiedAccepted` of `approval`
 (whether the person approved with unverified items).
 
-**C4. Provisional decisions that the gate overturned** (R1, R2, R3, R5, R10; H2 when those are
+**C4. Provisional decisions that the gate overturned** (R1, R2, R3, R5, R9; H2 when those are
 gone). Four numbers:
 1. made: the `P-` rows of the trace whose `Order rule applied` does not start with `user
    decision`; the `D-` rows of the design's section 10 whose `Basis` starts with neither `user
@@ -84,30 +95,55 @@ body (H2): its rows whose `Status` starts `provisional` (made) and `user decisio
 Name it as the source, and say that its rows are the finalize skill's selection, not all
 decisions.
 
-**C5. Review findings, and their kinds** (H3, H4, H5, R8, R9). Each line says its unit:
+**C5. Review findings, and their kinds** (H3, H4, H5, R7, R8, R12). Each line says its unit. The
+lines count different things and are never added: a finding that a reviewer raised and the
+thread that holds it are two rows.
 1. review threads (H4): in all, resolved, open, outdated; by the type of the author of the first
-   comment (`first_by_bot`; the rest are `human`); resolved with no reply (`isResolved` true and
-   `comments.totalCount` 1):
+   comment (`first_by_bot`, `first_by_human`, and `first_by_unknown`, which holds a deleted
+   account and any other type); resolved with no reply (`isResolved` true and `comments.totalCount`
+   1):
 
    ```bash
-   jq -s '[.[].data.repository.pullRequest.reviewThreads.nodes[]] | {total: length, resolved: (map(select(.isResolved)) | length), open: (map(select(.isResolved | not)) | length), outdated: (map(select(.isOutdated)) | length), resolved_no_reply: (map(select(.isResolved and .comments.totalCount == 1)) | length), first_by_bot: (map(select(.comments.nodes[0].author.__typename == "Bot")) | length)}' '<state>/threads.jsonl'
+   jq -s '[.[].data.repository.pullRequest.reviewThreads.nodes[]] | {total: length, resolved: (map(select(.isResolved)) | length), open: (map(select(.isResolved | not)) | length), outdated: (map(select(.isOutdated)) | length), resolved_no_reply: (map(select(.isResolved and .comments.totalCount == 1)) | length), first_by_bot: (map(select(.comments.nodes[0].author.__typename == "Bot")) | length), first_by_human: (map(select(.comments.nodes[0].author.__typename == "User")) | length), first_by_unknown: (map(select((.comments.nodes[0].author.__typename // "") | IN("Bot", "User") | not)) | length)}' '<state>/threads.jsonl'
    ```
 
-2. reviews (H3): by `state` and by `type`:
+2. reviews (H3): by `state` and by `type` (a null `type` is `unknown`):
 
    ```bash
-   jq -s 'group_by([.state, .type]) | map({state: .[0].state, type: .[0].type, n: length})' '<state>/reviews.jsonl'
+   jq -s 'group_by([.state, (.type // "unknown")]) | map({state: .[0].state, type: (.[0].type // "unknown"), n: length})' '<state>/reviews.jsonl'
    ```
 
-3. comments in the conversation of the PR (H5), by `type`, without this skill's comment and
-   `/forge:finalize`'s deferred-findings comment;
-4. must-fix findings of the task reviews and of the final review (the `[must-fix]` lines of the
-   findings files), and minor findings (the `[minor]` lines of `minor.md`) (R8);
+3. comments in the conversation of the PR (H5), by `type` (a null `type` is `unknown`), without the
+   comment of this skill and the deferred-findings comment of `/forge:finalize` (their bodies
+   start with `<!-- forge:retro -->` and `<!-- forge:deferred-findings -->`):
+
+   ```bash
+   jq -s '[.[] | select((.body | startswith("<!-- forge:retro -->") or startswith("<!-- forge:deferred-findings -->")) | not)] | group_by(.type // "unknown") | map({type: (.[0].type // "unknown"), n: length})' '<state>/comments.jsonl'
+   ```
+
+4. findings of the task reviews and of the final review, counted the way `/forge:implement` writes
+   them (R7). **must-fix**: the headings (lines that start with `#`) of the files
+   `task-*-findings-*.md` and `final-findings.md`, one heading to a finding. **minor**: the
+   non-blank lines under the `Task <n>` headings of `minor.md`, one finding to a line, as the
+   reviewer reports them. Count each a second way and write both numbers: the lines that hold
+   `[must-fix]` in those findings files, and the lines that hold `[minor]` in `minor.md`. When
+   the two numbers of a pair differ, use the first (the headings; the non-blank lines), say that
+   they differ, and name the file:
+
+   ```bash
+   cat '<run>'/tasks/task-*-findings-*.md '<run>'/tasks/final-findings.md 2>/dev/null | grep -c -E '^#+ '
+   cat '<run>'/tasks/task-*-findings-*.md '<run>'/tasks/final-findings.md 2>/dev/null | grep -c -F '[must-fix]'
+   awk '/^#+ /{next} NF{n++} END{print n+0}' '<run>/tasks/minor.md'
+   grep -c -F '[minor]' '<run>/tasks/minor.md'
+   ```
+
 5. findings that `/forge:finalize` set aside: the bullets of its deferred-findings comment (H5),
    and the lines of `gate.md` that end `-- finalize: <file>:<line>`; its security findings: the
    lines that end `-- finalize: security ...`, by the bracket that starts the text (`[Critical]`,
-   `[High]`, `[Medium]`, `[Low]`) (R9);
-6. kinds: read the first comment of every thread (H4) and the body of every review that has one
+   `[High]`, `[Medium]`, `[Low]`) (R8);
+6. questions that `/forge:watch` put to a thread or a review of the PR: the rows of `asked.tsv`
+   (R12); a row with `-` in its second column is a review, the others are threads;
+7. kinds: read the first comment of every thread (H4) and the body of every review that has one
    (H3), and put each under one word: `defect` (the code does not do what it should), `spec
    difference` (the Issue, the design, the trace or Figma says otherwise), `test gap`, `style or
    naming`, `question`, `other`. A comment that asks for more than one thing goes under the first.
@@ -119,36 +155,38 @@ decisions.
 or tells the agent to do again or differently something that it did or said. A message that
 approves, answers a question that the agent asked, or gives a new task is not counted. Say how
 many messages you read (the first number of 1.5 step 4), how many counted, and which stretch was
-summarised and so left out. The first message of the window starts the run and is not a
-correction. Without a session record: `not counted: no session record`. It is not added to C5: a
-person's review comment on GitHub is a finding there, a correction in the conversation is counted
-here.
+summarised and so left out. A message that only calls a forge skill (its text starts with
+`/forge:`, or it is a `<command-name>` wrapper that names one, with its arguments) is not a
+correction, wherever it stands in the window. Without a session record: `not counted: no session
+record`. It is not added to C5: a person's review comment on GitHub is a finding there, a
+correction in the conversation is counted here.
 
-**C7. Actions that were stopped** (R9, S1). Three numbers, never added:
-1. recorded in `gate.md`: the `[blocked]` lines, by the skill that wrote them (this includes a
-   tool that failed, which is not a refusal);
+**C7. Actions that were stopped** (R8, S1). Three numbers, never added:
+1. recorded in `gate.md`: the `[blocked]` lines, by the skill that wrote them, without this skill's
+   own (`-- retro: ...`: they are its earlier output). This includes a tool that failed, which is
+   not a refusal;
 2. refused in the session record: the `refused` lines of `session.txt` that you judge, by
    reading, to be a call that a permission check, a hook or the auto-mode review denied (not a
    tool that failed);
 3. the times the Stop hook stopped the agent from ending its turn (1.5 step 4).
 
-**C8. Commits and CI** (H1, H7, R11). Commits in all; after the PR was opened (C1); after the
+**C8. Commits and CI** (H1, H7, R10). Commits in all; after the PR was opened (C1); after the
 approval, when `approval` has a time `at` (convert it to the `...Z` form first, and compare as
 text); commits on which a check run failed, timed out or was cancelled, and the names of those
 checks (the different SHAs of `checks.tsv`, and the third and second columns).
 
-**C9. Links that were not opened** (R1, R9, H2). The rows of the trace's Link inventory whose
+**C9. Links that were not opened** (R1, R8, H2). The rows of the trace's Link inventory whose
 `Opened` is `partial` or `no`, out of all rows; the `[unopened]` lines of `gate.md`; what the
 `Unopened links` section of the PR body says.
 
-**C10. The gate list and the ledger at the time of the look-back** (R9, R6). A snapshot, not a
-history (a line may have been handled since): the lines of `gate.md` by tag, and by skill; the
-rows of `ledger.md` by `Change`, and how many say `keep:` in `Restore by` (data or a container
-that the run left behind):
+**C10. The gate list and the ledger at the time of the look-back** (R8, R6). A snapshot, not a
+history (a line may have been handled since): the lines of `gate.md` by tag, and by skill, without
+this skill's own (`-- retro: ...`); the rows of `ledger.md` by `Change`, and how many say `keep:`
+in `Restore by` (data or a container that the run left behind):
 
 ```bash
-grep -o '^- \[[a-z-]*\]' '<run>/gate.md' | sort | uniq -c
-grep -E '^- \[blocked\]' '<run>/gate.md' | sed 's/.* -- //; s/:.*//' | sort | uniq -c
+grep -v -F ' -- retro:' '<run>/gate.md' | grep -o '^- \[[a-z-]*\]' | sort | uniq -c
+grep -v -F ' -- retro:' '<run>/gate.md' | grep -E '^- \[blocked\]' | sed 's/.* -- //; s/:.*//' | sort | uniq -c
 ```
 
 ## 2.2 The problems
@@ -164,25 +202,25 @@ for it (G2): until then it is a difference.
 | Signal | Read from | The step that usually stops it |
 |---|---|---|
 | the PR head at the end is not the commit that verify checked, or it has no `forge/verify` status | C2 | verify (its head check), watch (verify again after a push), develop |
-| a commit after the approval, or the PR was integrated with no approval record or before its time | C8, R11, `mergedAt` | the gate; the hook that refuses an integration before approval |
+| a commit after the approval, or the PR was integrated with no approval record or before its time | C8, R10, `mergedAt` | the gate; the hook that refuses an integration before approval |
 | a commit that failed CI after it was pushed | C8 | finalize (the checks before the first push) |
 | a thread or finding of kind `defect` or `spec difference`: find the trace row, design item or plan task that covers it, or none | C5, R1, R2, R3 | trace (no row), design, plan, implement (the review), verify (a state not tried) |
 | several findings about one shared component, state or file | C5 | trace (Shared code touched), plan (check scope), implement (the reviewer) |
 | a thread resolved with no reply | C5 | watch (it answers a thread before it resolves it) |
 | a provisional decision that the gate overturned | C4 | the step that made it: trace (the order rule), design, plan, implement (rulings) |
-| a task with more than one fix round, a blocked task, or send-backs; the same kind of mistake in two tasks (read `lessons.md`) | C1, R8 | implement (the brief lacked a fact; the lesson was not carried to the next brief) |
+| a task with more than one fix round, a blocked task, or send-backs; the same kind of mistake in two tasks (read `lessons.md`) | C1, R7 | implement (the brief lacked a fact; the lesson was not carried to the next brief) |
 | unverified items that were still there at the approval | C3 | verify (what it could not try, and the preparation that was missing) |
 | a `[blocked]` line, a refused call, or a refused call with no line in `gate.md` | C7 | the skill that was stopped; every skill (the stopped action is recorded, not skipped) |
 | a link that was not opened | C9 | trace |
 | a correction by a person | C6 | the step whose result or claim was corrected |
 | data or a container that the run left behind | C10 | implement, verify (the ledger) |
-| a `[waiting]` line left at the end, or an `asked.tsv` row nobody answered | R9, R13 | watch (it waits on a person and does not count it) |
+| a `[waiting]` line left at the end | R8 | watch (it waits on a person and does not count it) |
 | the Stop hook stopped the turn | C7 | verify, watch (an end without evidence) |
 
 ## 2.3 For each problem: the step, and why it did not stop it
 
-Write each problem with these fields (the words in code are fixed; `retro.md` is read by people
-and by this skill on a later call):
+Write each problem with these fields. The words in code are fixed: they are the words of the
+table in the PR comment (3.3), and `retro.md` is read by people and by this skill on a later call:
 
 - **What happened**: one or two sentences, with the record it comes from (a file of the run, a
   thread, a commit, a status). A `file:line` only after you opened that file in this call.
@@ -202,9 +240,10 @@ and by this skill on a later call):
     and the record says so.
   When the text and the record disagree and you cannot tell which is right, do not choose: it is
   a difference to put in front of a person (`SKILL.md`, G2).
-- **Coverage item**: the item of the list below when the problem is the one it describes, else
-  `new`. The list is the one that the design of the forge skills was checked against; a `new`
-  problem is the one a proposal is most needed for.
+- **Coverage item**: `G1` to `G12` of the list below when the problem is the one it describes,
+  else `new`. One item for one problem: the one it is the best example of. The list is the one
+  that the design of the forge skills was checked against; a `new` problem is the one a proposal
+  is most needed for.
 - **Sources**: the rows of `sources.md` it comes from.
 
 | Item | What it asks |
@@ -227,9 +266,9 @@ and by this skill on a later call):
 A proposal is a change that would have stopped a problem, or made it cheaper. Write each as `F-<n>`
 with these fields:
 
-- **Where**: a forge skill (the file and the section), the repository's `CLAUDE.md`, or a memory.
-  A forge skill is changed in the plugin's own repository, with its own checks: say so. A
-  `CLAUDE.md` is the one of the repository of the PR.
+- **Where**: one of the words `forge skill` (name the file and the section), `CLAUDE.md` (the one
+  of the repository of the PR) or `memory`. A forge skill is changed in the plugin's own
+  repository, with its own checks: say so. The word is counted in the PR comment (3.3).
 - **Change**: the sentence to add, or the sentence and what replaces it, in plain words. A sentence
   for a forge skill file is written in English (those files are the English source); the rest of
   the proposal is in the conversation's language. For a memory: one short note that would let a

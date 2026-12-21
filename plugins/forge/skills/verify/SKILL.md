@@ -132,7 +132,7 @@ fixed. This skill touches these:
 | `ledger.md` | `/forge:implement`; this skill adds rows | adds rows in the same columns (below) |
 | `evidence/<sha>/` | this skill | writes it (below and `references/4-evidence.md`) |
 | `evidence/latest` | this skill | writes the SHA of the commit it verified (below) |
-| `verify.md` | this skill | scratch for this call: `restarts`, `started` and, after a changed tree, the `tree` lines ("The head check") |
+| `verify.md` | this skill | scratch for this call: `restarts`, `started` and, after a changed tree, the `tree` lines ("The head check"); `/forge:retro` reads the `restarts:` line, and its name stays as written |
 
 The design (`docs/forge/specs/`) and the plan (`docs/forge/plans/`) are committed in the
 repository, not in the run directory. One more file is read here and written by nobody

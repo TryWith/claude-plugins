@@ -75,9 +75,9 @@ later call keeps an earlier ID for the same thing and never reuses one. A `retro
 
 ## 3.2 Check it (G8)
 
-1. **Credentials.** The shapes of 1.4, in `retro.md` and, once it exists, in `comment.md`. Any
-   hit is replaced by `<redacted>` in the file, and the command is run again until it prints
-   nothing:
+1. **Credentials.** The shapes of 1.4, in `retro.md`, in `comment.md` once it exists, and in
+   `gate.md` after 3.4. Any hit is replaced by `<redacted>` in the file, and the command is run
+   again until it prints nothing:
 
    ```bash
    grep -n -i -E -f '<state>/credential-patterns.txt' '<run>/retro.md'
@@ -88,6 +88,8 @@ later call keeps an earlier ID for the same thing and never reuses one. A `retro
    - Pick two counts and make them again from the raw files a second way (the rows of
      `statuses.tsv` against the commits that have a status; the thread states against the total;
      the `unverified` key of a `result.json` against its entries).
+   - The findings of C5.4 are counted two ways, by heading and by `[must-fix]` or `[minor]` line:
+     check that both numbers are in `retro.md`, and that a difference between them is said.
    - For each `Why it did not`, reopen the step's text and check that the sentence is there (or,
      for `no rule`, that you searched for the words you say).
    - For each problem, check that the Issue, the design or Figma does not ask for what you call a
@@ -96,6 +98,9 @@ later call keeps an earlier ID for the same thing and never reuses one. A `retro
      every 0 is a counted zero (a file that its writer defines as "none", said so in the rule),
      not an unread source.
    - Look at 2.2 once more for a signal you did not write down.
+   - The tables of `comment.md` against `retro.md`: every `X-` is in exactly one row of the
+     problem table, every `F-` in exactly one row of the proposal table, and the rows add up to
+     the number of problems and of proposals in `retro.md`.
    - A number given from a stretch of the session record that was summarised says that it is of
      the rest only.
 3. **A second call.** Read the moved-aside `retro.md` and, for each earlier proposal, write
@@ -114,31 +119,55 @@ skill writes on GitHub.
 
 ### Look-back on this run
 
-Read at PR head `<first 7 characters>` (<state of the PR>) on <time from `date`>. Each number says
-how it was counted. `not counted` means the source could not be read; it is not 0.
+Read at PR head `<first 7 characters>` (<OPEN, MERGED or CLOSED>) on <time from `date`>. Each
+number says how it was counted. `not counted` means the source could not be read; it is not 0.
+The numbers of one count are never added.
 
 | Count | Number | How it was counted |
 |---|---|---|
 
-Not read: <the rows of `Not readable`, in a line>.
+Problems, by the step that could have stopped them, why it did not, and the coverage item:
 
-The analysis of each problem and the proposed fixes are kept in the run directory of the
-author's checkout. They are not posted here.
+| Step | Why it did not stop it | Coverage item | Problems |
+|---|---|---|---|
+
+Proposed fixes, by where they would be made (none was applied):
+
+| Where | Proposals |
+|---|---|
+
+Not read: <the row ids of `Not readable` with the word of their Result, for example `R7 not readable`>.
+
+The analysis of each problem and the text of the proposals are in `retro.md` in the run directory
+of the checkout that ran this skill. They are not posted here, and they go when that checkout's
+worktree is deleted.
 ```
 
 The first line is a machine key, NOT a user-facing string. READ BY this step on a later call:
 this skill finds its own comment by it and by its author, and edits that comment instead of
 posting a second one. It must stay byte for byte the same across runs and languages, or the next
-call cannot find the comment and posts a duplicate: never translate it. The heading and the rest
-are user-facing and are in the conversation's language.
+call cannot find the comment and posts a duplicate: never translate it. The headings and the
+sentences are user-facing and are in the conversation's language.
 
-What goes into the table: the counts C1 to C10 of 2.1 and nothing else, one row for each number,
-with the rule in a few words. What GitHub and the run's records show, and counts of what the
-session record held (the number of corrections, of refused calls, of summarised stretches), and no
-word of the session itself. No name of a person (`human` and `bot` only), no copied text of a
-comment, a log or a commit message, no secret, no file path, no name that a person gave a device.
-Check it by shape: under 10,000 bytes (`wc -c '<state>/comment.md'`), the marker once, and the
-check of 3.2 step 1 on it.
+What goes into the first table: the counts C1 to C10 of 2.1 and nothing else, one row for each
+number, with the rule in a few words. What GitHub and the run's records show, and counts of what
+the session record held (the number of corrections, of refused calls, of summarised stretches),
+and no word of the session itself.
+
+The two other tables hold **fixed words and numbers only, no free text**. One row for each
+combination that has at least one problem (or proposal), in this order, and no row for an empty
+combination. In the problem table the cells are: the **step** word of 2.3 (`trace`, `design`,
+`plan`, `review-design`, `implement`, `finalize`, `verify`, `watch`, `develop`, `outside the
+chain`), then one of the four why-words (`no rule`, `rule not followed`, `step not run`, `could
+not run`), then `G1` to `G12` or `new`, then the number of problems of `retro.md` that carry
+those three. In the proposal table the **where** word of 2.4 (`forge skill`, `CLAUDE.md`,
+`memory`) and the number of proposals that carry it. No title, no sentence and no ID of a
+problem goes into a cell. A look-back with no problem has no rows in the table and says, under
+the table, which signals of 2.2 it looked at, as a count: `Signals looked at: <n> of <m>`.
+
+No name of a person (`human` and `bot` only), no copied text of a comment, a log or a commit
+message, no secret, no file path, no name that a person gave a device. Check it by shape: under
+10,000 bytes (`wc -c '<state>/comment.md'`), the marker once, and the check of 3.2 step 1 on it.
 
 **Alone, ask first, once.** Show the user the table of the comment, the proposals with their
 content (what each changes and what it gives up), and ask one question with two parts: (a) post
@@ -149,11 +178,14 @@ carried out? Each would be a separate change that the user asks for next; this s
 Do 3.5 first and end the report with this question; post when the answer comes, and add one line
 with the address, or say that nothing was posted. With no way to ask (no question tool, or a
 non-interactive run), do not post: the comment is public and no approval covers it. Say where
-`comment.md` is, and write nothing else to GitHub. In the chain there is no question: the call of
-`/forge:develop` covers this one comment.
+`comment.md` is, and write nothing else to GitHub. **In the chain** (an `active` of this PR and a
+`stage` that already reads `retro`: `SKILL.md`, "Alone or in the chain") there is no question:
+`/forge:develop` calling this skill covers this one comment. Every other case is alone, and asks,
+even when a person typed `/forge:retro` in the middle of a run.
 
 **Find the comment that is yours.** Your login, then the comments of the PR that you wrote and
-that hold the marker (the login passes through the environment: `gh --jq` has no `--arg`):
+whose body **starts** with the marker (a comment that only quotes it further down, as an answer to
+this one, is not yours). The login passes through the environment: `gh --jq` has no `--arg`:
 
 ```bash
 gh api user --jq .login
@@ -163,7 +195,7 @@ Check the answer by shape (letters, digits and `-`). If it cannot be read, do no
 `[blocked]` line (`retro: Step 3`: the login could not be read) and say so.
 
 ```bash
-ME='<login>' MARKER='<!-- forge:retro -->' gh api 'repos/<owner>/<repo>/issues/<n>/comments' --paginate --jq '.[] | select(.user.login == env.ME and (.body | contains(env.MARKER))) | .id'
+ME='<login>' MARKER='<!-- forge:retro -->' gh api 'repos/<owner>/<repo>/issues/<n>/comments' --paginate --jq '.[] | select(.user.login == env.ME and (.body | startswith(env.MARKER))) | .id'
 ```
 
 The ids are digits. None: create. One: edit it. More than one: edit the oldest, name the others in
@@ -221,5 +253,8 @@ look-back, only what changed since it (G12).
 - What could not be counted, and why.
 - Where things went: `<run>/retro.md`; the address of the PR comment, or why none was posted; how
   many lines went to `gate.md`.
+- That `retro.md`, `retro/` and the `gate.md` lines are under `.forge/`, which git ignores: they
+  are deleted with the worktree. Only the counts on the PR stay. Say so, and where to copy
+  `retro.md` if the user wants to keep the analysis.
 - In the chain control goes back to `/forge:develop`. Alone, the call ends with this report and,
   where 3.3 says so, its question.

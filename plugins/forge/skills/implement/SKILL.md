@@ -138,7 +138,7 @@ read these files by name. This skill only reads `active`, `trace.md` and
 | `progress.md` | where each task stands (layout below); this skill resumes from it |
 | `rulings.md` | what was decided on the way (layout below) |
 | `ledger.md` | what was done to data and containers (layout below); verify and develop add rows in the same columns |
-| `tasks/` | scratch: briefs, records, reports, diffs, findings, `lessons.md`, `minor.md`, the final review's files (`references/2-implementer-prompt.md`, `3-reviewer-prompt.md`, `4-final-review.md`); no other skill reads it |
+| `tasks/` | scratch: briefs, records, reports, diffs, findings, `lessons.md`, `minor.md`, the final review's files (`references/2-implementer-prompt.md`, `3-reviewer-prompt.md`, `4-final-review.md`); `/forge:retro` reads only `task-<n>-findings-<k>.md` and `final-findings.md` (one heading to a finding), `task-<n>-sendbacks.md` (the lines `re-send: <why>`), `lessons.md` (the lines `- Task <n>: ...`) and `minor.md` (the heading `Task <n>`, then `[minor]` lines), and these names and literals stay as written; no other skill reads it |
 | `environment.md` | scratch: how to run the checks here and what is running (`references/1-setup.md`, 1.5) |
 
 The plan and the design are not in the run directory. They are committed, in

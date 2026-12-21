@@ -383,7 +383,7 @@ the assignments, in every command that uses them.
 
 State and scratch of this skill. A value is carried in a file because each check may run in
 another shell, and macOS ships bash 3.2, which has no associative arrays. No other skill
-reads them, except that `last-report.md` stays for the next call of this skill.
+reads them, except `/forge:retro`, which reads the rows of `asked.tsv` (its layout in the table below stays as written), and that `last-report.md` stays for the next call of this skill.
 
 | File | Holds | Used by |
 |---|---|---|

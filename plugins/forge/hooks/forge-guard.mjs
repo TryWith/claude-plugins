@@ -20,8 +20,9 @@
 //                    `pr` is the run's PR number when it has one; the PreToolUse hook
 //                    refuses a merge that names a different PR.
 //   stage            One word: trace | design | plan | implement | finalize | verify | watch |
-//                    gate | approved. Written by the skill that is working. The Stop hook only
-//                    acts on verify, watch and gate.
+//                    gate | approved | retro. Written by the skill that is working (develop
+//                    writes `retro` before it runs /forge:retro, which only reads it). The Stop
+//                    hook only acts on verify, watch and gate.
 //   evidence/latest  The 40-hex commit SHA that /forge:verify last verified, plus a newline.
 //   approval         JSON {"sha","at","text","unverifiedAccepted"}. Written only after the user
 //                    approved the gate in conversation. `sha` is the commit they approved; the
