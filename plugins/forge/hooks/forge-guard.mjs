@@ -14,6 +14,8 @@
 //
 //   active           JSON {"skill","started","branch","pr"}. Its presence marks the run as live;
 //                    a skill deletes it when the run ends. findActiveRuns() looks for this file.
+//                    `pr` is the run's PR number when it has one; the PreToolUse hook
+//                    refuses a merge that names a different PR.
 //   stage            One word: trace | design | plan | implement | finalize | verify | watch |
 //                    gate | approved. Written by the skill that is working. The Stop hook only
 //                    acts on verify, watch and gate.
@@ -34,12 +36,39 @@ import path from 'node:path';
 
 const GATE_STAGES = new Set(['verify', 'watch', 'gate']);
 
-// The "gh pr merge" matcher the PreToolUse hook relies on. Quoted text is removed first, so
-// `echo "gh pr merge"` is not a merge; the pattern then needs `gh pr merge` at the start of a
-// command, after a separator or an opening parenthesis, and followed by whitespace, the end of the
-// string or a closing parenthesis, so `gh pr merged-list` is not a merge either.
-const QUOTED = /"(?:\\.|[^"\\])*"|'[^']*'/g;
-const MERGE = /(^|[\s;&|(])gh\s+pr\s+merge(\s|$|\))/;
+// The merge matcher the PreToolUse hook relies on. It FAILS CLOSED: a command counts as a merge
+// when it contains the words `gh`, `pr`, `merge` in that order wherever they appear, so a merge
+// inside quotes, a `bash -c` / `sh -c` / `eval` string, `$( )` or backticks is caught too. The cost
+// is that text which only mentions the command (`git commit -m "explain gh pr merge"`) is refused
+// while a forge run is active; reword it.
+//
+//   gh        a word of its own: at the start of the string, or after whitespace, `;` `&` `|`
+//             `(`, a backtick, a quote, a backslash, or a `/` (so /usr/bin/gh counts).
+//   flags     any gh flags may sit between `gh` and `pr`, and between `pr` and `merge`
+//             (`-R o/r`, `--repo o/r`, `--repo=o/r`). A flag is a word that starts with `-`,
+//             plus one value word after it.
+//   merge     must end the word: followed by whitespace, the end of the string, or one of
+//             `)` `;` `&` `|` a backtick `"` `'`. So `gh pr merged-list` is not a merge.
+//
+// `gh api ... /pulls/<n>/merge` is a merge too, because it does the same thing through the API.
+//
+// Not caught: a command that builds `gh` from an alias or a variable, quotes inside a single
+// word (`gh "pr" merge`), and the GraphQL `mergePullRequest` mutation.
+//
+// STOP are the characters that end a shell word's flags; \x60 is a backtick.
+const STOP = String.raw`;&|()\x60`;
+const FLAGS = String.raw`(?:\s+-[^\s${STOP}]*(?:\s+[^\s${STOP}-][^\s${STOP}]*)?)*`;
+const BEFORE = String.raw`(?:^|[\s;&|(\x60"'\\/])`;
+const AFTER = String.raw`(?=$|[\s)&;|\x60"'])`;
+const PR_MERGE = new RegExp(String.raw`${BEFORE}gh${FLAGS}\s+pr${FLAGS}\s+merge${AFTER}`, 'g');
+const API_MERGE = new RegExp(String.raw`${BEFORE}gh${FLAGS}\s+api(?=\s)[^;&|\n]*?/pulls/([^/\s]+)/merge${AFTER}`, 'g');
+
+// Splits what follows `gh pr merge` into words, keeping quoted text (`--body "a b"`,
+// `--body="a b"`) inside one word and giving each shell separator a word of its own.
+const ARG_WORD = /(?:"(?:\\.|[^"\\])*"|'[^']*'|[^\s"';&|()`])+|[;&|()`\n]/g;
+const SEPARATOR_WORD = /^[;&|()`\n]$/;
+// `gh pr merge` flags that take a value, from `gh pr merge --help`. Their value is not the PR.
+const VALUE_FLAGS = new Set(['-A', '--author-email', '-b', '--body', '-F', '--body-file', '-t', '--subject', '--match-head-commit', '-R', '--repo']);
 
 function present(value) {
   return value !== undefined && value !== null && value !== '';
@@ -152,10 +181,44 @@ export function compareHead({ evidenceSha, prHeadSha } = {}) {
   return normSha(evidenceSha) === normSha(prHeadSha) ? 'match' : 'stale';
 }
 
-// True when the Bash command runs `gh pr merge`. See MERGE above for what counts.
+// The PR number a `gh pr merge` word list names: a number (`12`, `#12`) or a URL
+// (`https://host/o/r/pull/12`) as the first argument that is not a flag or a flag's value.
+// null when it names none (no argument, a branch name, or the command ends first: a separator
+// word is not a number either).
+function prNamedBy(words) {
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i].replace(/["']/g, '');
+    if (word.startsWith('-')) {
+      if (VALUE_FLAGS.has(word)) i++;
+      continue;
+    }
+    const number = /^#?(\d+)$/.exec(word) ?? /^https?:\/\/.*\/pull\/(\d+)\/?(?:[?#].*)?$/.exec(word);
+    return number ? Number(number[1]) : null;
+  }
+  return null;
+}
+
+// Every merge the command runs, as [{ pr }]: `pr` is the PR number the merge names, or null
+// when it names none (`gh pr merge` alone, or with a branch). [] when it merges nothing. A
+// backslash-newline is a line continuation, so it counts as a space.
+function findMerges(command) {
+  if (typeof command !== 'string') return [];
+  const text = command.replace(/\\\r?\n/g, ' ');
+  const merges = [];
+  for (const m of text.matchAll(PR_MERGE)) {
+    const rest = text.slice(m.index + m[0].length);
+    merges.push({ pr: prNamedBy(rest.match(ARG_WORD) ?? []) });
+  }
+  for (const m of text.matchAll(API_MERGE)) {
+    merges.push({ pr: /^\d+$/.test(m[1]) ? Number(m[1]) : null });
+  }
+  return merges;
+}
+
+// True when the Bash command runs `gh pr merge` or merges through `gh api`. See the matcher
+// above for exactly what counts; it errs on the side of true.
 export function isMergeCommand(command) {
-  if (typeof command !== 'string') return false;
-  return MERGE.test(command.replace(QUOTED, '""'));
+  return findMerges(command).length > 0;
 }
 
 // The Stop hook: should Claude be stopped from ending its turn?
@@ -183,17 +246,55 @@ export function decideStop({ runs, prHeadSha, stopHookActive } = {}) {
   };
 }
 
+// The PR number written in the run's `active` file, or null when it has none. JSON from a
+// skill should hold a number; a string of digits is read as that number.
+function activePrOf(run) {
+  const pr = run.active?.pr;
+  if (Number.isInteger(pr)) return pr;
+  if (typeof pr === 'string' && /^\d+$/.test(pr.trim())) return Number(pr.trim());
+  return null;
+}
+
 // The PreToolUse hook for Bash: should this command be refused?
 //
-// Only `gh pr merge` is ever refused, and only while there is exactly one run (with 0 runs there
-// is no forge gate to enforce; with 2+ the hook cannot tell which run applies). The merge is
-// refused unless the run has an approval whose sha is the current PR head. An unreadable PR head
-// (prHeadSha null) is refused too: unlike the Stop hook, a merge cannot be undone, so the hook
-// does not guess.
+// Only a merge command (see isMergeCommand) is ever refused. With no run there is no forge gate
+// to enforce, so it is allowed. With two or more runs it is refused: the hook cannot tell which
+// run the merge belongs to, and a merge cannot be undone. (The Stop hook does the opposite and
+// lets Claude stop, since refusing to stop is the thing that traps a session.)
+//
+// With exactly one run, the merge is refused when
+//   - it names a PR (`gh pr merge 99`, a /pull/99 URL, an API path) and the run's `active.pr` is a
+//     different number: the approval belongs to another PR;
+//   - the run has no approval;
+//   - the PR head could not be read (prHeadSha null): the hook does not guess;
+//   - the approved sha is not the PR head: the PR moved after the user approved.
+// A merge that names no PR is checked by the approval and the head only.
 export function decideMerge({ runs, command, prHeadSha } = {}) {
-  if (!isMergeCommand(command)) return { deny: false };
-  if (!Array.isArray(runs) || runs.length !== 1) return { deny: false };
+  const merges = findMerges(command);
+  if (merges.length === 0) return { deny: false };
+  if (!Array.isArray(runs) || runs.length === 0) return { deny: false };
+  if (runs.length > 1) {
+    return {
+      deny: true,
+      reason:
+        `Merge blocked: several forge runs are active (${runs.map((r) => r.dir).join(', ')}), so the ` +
+        'hook cannot tell which one this merge belongs to. Resolve this first: end the runs that ' +
+        'are not in progress (delete their active file), then merge.',
+    };
+  }
   const [run] = runs;
+  const activePr = activePrOf(run);
+  if (activePr !== null) {
+    const other = merges.find((m) => m.pr !== null && m.pr !== activePr);
+    if (other) {
+      return {
+        deny: true,
+        reason:
+          `Merge blocked: this command merges PR #${other.pr}, but the active forge run is for ` +
+          `PR #${activePr}. The approval does not cover another PR.`,
+      };
+    }
+  }
   if (!run.approval) {
     return {
       deny: true,

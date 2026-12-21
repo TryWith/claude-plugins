@@ -80,9 +80,9 @@ test('compareHead ignores case and surrounding whitespace', () => {
 // ---- isMergeCommand ----
 
 test('isMergeCommand', () => {
-  for (const c of ['gh pr merge 12 --squash', 'gh  pr   merge', 'cd x && gh pr merge', '(gh pr merge)'])
+  for (const c of ['gh pr merge 12 --squash', 'gh  pr   merge', 'cd x && gh pr merge', '(gh pr merge)', 'echo "gh pr merge"'])
     assert.equal(isMergeCommand(c), true, c);
-  for (const c of ['gh pr view', 'echo "gh pr merge"', 'gh pr merged-list'])
+  for (const c of ['gh pr view', 'gh pr merged-list'])
     assert.equal(isMergeCommand(c), false, c);
 });
 
@@ -96,22 +96,81 @@ test('isMergeCommand still sees a merge whose argument is quoted', () => {
   assert.equal(isMergeCommand("gh pr merge '12'"), true);
 });
 
-test('isMergeCommand ignores a merge that only appears inside quotes', () => {
+test('isMergeCommand fails closed: a merge inside quotes or a shell -c string still counts', () => {
   for (const c of [
+    'echo "gh pr merge"',
     "echo 'gh pr merge'",
     'git commit -m "docs: explain gh pr merge"',
-    'echo "a \\" gh pr merge"',
-    // In these three, `gh pr merge` has whitespace on both sides, so only removing the quoted
-    // text keeps them from looking like a merge.
-    'git commit -m "run gh pr merge now"',
-    "echo 'then gh pr merge 12 --squash'",
+    'bash -c "gh pr merge 1"',
+    "sh -c 'gh pr merge 1 --squash'",
+    'eval "gh pr merge 1"',
     'echo "x" && echo "run gh pr merge now"',
+    '`gh pr merge 1`',
+    'echo $(gh pr merge 1)',
   ])
-    assert.equal(isMergeCommand(c), false, c);
+    assert.equal(isMergeCommand(c), true, c);
+});
+
+test('isMergeCommand catches a merge that is followed by a separator or a quote', () => {
+  for (const c of ['gh pr merge;', 'gh pr merge&&echo ok', 'gh pr merge|cat', 'gh pr merge)', 'gh pr merge`', 'x "gh pr merge"', "x 'gh pr merge'"])
+    assert.equal(isMergeCommand(c), true, c);
+});
+
+test('isMergeCommand catches gh global flags, a path to gh, and an env prefix', () => {
+  for (const c of [
+    'gh -R o/r pr merge 1',
+    'gh --repo o/r pr merge 1',
+    'gh --repo=o/r pr merge 1',
+    'gh -R o/r --hostname h pr merge',
+    'gh --help pr merge',
+    'gh pr -R o/r merge 1',
+    'gh pr --repo o/r merge 1',
+    '/usr/bin/gh pr merge 1',
+    '/opt/homebrew/bin/gh -R o/r pr merge',
+    'GH_TOKEN=x gh pr merge 1',
+    'sudo gh pr merge 1',
+    '\\gh pr merge 1',
+    'gh \\\n  pr merge 1',
+  ])
+    assert.equal(isMergeCommand(c), true, c);
+});
+
+test('isMergeCommand catches a merge through the gh api', () => {
+  for (const c of [
+    'gh api -X PUT repos/o/r/pulls/5/merge',
+    'gh api --method PUT /repos/o/r/pulls/5/merge -f merge_method=squash',
+    'gh api repos/{owner}/{repo}/pulls/5/merge -X PUT',
+    'cd x && gh api -X PUT repos/o/r/pulls/5/merge',
+    'sh -c "gh api -X PUT repos/o/r/pulls/5/merge"',
+    '/usr/bin/gh api -X PUT repos/o/r/pulls/5/merge',
+  ])
+    assert.equal(isMergeCommand(c), true, c);
 });
 
 test('isMergeCommand ignores other gh commands and text that is not a command', () => {
-  for (const c of ['gh pr merge-queue', 'gh pr list', 'ghpr merge', 'xgh pr merge', '', undefined, null])
+  for (const c of [
+    'gh pr merge-queue',
+    'gh pr merged-list',
+    'gh pr list',
+    'gh pr view merge',
+    'gh pr view 5 && git merge main',
+    'gh pr checks --watch; echo merge',
+    'gh issue merge',
+    'gh api repos/o/r/pulls/5',
+    'gh api repos/o/r/pulls/5/comments',
+    'gh api repos/o/r/pulls/5/merge-base',
+    'gh api repos/o/r/issues/5/merge',
+    'git merge main',
+    'git pr merge',
+    'ghpr merge',
+    'xgh pr merge',
+    '-gh pr merge',
+    'echo gh pr',
+    'merge gh pr',
+    '',
+    undefined,
+    null,
+  ])
     assert.equal(isMergeCommand(c), false, String(c));
 });
 
@@ -295,12 +354,29 @@ test('decideMerge', () => {
   assert.equal(decideMerge({ runs: [run()], command: 'gh pr view 12', prHeadSha: A }).deny, false);
 });
 
-test('decideMerge allows a merge when there are two or more runs, since the hook cannot tell which one applies', () => {
-  assert.equal(decideMerge({ runs: [run(), run()], command: MERGE, prHeadSha: A }).deny, false);
+test('decideMerge denies a merge when two or more runs are active, whatever the approvals say', () => {
+  const approved = run({ approval: { sha: A, at: 't' } });
+  for (const runs of [[run(), run()], [approved, approved], [approved, approved, approved]]) {
+    const d = decideMerge({ runs, command: MERGE, prHeadSha: A });
+    assert.equal(d.deny, true);
+    assert.match(d.reason, /several forge runs/i);
+    assert.match(d.reason, /resolve/i);
+  }
 });
 
-test('decideMerge allows a command that mentions a merge only inside quotes', () => {
-  assert.equal(decideMerge({ runs: [run()], command: 'echo "gh pr merge"', prHeadSha: A }).deny, false);
+test('decideMerge with two runs still allows a command that is not a merge', () => {
+  assert.equal(decideMerge({ runs: [run(), run()], command: 'gh pr view 12', prHeadSha: A }).deny, false);
+});
+
+test('decideMerge denies a merge that is only quoted text, since the matcher fails closed', () => {
+  const d = decideMerge({ runs: [run()], command: 'echo "gh pr merge"', prHeadSha: A });
+  assert.equal(d.deny, true);
+});
+
+test('decideMerge denies a merge through the gh api like any other merge', () => {
+  const api = 'gh api -X PUT repos/o/r/pulls/12/merge';
+  assert.equal(decideMerge({ runs: [run()], command: api, prHeadSha: A }).deny, true);
+  assert.equal(decideMerge({ runs: [run({ approval: { sha: A, at: 't' } })], command: api, prHeadSha: A }).deny, false);
 });
 
 test('decideMerge denies a merge written with extra spaces or after another command', () => {
@@ -310,6 +386,84 @@ test('decideMerge denies a merge written with extra spaces or after another comm
 
 test('decideMerge allows a merge whose approval matches the head, ignoring case', () => {
   assert.equal(decideMerge({ runs: [run({ approval: { sha: A.toUpperCase(), at: 't' } })], command: MERGE, prHeadSha: A }).deny, false);
+});
+
+// ---- decideMerge: the command names a PR other than the run's ----
+
+const approvedRun = (pr) => run({ active: { skill: 'develop', pr }, approval: { sha: A, at: 't' } });
+
+test('decideMerge denies a merge of a PR other than the run\'s, naming both', () => {
+  for (const command of [
+    'gh pr merge 99 --squash',
+    'gh pr merge --squash 99',
+    'gh pr merge #99',
+    'gh pr merge https://github.com/o/r/pull/99',
+    'gh pr merge "https://github.com/o/r/pull/99/" --squash',
+    'gh -R o/r pr merge 99',
+    'bash -c "gh pr merge 99"',
+    'gh api -X PUT repos/o/r/pulls/99/merge',
+  ]) {
+    const d = decideMerge({ runs: [approvedRun(12)], command, prHeadSha: A });
+    assert.equal(d.deny, true, command);
+    assert.match(d.reason, /99/, command);
+    assert.match(d.reason, /12/, command);
+  }
+});
+
+test('decideMerge allows a merge of the run\'s own PR when the approval matches the head', () => {
+  for (const command of [
+    'gh pr merge 12 --squash',
+    'gh pr merge #12',
+    'gh pr merge https://github.com/o/r/pull/12',
+    'gh pr merge https://github.com/o/r/pull/12/',
+    'gh pr merge -R o/r 12',
+    'gh api -X PUT repos/o/r/pulls/12/merge',
+  ])
+    assert.equal(decideMerge({ runs: [approvedRun(12)], command, prHeadSha: A }).deny, false, command);
+});
+
+test('decideMerge keeps the approval check for a merge of the run\'s own PR', () => {
+  const noApproval = run({ active: { pr: 12 } });
+  assert.equal(decideMerge({ runs: [noApproval], command: 'gh pr merge 12', prHeadSha: A }).deny, true);
+  assert.equal(decideMerge({ runs: [approvedRun(12)], command: 'gh pr merge 12', prHeadSha: B }).deny, true);
+});
+
+test('decideMerge falls back to the SHA check when the command names no PR', () => {
+  for (const command of ['gh pr merge', 'gh pr merge --squash --delete-branch', 'gh pr merge feat/x', 'gh pr merge my-branch --auto'])
+    assert.equal(decideMerge({ runs: [approvedRun(12)], command, prHeadSha: A }).deny, false, command);
+  assert.equal(decideMerge({ runs: [approvedRun(12)], command: 'gh pr merge --squash', prHeadSha: B }).deny, true);
+});
+
+test('decideMerge falls back to the SHA check when the run has no PR number', () => {
+  for (const pr of [undefined, null, 'feat/x', '']) {
+    assert.equal(decideMerge({ runs: [approvedRun(pr)], command: 'gh pr merge 99', prHeadSha: A }).deny, false, String(pr));
+  }
+  assert.equal(decideMerge({ runs: [run({ approval: { sha: A, at: 't' } })], command: 'gh pr merge 99', prHeadSha: A }).deny, false);
+});
+
+test('decideMerge reads a PR number written as a digit string in the active file', () => {
+  assert.equal(decideMerge({ runs: [approvedRun('12')], command: 'gh pr merge 99', prHeadSha: A }).deny, true);
+  assert.equal(decideMerge({ runs: [approvedRun('12')], command: 'gh pr merge 12', prHeadSha: A }).deny, false);
+});
+
+test('decideMerge does not take the value of a flag for the PR number', () => {
+  for (const command of [
+    'gh pr merge --subject 99 12',
+    'gh pr merge -t 99 12',
+    'gh pr merge --body "fixes 99" 12',
+    "gh pr merge -b 'see 99 and 98' 12",
+    'gh pr merge --body="fixes 99" 12',
+    'gh pr merge --match-head-commit 99 12',
+    'gh pr merge -R 99/r 12',
+    'gh pr merge --squash --subject 99',
+  ])
+    assert.equal(decideMerge({ runs: [approvedRun(12)], command, prHeadSha: A }).deny, false, command);
+});
+
+test('decideMerge denies when any merge in the command names another PR', () => {
+  const d = decideMerge({ runs: [approvedRun(12)], command: 'gh pr merge 12 && gh pr merge 99', prHeadSha: A });
+  assert.equal(d.deny, true);
+  assert.match(d.reason, /99/);
 });
 
 test('decideMerge leaves the reason out when it allows', () => {
