@@ -275,6 +275,38 @@ test('isMergeCommand: eval, sh -c and gh alias without a gh word are not candida
     assert.equal(isMergeCommand(c), false, c);
 });
 
+test('isMergeCommand: the sh in a .sh file name is not a shell (finalize.md Step 2 env block)', () => {
+  // The block sources review-env-$PR_NUMBER.sh, cuts a column with -c4-, and calls gh: three things that
+  // each looked like a shell started with -c.
+  const envBlock = [
+    "PR_NUMBER=${PR_NUMBER:-$(gh pr view --json number --jq '.number')}",
+    'REVIEW_ENV_FILE="${FORGE_REVIEW_ENV_FILE:-$(git rev-parse --absolute-git-dir)/forge/review-env-$PR_NUMBER.sh}"',
+    '. "$REVIEW_ENV_FILE"',
+    "git ls-files -z | tr '\\0' '\\n' | cut -c4-",
+  ].join('\n');
+  for (const c of [
+    envBlock,
+    'gh pr view 12; ./deploy.sh -c prod',
+    'gh pr view 12 && source x.bash -c',
+    'gh pr view 12; run.zsh -c x',
+    'gh pr view 12; . "$DIR/review-env-$PR.sh"; cut -c4- f',
+  ])
+    assert.equal(isMergeCommand(c), false, c);
+});
+
+test('isMergeCommand: sh -c is still a candidate when sh is a word of its own or the end of a path', () => {
+  for (const c of [
+    '/bin/sh -c "gh pr merge 12"',
+    'bash -c "gh pr merge 12"',
+    'gh pr view 12; /usr/bin/env bash -c "$CMD"',
+    '/bin/sh -c "$X"; gh pr view',
+    'cd x && /bin/zsh -lc "$X"; gh pr view',
+    'gh pr view\nbash -c "$X"',
+    'gh pr view 12; ./deploy.sh && sh -c "$X"',
+  ])
+    assert.equal(isMergeCommand(c), true, c);
+});
+
 test('isMergeCommand: no gh word, no candidate', () => {
   for (const c of ['git merge main', 'git pr merge', 'ghpr merge', 'xgh pr merge', '-gh pr merge', 'gh-x pr merge', 'echo gh pr', 'curl -X PUT https://api.github.com/repos/o/r/pulls/5/merge', '$GH pr merge 12', '', undefined, null])
     assert.equal(isMergeCommand(c), false, String(c));
@@ -982,7 +1014,9 @@ function cli(args, { input = '', env = {}, cwd } = {}) {
     cwd,
     encoding: 'utf8',
     timeout: 30000,
-    env: { PATH: process.env.PATH, GIT_CEILING_DIRECTORIES: GIT_CEILING, ...env },
+    // FORGE_GUARD_REPO says which repository gh resolves in the shell's directory, so that a merge
+    // check does not ask GitHub; a test that wants the real lookup (a fake gh) passes ''.
+    env: { PATH: process.env.PATH, GIT_CEILING_DIRECTORIES: GIT_CEILING, FORGE_GUARD_REPO: 'o/r', ...env },
   });
 }
 
@@ -996,11 +1030,13 @@ function gateRun(top, fields = {}) {
 }
 
 // A fake `gh` first on PATH. It appends its arguments and then its working directory to gh.log, and
-// then prints `sha`, exits 1 (`fail`), or sleeps (`hang`; `exec` so that the kill reaches the sleep).
-function fakeGh({ sha, fail = false, hang = false } = {}) {
+// then answers `gh repo view` with `repo` and anything else with `sha` -- or, for every call, exits 1
+// (`fail`) or sleeps (`hang`; `exec` so that the kill reaches the sleep).
+function fakeGh({ sha = A, repo = 'o/r', fail = false, hang = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'forge-guard-gh-'));
   const log = path.join(dir, 'gh.log');
-  const body = hang ? 'exec sleep 5' : fail ? 'echo "gh: not logged in" >&2\nexit 1' : `echo ${sha}`;
+  const answer = `if [ "$1" = repo ]; then echo '${repo}'; exit 0; fi\necho ${sha}`;
+  const body = hang ? 'exec sleep 5' : fail ? 'echo "gh: not logged in" >&2\nexit 1' : answer;
   const file = path.join(dir, 'gh');
   fs.writeFileSync(file, `#!/bin/sh\necho "$*" >> '${log}'\npwd -P >> '${log}'\n${body}\n`);
   fs.chmodSync(file, 0o755);
@@ -1188,7 +1224,7 @@ test('pre-tool-use allows other commands', () => {
   gateRun(top);
   const gh = fakeGh({ sha: A });
   for (const command of ['npm test', 'git merge main', 'gh pr view 12 --json mergeable']) {
-    const r = cli(['pre-tool-use'], { input: bashInput(top, command), env: { CLAUDE_PROJECT_DIR: top, ...gh.env } });
+    const r = cli(['pre-tool-use'], { input: bashInput(top, command), env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_REPO: '', ...gh.env } });
     assert.equal(r.status, 0, command);
     assert.equal(r.stdout, '', command);
   }
@@ -1221,13 +1257,19 @@ test('pre-tool-use denies a merge when the PR head moved or cannot be read', () 
   assert.match(denyOf(offline).permissionDecisionReason, /could not be read/);
 });
 
-test('pre-tool-use reads the PR head from gh in the run top level, naming the run PR and its repository', () => {
+test('pre-tool-use asks gh which repository the shell is in, then reads the head of the run PR in that repository', () => {
   const top = tmpTop();
   gateRun(top, { stage: 'approved', approval: { sha: A, at: 't' } });
   const gh = fakeGh({ sha: A });
-  const r = cli(['pre-tool-use'], { input: bashInput(top, 'gh pr merge 12 --squash'), env: { CLAUDE_PROJECT_DIR: top, ...gh.env } });
+  const r = cli(['pre-tool-use'], { input: bashInput(top, 'gh pr merge 12 --squash'), env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_REPO: '', ...gh.env } });
   assert.equal(r.stdout, '');
-  assert.deepEqual(gh.calls(), ['pr view 12 -R o/r --json headRefOid -q .headRefOid', fs.realpathSync(top)]);
+  const here = fs.realpathSync(top);
+  assert.deepEqual(gh.calls(), [
+    'repo view --json nameWithOwner -q .nameWithOwner',
+    here,
+    'pr view 12 -R o/r --json headRefOid -q .headRefOid',
+    here,
+  ]);
 });
 
 test('pre-tool-use denies when gh hangs past the timeout', () => {
@@ -1241,10 +1283,77 @@ test('pre-tool-use denies when gh hangs past the timeout', () => {
   assert.match(denyOf(r).permissionDecisionReason, /could not be read/);
 });
 
+// ---- a merge runs in the repository gh resolves in the shell's directory ----
+//
+// With forks, that repository can differ from the one the run is for, and the head is read from the
+// run's. The check asks `gh repo view` in the directory the merge runs in.
+
+test('pre-tool-use denies a merge when gh resolves another repository in the shell directory, naming both', () => {
+  const top = tmpTop();
+  gateRun(top, { stage: 'approved', approval: { sha: A, at: 't' } });
+  const gh = fakeGh({ repo: 'Someone/Fork' });
+  const r = cli(['pre-tool-use'], { input: bashInput(top, 'gh pr merge 12 --squash'), env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_REPO: '', ...gh.env } });
+  assert.equal(r.status, 0);
+  assert.equal(denyOf(r).permissionDecision, 'deny');
+  assert.match(denyOf(r).permissionDecisionReason, /Someone\/Fork/);
+  assert.match(denyOf(r).permissionDecisionReason, /o\/r/);
+  assert.deepEqual(gh.calls(), ['repo view --json nameWithOwner -q .nameWithOwner', fs.realpathSync(top)], 'the head is not read for a merge that is refused');
+});
+
+test('pre-tool-use compares the repository without regard to case', () => {
+  const top = tmpTop();
+  gateRun(top, { owner: 'TryWith', repo: 'Repo', stage: 'approved', approval: { sha: A, at: 't' } });
+  const gh = fakeGh({ repo: 'trywith/REPO' });
+  const r = cli(['pre-tool-use'], { input: bashInput(top, 'gh pr merge 12'), env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_REPO: '', ...gh.env } });
+  assert.equal(r.stdout, '');
+  assert.equal(gh.calls()[2], 'pr view 12 -R TryWith/Repo --json headRefOid -q .headRefOid');
+});
+
+test('pre-tool-use takes the repository from FORGE_GUARD_REPO, and refuses on offline', () => {
+  const top = tmpTop();
+  gateRun(top, { stage: 'approved', approval: { sha: A, at: 't' } });
+  const gh = fakeGh();
+  const merge = (repo) =>
+    cli(['pre-tool-use'], { input: bashInput(top, 'gh pr merge 12'), env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_PR_HEAD: A, FORGE_GUARD_REPO: repo, ...gh.env } });
+  assert.equal(merge('O/R').stdout, '');
+  const other = merge('other/repo');
+  assert.match(denyOf(other).permissionDecisionReason, /other\/repo/);
+  assert.match(denyOf(other).permissionDecisionReason, /o\/r/);
+  assert.match(denyOf(merge('offline')).permissionDecisionReason, /o\/r/);
+  assert.deepEqual(gh.calls(), [], 'the override replaces the gh call');
+});
+
+test('pre-tool-use denies a merge when gh cannot tell the repository: it fails, prints something else, or hangs', () => {
+  const top = tmpTop();
+  gateRun(top, { stage: 'approved', approval: { sha: A, at: 't' } });
+  for (const [name, gh, extra] of [
+    ['failing', fakeGh({ fail: true }), {}],
+    ['garbled', fakeGh({ repo: 'not a repository' }), {}],
+    ['hanging', fakeGh({ hang: true }), { FORGE_GUARD_GH_TIMEOUT_MS: '300' }],
+  ]) {
+    const started = Date.now();
+    const r = cli(['pre-tool-use'], {
+      input: bashInput(top, 'gh pr merge 12'),
+      env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_PR_HEAD: A, FORGE_GUARD_REPO: '', ...gh.env, ...extra },
+    });
+    assert.equal(denyOf(r).permissionDecision, 'deny', name);
+    assert.match(denyOf(r).permissionDecisionReason, /o\/r/, name);
+    assert.ok(Date.now() - started < 4000, `${name}: took ${Date.now() - started} ms`);
+  }
+});
+
+test('the worst case of a merge check stays under the hook timeout', () => {
+  // collectRuns asks git twice and the location check once; then gh is asked twice.
+  const worst = 3 * guard.GIT_TIMEOUT_MS + 2 * guard.GH_TIMEOUT_MS;
+  const hooks = JSON.parse(fs.readFileSync(new URL('./hooks.json', import.meta.url), 'utf8'));
+  assert.equal(guard.GH_TIMEOUT_MS, 8000);
+  assert.ok(worst < hooks.hooks.PreToolUse[0].hooks[0].timeout * 1000, `worst case ${worst} ms`);
+});
+
 test('pre-tool-use lets a merge through when no forge run exists', () => {
   const top = tmpTop();
   const gh = fakeGh({ sha: A });
-  const r = cli(['pre-tool-use'], { input: bashInput(top, 'gh pr merge 12 --squash'), env: { CLAUDE_PROJECT_DIR: top, ...gh.env } });
+  const r = cli(['pre-tool-use'], { input: bashInput(top, 'gh pr merge 12 --squash'), env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_REPO: '', ...gh.env } });
   assert.equal(r.status, 0);
   assert.equal(r.stdout, '');
   assert.deepEqual(gh.calls(), []);
@@ -1265,10 +1374,13 @@ test('pre-tool-use denies a merge that runs outside the run repository, after a 
   const other = tmpTop();
   gitInit(other);
   for (const elsewhere of [tmpTop(), other]) {
-    const r = cli(['pre-tool-use'], { input: bashInput(elsewhere, 'gh pr merge 12 --squash'), env: { CLAUDE_PROJECT_DIR: top, ...gh.env } });
+    const r = cli(['pre-tool-use'], { input: bashInput(elsewhere, 'gh pr merge 12 --squash'), env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_REPO: '', ...gh.env } });
     assert.equal(r.status, 0);
     assert.equal(denyOf(r).permissionDecision, 'deny');
     assert.match(denyOf(r).permissionDecisionReason, /outside the run's repository/);
+    // `cd X && gh pr merge 12` is not the accepted form, so Claude is told to cd as a command of its own.
+    assert.match(denyOf(r).permissionDecisionReason, /separate command/);
+    assert.match(denyOf(r).permissionDecisionReason, /is not the accepted form/);
   }
   assert.deepEqual(gh.calls(), [], 'gh is not asked about a merge that is refused for where it runs');
 });
@@ -1309,7 +1421,7 @@ test('pre-tool-use denies a merge when cwd and CLAUDE_PROJECT_DIR each hold a di
   gateRun(one, { stage: 'approved', approval: { sha: A, at: 't' } });
   gateRun(two, { stage: 'approved', approval: { sha: A, at: 't' } });
   const gh = fakeGh({ sha: A });
-  const r = cli(['pre-tool-use'], { input: bashInput(one, 'gh pr merge 12'), env: { CLAUDE_PROJECT_DIR: two, ...gh.env } });
+  const r = cli(['pre-tool-use'], { input: bashInput(one, 'gh pr merge 12'), env: { CLAUDE_PROJECT_DIR: two, FORGE_GUARD_REPO: '', ...gh.env } });
   assert.match(denyOf(r).permissionDecisionReason, /several forge runs/);
   assert.deepEqual(gh.calls(), [], 'with several runs the head is not needed, so gh is not asked');
 });
@@ -1512,7 +1624,7 @@ test('the commands in hooks.json run the script once ${CLAUDE_PLUGIN_ROOT} is se
     spawnSync('sh', ['-c', hookCommand(event)], {
       input,
       encoding: 'utf8',
-      env: { PATH: process.env.PATH, GIT_CEILING_DIRECTORIES: GIT_CEILING, CLAUDE_PLUGIN_ROOT: PLUGIN_DIR, CLAUDE_PROJECT_DIR: top, ...extra },
+      env: { PATH: process.env.PATH, GIT_CEILING_DIRECTORIES: GIT_CEILING, CLAUDE_PLUGIN_ROOT: PLUGIN_DIR, CLAUDE_PROJECT_DIR: top, FORGE_GUARD_REPO: 'o/r', ...extra },
     });
   const stop = run('Stop', stopInput(top), { FORGE_GUARD_PR_HEAD: B });
   assert.equal(JSON.parse(stop.stdout).decision, 'block');
@@ -1520,7 +1632,7 @@ test('the commands in hooks.json run the script once ${CLAUDE_PLUGIN_ROOT} is se
   assert.equal(denyOf(merge).permissionDecision, 'deny');
 });
 
-test('the Codex manifest declares no hooks, so Codex does not read the Claude Code hooks.json', () => {
+test('the Codex manifest has a "hooks" key that is an empty object', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(PLUGIN_DIR, '.codex-plugin', 'plugin.json'), 'utf8'));
   assert.deepEqual(manifest.hooks, {});
 });

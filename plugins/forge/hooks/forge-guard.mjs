@@ -58,7 +58,8 @@ const GATE_STAGES = new Set(['verify', 'watch', 'gate']);
 //        - a PUT method (-X PUT, -XPUT, --method PUT, --method=PUT, any case) together with
 //          /pulls/;
 //        - a way to run a merge that is written somewhere else: an `eval` word, a `sh`/`bash`/`zsh`
-//          word together with a -c flag word (`-c`, `-lc`), or `gh alias` / `gh extension`.
+//          word (not the end of a file name: `x.sh` does not count, `/bin/sh` does) together with a
+//          -c flag word (`-c`, `-lc`), or `gh alias` / `gh extension`.
 //      This is read from the raw text, and again from the text with quotes, backslashes and
 //      backslash-newlines removed (so `g'h' pr merge` is seen), by a few regular expressions that
 //      each make one pass. Read-only calls such as `gh pr view "$PR" --json mergeable,
@@ -81,6 +82,9 @@ const GATE_STAGES = new Set(['verify', 'watch', 'gate']);
 // guard is for the accidental merge before the gate, not for a determined one; GitHub branch
 // protection (required reviews and checks on the base branch) is the backstop for that.
 //
+// Also not seen: the hook's matcher is Bash only (hooks.json), so a merge made through an MCP GitHub
+// tool never reaches it.
+//
 // Every step is a single pass over the text, so the time is linear in its length and there is no
 // length cap.
 const GH_WORD = /(?<![A-Za-z0-9_-])gh(?![A-Za-z0-9_-])/;
@@ -88,7 +92,8 @@ const MERGE_WORD = /(?<![A-Za-z0-9_])merge(?![A-Za-z0-9_-])/;
 const PUT_METHOD = /(?:-X|--method)(?:\s+|=)?PUT(?![A-Za-z0-9_-])/i;
 const QUOTES_AND_ESCAPES = /\\\r?\n|['"\\]/g;
 const EVAL_WORD = /(?<![A-Za-z0-9_-])eval(?![A-Za-z0-9_-])/;
-const SHELL_WORD = /(?<![A-Za-z0-9_-])(?:sh|bash|zsh)(?![A-Za-z0-9_-])/;
+// Not after a `.`, so the `sh` of a file name such as review-env-$PR.sh is not a shell.
+const SHELL_WORD = /(?<![A-Za-z0-9_.-])(?:sh|bash|zsh)(?![A-Za-z0-9_-])/;
 // A word that is -c or a bundle ending in it or holding it (-lc, -ec). Not `--…` flags.
 const SHELL_C_FLAG = /(?<![A-Za-z0-9_-])-[A-Za-z]*c/;
 const GH_ALIAS_OR_EXTENSION = /(?<![A-Za-z0-9_-])gh\s+(?:alias|ext|extensions?)(?![A-Za-z0-9_-])/;
@@ -477,8 +482,10 @@ export function decideMerge({ runs, command, prHeadSha } = {}) {
 //   PreToolUse   {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny",
 //                "permissionDecisionReason":"…"}} on stdout, exit 0, refuses the call and shows the
 //                reason to Claude; printing nothing leaves the call to the normal permission flow.
-// Both always exit 0. The docs treat exit 2 as a block too, but a hook that blocks by crashing is
-// how a session gets trapped, so a refusal is always printed as JSON.
+// Both exit 0 whenever they get as far as deciding. The docs treat exit 2 as a block too, but a hook
+// that blocks by crashing is how a session gets trapped, so a refusal is always printed as JSON.
+// An error that escapes the handlers (main's catch) exits 1 with a message on stderr, which the docs
+// class as a non-blocking error: the call goes ahead.
 //
 // When the hook itself fails the two differ on purpose:
 //   Stop         prints nothing: Claude may stop. Refusing to stop is the thing that traps a session.
@@ -497,19 +504,27 @@ export function decideMerge({ runs, command, prHeadSha } = {}) {
 // there merges PR 12 of whatever repository that directory is in. So the merge check goes one step
 // further: with one run, the command is refused unless the run's top-level directory is the git top
 // level of the event's `cwd` (a subdirectory of the run's repository passes; another repository, a
-// nested one, or a directory that is not in a repository does not).
+// nested one, or a directory that is not in a repository does not). Then `gh repo view --json
+// nameWithOwner -q .nameWithOwner` is run there, which is the repository `gh pr merge 12` will use
+// (with forks it can differ from the repository the run is for), and the merge is refused unless
+// it is the run's <owner>/<repo>, compared without regard to case, or when gh cannot say.
 //
 // The PR head is read with `gh pr view <pr> -R <owner>/<repo> --json headRefOid -q .headRefOid` in
 // the run's top-level directory, with a timeout. The PR number is the run's `active.pr`, and owner
 // and repo are those readRun reads from the run's path, so the lookup asks about the run's own PR
 // wherever the shell is. When the run has no numeric PR, or no usable owner and repo, gh is not
 // called and the head is null. Any failure also gives null, which both decisions treat as "cannot
-// tell". The environment variable FORGE_GUARD_PR_HEAD replaces the call (a SHA, or `offline` for
-// null) and FORGE_GUARD_GH_TIMEOUT_MS the timeout: the tests use them to run without GitHub. Both
-// are read from this process's environment, which Claude Code sets up; a command that Claude runs
-// in its shell cannot change them.
-const GH_TIMEOUT_MS = 10_000;
-const GIT_TIMEOUT_MS = 3_000;
+// tell". The environment variable FORGE_GUARD_PR_HEAD replaces the head call (a SHA, or `offline`
+// for null), FORGE_GUARD_REPO replaces the repository call (`owner/repo`, or `offline` for null) and
+// FORGE_GUARD_GH_TIMEOUT_MS the timeout of both: the tests use them to run without GitHub. They are
+// read from this process's environment, which Claude Code sets up; a command that Claude runs in
+// its shell cannot change them.
+//
+// Time: the hook has 30 seconds (hooks.json). A merge check asks git three times (the two top
+// levels of the run lookup and the location check), 3 seconds each at most, and gh twice, 8
+// seconds each at most: 9 + 16 = 25 seconds in the worst case.
+export const GH_TIMEOUT_MS = 8_000;
+export const GIT_TIMEOUT_MS = 3_000;
 const SHA_40 = /^[0-9a-f]{40}$/i;
 // An owner or a repo name as it may be handed to `gh -R`: no leading `-` (gh would read an option),
 // and only the characters GitHub allows in a name.
@@ -594,13 +609,34 @@ export function fetchPrHead(run) {
   }
 }
 
+// The `owner/repo` that `gh` resolves in `dir`, which is the repository `gh pr merge` would act on
+// there, or null when it cannot be read. See the notes above on FORGE_GUARD_REPO.
+export function fetchRepoName(dir) {
+  const override = process.env.FORGE_GUARD_REPO?.trim();
+  if (override) return override.toLowerCase() === 'offline' ? null : override;
+  const configured = Number(process.env.FORGE_GUARD_GH_TIMEOUT_MS);
+  try {
+    const r = spawnSync('gh', ['repo', 'view', '--json', 'nameWithOwner', '-q', '.nameWithOwner'], {
+      cwd: dir,
+      encoding: 'utf8',
+      timeout: Number.isFinite(configured) && configured > 0 ? configured : GH_TIMEOUT_MS,
+      stdio: ['ignore', 'pipe', 'ignore'],
+      env: { ...process.env, GH_PROMPT_DISABLED: '1' },
+    });
+    const out = r.status === 0 && typeof r.stdout === 'string' ? r.stdout.trim() : '';
+    return /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(out) ? out : null;
+  } catch {
+    return null;
+  }
+}
+
 // The commit this working copy is at, or null.
 export function localHead(dir) {
   const out = git(dir, ['rev-parse', 'HEAD']);
   return out !== null && SHA_40.test(out) ? out : null;
 }
 
-const defaultDeps = { collectRuns, fetchPrHead, localHead };
+const defaultDeps = { collectRuns, fetchPrHead, fetchRepoName, localHead };
 
 function parseObject(text) {
   try {
@@ -666,7 +702,19 @@ export function handlePreToolUse(raw, deps = defaultDeps) {
         return denyMerge(
           `Merge blocked: this command runs outside the run's repository. The active forge run is in ${runs[0].top}, ` +
             `but the command runs in ${cwdTop}, and a merge there would not be the one the user approved. ` +
-            `cd to ${runs[0].top} and run the merge again.`,
+            `Run \`cd ${runs[0].top}\` as a separate command first, then the merge as another command: ` +
+            `\`cd ${runs[0].top} && gh pr merge <PR>\` on one line is not the accepted form.`,
+        );
+      }
+      // `gh pr merge` acts on the repository gh resolves in that directory; the head is read from the run's.
+      const wanted = runs[0].owner && runs[0].repo ? `${runs[0].owner}/${runs[0].repo}` : null;
+      const resolved = deps.fetchRepoName(cwdTop);
+      if (wanted === null || resolved === null || resolved.toLowerCase() !== wanted.toLowerCase()) {
+        return denyMerge(
+          `Merge blocked: the repository that gh resolves in ${cwdTop} is ${resolved ?? '(gh could not tell)'}, ` +
+            `but the active forge run is for ${wanted ?? '(a repository it does not record)'}. ` +
+            'A merge there would not be the PR the user approved. Check that gh is logged in and that the ' +
+            "directory's remote and `gh repo set-default` point at the run's repository.",
         );
       }
     }
