@@ -132,7 +132,7 @@ fixed. This skill touches these:
 | `ledger.md` | `/forge:implement`; this skill adds rows | adds rows in the same columns (below) |
 | `evidence/<sha>/` | this skill | writes it (below and `references/4-evidence.md`) |
 | `evidence/latest` | this skill | writes the SHA of the commit it verified (below) |
-| `verify.md` | this skill | scratch: the restart count and the changed-tree note of this call ("The head check") |
+| `verify.md` | this skill | scratch for this call: `restarts`, `started` and, after a changed tree, the `tree` lines ("The head check") |
 
 The design (`docs/forge/specs/`) and the plan (`docs/forge/plans/`) are committed in the
 repository, not in the run directory. One more file is read here and written by nobody
@@ -166,8 +166,8 @@ the two programs are named here, once, and the references say "the guard" and "t
   `splice` puts the section into the PR body (4.5) and its `recount` checks `result.json`
   (4.2). The head of that file says how each is called and what its exit codes mean.
 
-If a command above reaches you with a path that is not a directory path (it still holds the
-unexpanded plugin-root variable), your agent did not fill it in: look for the file at the
+If the path in a command above does not start with `/` (on Windows, with a drive letter such
+as `C:\`), or still contains `${`, your agent did not fill it in: look for the file at the
 same place in the installed forge plugin. A guard you cannot find or run answers "unknown"
 below. Tools you cannot find or run stop the step that needs them: write a `[blocked]` line
 (`verify: Step 4`) and write nothing to GitHub.
@@ -181,15 +181,23 @@ checked and what a failure costs; 1.2, 2.4, 4.3, 4.6 and Step 5 call it.
 1. **The PR head.** In the chain, with a `pr` in `active`, run `<guard> check-head --run
    '<run>'` and read `prHeadSha` and `localHead` from the JSON on stdout. Compare them with
    `<sha>` yourself (in Step 1 `<sha>` is not fixed yet, and `prHeadSha` is `H`). Until 4.2
-   has written `evidence/latest` in this call, ignore `status` and the exit code: `status`
-   compares the PR head with the SHA in `evidence/latest`, which until then is the previous
-   run's, so a new commit reads `stale` every time and a first run reads `none`. The exit
-   code is no better at any time: `node` exits 1 when it cannot start the script, and 1 is
-   also the code of `stale`. After 4.2, `status` `match` agrees with `prHeadSha` equal to
-   `<sha>`; if they disagree, `evidence/latest` is wrong: write it again and run the check
-   again.
-2. **No answer is not "stale".** No JSON on stdout, a guard path that still holds the
-   unexpanded plugin-root variable, or a `null` `prHeadSha` (alone: there is no `active`; or
+   has written `evidence/latest` **for `<sha>`**, ignore `status` and the exit code: `status`
+   compares the PR head with the SHA in `evidence/latest`, which until then is another
+   commit's (a previous run's, or, after a restart, the commit this call verified before the
+   head moved), so a new commit reads `stale` every time and a first run reads `none`. The
+   exit code is no better at any time: `node` exits 1 when it cannot start the script, and 1
+   is also the code of `stale`. Once 4.2 has written `<sha>` there, `status` `match` agrees
+   with `prHeadSha` equal to `<sha>`. If `prHeadSha` is another commit, that is a restart
+   (the table), whatever `status` says. If `prHeadSha` is `<sha>` and `status` is not
+   `match`, `evidence/latest` does not hold `<sha>`: write `<sha>` into it again only if
+   `<run>/evidence/<sha>/result.json` exists and `recount` (4.2) exits 0 on it for `<sha>`,
+   and never write any other SHA there; then run the check once more. Still not `match`, or
+   that `result.json` is not complete: write a `[blocked]` line (`verify: Step <n>`:
+   `evidence/latest` does not hold the verified commit), write nothing more to GitHub, do 4.7
+   and report. This rewrite is done at most once per call; a second need for it is that
+   `[blocked]` case.
+2. **No answer is not "stale".** No JSON on stdout, a guard path that does not start
+   with `/` or still contains `${`, or a `null` `prHeadSha` (alone: there is no `active`; or
    `gh` failed) makes the head **unknown**. Read it yourself and say so in `limits` (`PR head
    read with gh, not with the guard: <why>`):
 
@@ -209,22 +217,34 @@ checked and what a failure costs; 1.2, 2.4, 4.3, 4.6 and Step 5 call it.
 | the head is still unknown after one more try and your own read failed too | write a `[blocked]` line (`verify: Step <n>`, the head cannot be read), write nothing more to GitHub, do 4.7 and report |
 | tracked files have changes, and `tree: changed` is not noted yet | **changed tree** (below) |
 
-**Changed tree** (once per call). This is no run of the commit. Do not revert, stash or reset
-the files (they may be someone's work, and the stash is shared). Add `tree: changed` and the
-paths to `<run>/verify.md`, and write a `[decide]` line (`verify: tree`: the paths, and the
-check that most likely rewrote them). Then settle the results without trying anything more.
+**Changed tree** (once for each commit this call verifies). This is no run of the commit. Do
+not revert, stash or reset the files (they may be someone's work, and the stash is shared).
+Add to `<run>/verify.md` a line `tree: changed` and one line `tree path: <path>` for each
+path, and write a `[decide]` line (`verify: tree`: the paths, and the check that most likely
+rewrote them). Then settle the results without trying anything more.
 A real `fail` stays `fail`: failure wins. Every `pass`, every item that has not run and
 every screen and target not tried becomes `unverified`, with the reason `a check rewrote
 tracked files: <paths>`. `result.json` must still be complete: an entry for every row of
-`checklist.md`, and for every trace row one for each target that 3.1 names for it (target,
-device and os `none` where no target was looked at). Step 3 is not run; go to 4.2. The status
-is `failure` or `pending`. The later head checks of this call (4.3, 4.6, Step 5) skip the
-clean-tree test, because `verify.md` says `tree: changed`; the commit tests still apply, and
-the call goes on to 4.4 with the status that `result.json` gives.
+`checklist.md`, and for every trace row one entry for each target that the rules of 3.1
+(`references/3-targets.md`) name for it, with that target and with device and os `none`
+where nothing was looked at on it; a row for which those rules name no target gets one entry
+with target, device and os all `none`. The status is `failure` or `pending`. What is left to
+do depends on where the rule fired:
+
+- at 2.4 (the usual case): do not start Step 3; go to 4.2.
+- at 4.3: `result.json` is written already; rewrite it by this rule, run `recount` again,
+  and go on to 4.4.
+- at 4.6 or Step 5: do not mark the PR ready. Rewrite `result.json` by this rule, run
+  `recount` again, then do 4.4 to 4.7 once more with the status it gives (the status and
+  the PR section already set describe a tree that is no longer the commit).
+
+The later head checks for this commit skip the clean-tree test, because `verify.md` says
+`tree: changed`; the commit tests still apply.
 
 **Restart.** From here nothing more goes to GitHub for `<sha>` (what is already there is not
-undone), and the word "verified" is not said. Read `<run>/verify.md`, add one to `restarts`,
-remove any `tree:` line, and write it back. At 3 or more, stop: write a `[blocked]` line
+undone), and the word "verified" is not said. In `<run>/verify.md` change the `restarts`
+line to one more, and remove every line that starts with `tree` (this call's changed tree
+was of the old commit); keep every other line. At 3 or more, stop: write a `[blocked]` line
 (`verify: Step <n>`: the PR head moved while verifying, `<k>` times, then exactly which of
 the status, the PR section and the ready mark this call had written for `<sha>`, or that it
 had written nothing), do 4.7 and report. Otherwise go back to Step 1 with the new head:
@@ -310,7 +330,9 @@ survives a summarised conversation), and append to `gate.md` the moment an item 
       (`verify: Step 0`) and stop. The design and the plan are never made here: with
       neither, the checks that depend on them are reported as not done (2.1).
    7. **Write `<run>/verify.md`** with the file tools: `restarts: 0` and `started: <time
-      from date>`.
+      from date>`, one per line. This is the only time the whole file is written; every
+      later change (a restart, a changed tree) edits its own lines with the Edit tool and
+      keeps the others.
 
    Shell variables do not survive from one command to the next: write the literal paths, or
    repeat the assignments, in every command that uses them.

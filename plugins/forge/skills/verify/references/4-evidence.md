@@ -4,7 +4,7 @@ Goal: the evidence of this commit written down in one place; one last look that 
 is still the commit you verified; and only then the three things GitHub is told: the
 status `forge/verify` on that SHA, the verification part of the PR body, and (on `success`)
 the PR is marked ready. Nothing is written to GitHub before 4.3 passes. After a changed tree
-(`SKILL.md`, "The head check") the results are `failure` or `unverified`, and 4.3 skips only its
+(`SKILL.md`, "The head check") the status is `failure` or `pending`, and 4.3 skips only its
 clean-tree test.
 
 ## 4.1 Compare with Figma
@@ -79,8 +79,10 @@ result); open two screenshots (or the notes of two screens) that you recorded as
 look at them again against their trace rows; and check that no `pass` row lacks its evidence
 file. Correct what you find, and run `recount` again.
 
-Then write `<run>/evidence/latest`: the 40-hex SHA and a newline, with the Write tool. Its
-presence is what the Stop hook and `check-head` compare with the PR head.
+Then write `<run>/evidence/latest`: the 40-hex `<sha>` of this result and a newline, with the
+Write tool, and only now that `recount` has passed on `<run>/evidence/<sha>/result.json`. Never
+write a SHA there whose `result.json` is not complete. Its content is what the Stop hook and
+`check-head` compare with the PR head.
 
 ## 4.3 The head check, before anything goes to GitHub
 
@@ -253,4 +255,5 @@ after the gate `/forge:develop` changes it. A PR that is not a draft is left alo
   true now (the table in `SKILL.md` says which tag for which case). A line for something that
   passes now is removed; add no line whose text and `<where to look>` are already there.
 - Check that the ledger has a row for everything you created or changed (`SKILL.md`, "ledger.md").
-- Set `<run>/verify.md` to `restarts: <n>` as it stands, and go to Step 5 of `SKILL.md` (the report).
+- Leave `<run>/verify.md` as it is (the head check is the only step that changes it after
+  0.7), and go to Step 5 of `SKILL.md` (the report).

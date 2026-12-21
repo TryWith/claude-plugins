@@ -219,6 +219,61 @@ test('splice refuses an output path that is one of its inputs and leaves the inp
   });
 });
 
+test('splice refuses an output that is an input under another name: a symlink, a symlinked directory', () => {
+  withDir((dir) => {
+    const before = path.join(dir, 'before.md');
+    const sec = path.join(dir, 'section.md');
+    fs.writeFileSync(before, 'the PR body');
+    fs.writeFileSync(sec, SECTION);
+    // a symlink that points at an input
+    for (const target of [before, sec]) {
+      const link = path.join(dir, `link-to-${path.basename(target)}`);
+      fs.symlinkSync(target, link);
+      const r = run('splice', before, sec, link);
+      assert.equal(r.code, 3, link);
+      assert.match(r.json.reason, /input/, link);
+      assert.ok(fs.lstatSync(link).isSymbolicLink(), 'the link must not be removed');
+    }
+    // the same file reached through a symlinked directory
+    fs.symlinkSync(dir, path.join(dir, 'alias-dir'));
+    const viaDir = run('splice', before, sec, path.join(dir, 'alias-dir', 'before.md'));
+    assert.equal(viaDir.code, 3);
+    assert.match(viaDir.json.reason, /input/);
+    assert.equal(fs.readFileSync(before, 'utf8'), 'the PR body');
+    assert.equal(fs.readFileSync(sec, 'utf8'), SECTION);
+  });
+});
+
+test('splice refuses an output that differs from an input only in case, on a case-insensitive disk', (t) => {
+  withDir((dir) => {
+    const before = path.join(dir, 'before.md');
+    const sec = path.join(dir, 'section.md');
+    fs.writeFileSync(before, 'the PR body');
+    fs.writeFileSync(sec, SECTION);
+    const alias = path.join(dir, 'BEFORE.MD');
+    if (!fs.existsSync(alias)) {
+      t.skip('this disk is case-sensitive, so BEFORE.MD is another file');
+      return;
+    }
+    const r = run('splice', before, sec, alias);
+    assert.equal(r.code, 3);
+    assert.match(r.json.reason, /input/);
+    assert.equal(fs.readFileSync(before, 'utf8'), 'the PR body');
+  });
+});
+
+test('splice removes a stale output even when an input cannot be read', () => {
+  withDir((dir) => {
+    const out = path.join(dir, 'after.md');
+    fs.writeFileSync(path.join(dir, 'section.md'), SECTION);
+    fs.writeFileSync(out, 'OLD OUTPUT FROM AN EARLIER CALL');
+    const r = run('splice', path.join(dir, 'no-such-before.md'), path.join(dir, 'section.md'), out);
+    assert.equal(r.code, 3);
+    assert.match(r.json.reason, /ENOENT/);
+    assert.ok(!fs.existsSync(out), 'the old output survived a refusal for a missing input');
+  });
+});
+
 test('splice writes the section with the body\'s line endings, whatever the section had', () => {
   withDir((dir) => {
     const block = (eol, text) => `${START}${eol}${text}${eol}${END}`;
@@ -242,6 +297,8 @@ function corrupting(change) {
   return {
     readFileSync: fs.readFileSync,
     rmSync: fs.rmSync,
+    realpathSync: fs.realpathSync,
+    statSync: fs.statSync,
     writeFileSync(file, data) {
       fs.writeFileSync(file, change(Buffer.from(data)));
     },
@@ -440,6 +497,15 @@ test('recount refuses a check name that occurs twice and a screen id that occurs
   // the same id on another target is the normal case, and passes
   const otherTarget = recount(variant((x) => { x.screens.push({ ...x.screens[0], target: 'ios-simulator', device: 'iPhone 15', os: 'iOS 17' }); }));
   assert.equal(otherTarget.code, 0, JSON.stringify(otherTarget.json));
+});
+
+test('recount compares names and ids trimmed and in lower case when it looks for repeats', () => {
+  const name = recount(variant((x) => { x.checks.push({ ...x.checks[0], name: ' Lint ', result: 'fail', reason: 'it failed' }); x.status = 'failure'; }));
+  assert.equal(name.code, 3);
+  assert.ok(name.json.problems.some((p) => /repeats an earlier entry: check  Lint /.test(p)), JSON.stringify(name.json.problems));
+  const id = recount(variant((x) => { x.screens.push({ ...x.screens[0], id: 't-001 ', result: 'fail', reason: 'it failed' }); x.status = 'failure'; }));
+  assert.equal(id.code, 3);
+  assert.ok(id.json.problems.some((p) => /repeats an earlier entry: screen t-001  on web/.test(p)), JSON.stringify(id.json.problems));
 });
 
 test('recount refuses a screen with the target none that passed, and accepts one that is unverified', () => {

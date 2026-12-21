@@ -8,22 +8,27 @@
 //       replaced. No marker at all: the section, wrapped in the markers, is appended. Anything else
 //       (one marker without the other, more than one pair, the end before the start, a marker inside
 //       the section, an output path that is one of the inputs): nothing is written and the exit code
-//       is 3. An <out.md> that already exists is removed first, so that after a refusal there is no
-//       output at all, and never an old one. After it writes, it reads both files back from disk and
-//       checks that the bytes before the start marker and after the end marker (or, for an append,
-//       the whole old body) are identical to <before.md>'s, line endings included; if not, it removes
-//       the output and exits 3.
+//       is 3. The output is one of the inputs when the paths resolve to the same place, when their real
+//       paths are equal (a symlink), or when both exist and are the same file by inode and device (a
+//       case-only alias on a case-insensitive disk). Once it is known not to be an input, an <out.md>
+//       that already exists is removed before the inputs are read, so that after any refusal, a missing
+//       input included, there is no output at all, and never an old one. After it writes, it reads
+//       both files back from disk and checks that the bytes before the start marker and after the
+//       end marker (or, for an append, the whole old body) are identical to <before.md>'s, line
+//       endings included; if not, it removes the output and exits 3.
 //
 //   node verify-tools.mjs recount <result.json> <sha>
 //       Reads result.json and checks it against the shape SKILL.md defines: the sha is the 40-hex
 //       commit given as the second argument, the keys and fields are there, every `fail` and
-//       `unverified` has a reason, a check name and a screen (id, target) pair occur once, a screen
-//       with the target `none` is not a `pass`, and `unverified` and `status` agree with the
-//       entries. It never throws on a missing key: it prints ok:false and the problems, and exits 3.
+//       `unverified` has a reason, a check name and a screen (id, target) pair occur once (compared
+//       trimmed and in lower case, so `Lint ` repeats `lint`), a screen with the target `none` is
+//       not a `pass`, and `unverified` and `status` agree with the entries. It never throws on a
+//       missing key: it prints ok:false and the problems, and exits 3.
 //
 // Both print one JSON line on stdout. Exit codes: 0 ok, 3 refused or not ok (a file that cannot be
-// read or written is a refusal too), 64 usage error. Any other code means the script did not run
-// (node missing, a wrong path): treat it as refused.
+// read or written is a refusal too), 64 usage error. Any other code, or no JSON line on stdout
+// whatever the code, means the script did not run as it should (node missing, a wrong path, a crash):
+// treat it as a refusal.
 //
 // The two functions are exported for verify-tools.test.mjs. They return {code, json} and take the
 // file functions as a last argument (the real `fs` by default), so that a test can corrupt a write.
@@ -53,14 +58,41 @@ function positions(buffer, mark) {
 // GitHub refuses a PR body of 65,536 characters; stay well under it (bytes are never fewer than characters).
 const MAX_BODY_BYTES = 65000;
 
+// True when the output path names the same file as an input: the same resolved path, the same real
+// path (a symlink on either side, or in the output's parent directory), or, when both exist, the same
+// inode on the same device (a case-only alias on a case-insensitive disk, a hard link).
+export function samePlace(input, output, io = fs) {
+  if (path.resolve(input) === path.resolve(output)) return true;
+  const real = (p) => {
+    try {
+      return io.realpathSync(p);
+    } catch {
+      return null;
+    }
+  };
+  const realOutput = real(output) ?? (() => {
+    const parent = real(path.dirname(path.resolve(output)));
+    return parent === null ? null : path.join(parent, path.basename(output));
+  })();
+  const realInput = real(input);
+  if (realInput !== null && realOutput !== null && realInput === realOutput) return true;
+  try {
+    const a = io.statSync(input);
+    const b = io.statSync(output);
+    return a.ino === b.ino && a.dev === b.dev;
+  } catch {
+    return false;
+  }
+}
+
 export function splice(beforeFile, sectionFile, outFile, io = fs) {
   const refuse = (reason) => ({ code: 3, json: { ok: false, reason } });
+  if (samePlace(beforeFile, outFile, io) || samePlace(sectionFile, outFile, io)) return refuse('the output path is one of the input files');
+  // An output from an earlier call must not survive a refusal, including a refusal because an input
+  // cannot be read: remove it before reading anything.
+  io.rmSync(outFile, { force: true });
   const before = io.readFileSync(beforeFile);
   const sectionText = io.readFileSync(sectionFile, 'utf8');
-  const same = (a, b) => path.resolve(a) === path.resolve(b);
-  if (same(outFile, beforeFile) || same(outFile, sectionFile)) return refuse('the output path is one of the input files');
-  // An output from an earlier call must not survive a refusal. The inputs are already read.
-  io.rmSync(outFile, { force: true });
 
   if (sectionText.includes(START) || sectionText.includes(END)) return refuse('the section holds a marker');
   const starts = positions(before, START);
@@ -158,9 +190,12 @@ export function recount(resultFile, sha, io = fs) {
     if (kind === 'screens' && e.target === 'none' && e.result === 'pass') problems.push(`${where} has the target none and cannot be a pass`);
     // A check name occurs once, and a screen id once for each target: result.json has one entry for
     // each, and a repeat would let a pass hide a fail.
-    const key = kind === 'checks' ? (filled(e.name) ? `check ${e.name}` : null) : filled(e.id) && filled(e.target) ? `screen ${e.id} on ${e.target}` : null;
-    if (key !== null) {
-      if (seen.has(key)) problems.push(`${where} repeats an earlier entry: ${key}`);
+    // Compared trimmed and in lower case, so that `Lint ` cannot stand next to `lint`.
+    const fold = (x) => x.trim().toLowerCase();
+    const label = kind === 'checks' ? (filled(e.name) ? `check ${e.name}` : null) : filled(e.id) && filled(e.target) ? `screen ${e.id} on ${e.target}` : null;
+    if (label !== null) {
+      const key = kind === 'checks' ? `check\u0000${fold(e.name)}` : `screen\u0000${fold(e.id)}\u0000${fold(e.target)}`;
+      if (seen.has(key)) problems.push(`${where} repeats an earlier entry: ${label}`);
       seen.add(key);
     }
     entries.push(e);
