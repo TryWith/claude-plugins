@@ -63,7 +63,7 @@ One row per distinct behaviour, by screen, state, action and permission:
 2. **For each surface, list the actions** (open, tap Save, submit, delete,
    scroll to the end) and the **permissions** that matter (roles, signed in or
    not, owner or not). Do not invent a permission matrix the sources do not
-   have: where they are silent, write `not stated` in Permission or Notes.
+   have: where they are silent, write `not stated` in Permission or in Notes.
 3. **Run every surface and action through the state list below.** One row per
    behaviour that differs. Rows that behave the same may be one row, and the
    cell says which ones it stands for ("any signed-in role").
@@ -86,8 +86,10 @@ One row per distinct behaviour, by screen, state, action and permission:
      list refreshes.
    - **Source**: the Link value of the Link inventory row (the address as it is
      written there), a space, and the place in it (Figma page and node, heading,
-     `path:line`). Several sources are separated by `;`. A cell that cites code:
-     open the file and check the line first.
+     `path:line`). The Issue itself is `Issue <URL> body` or `Issue <URL> comment
+     <n>` (`<n>` counts the comments from 1, oldest first). Several sources are
+     separated by `;`. A cell that cites code: open the file and check the line
+     first.
    - **Notes**: exact copy and limits when a source gives them, `code today:`
      from the step before, `source not read: <Link>` for an unopened source
      (the Link value), `see P-001` where sources disagree, `unspecified`,
@@ -123,8 +125,9 @@ data state its own State.
 - **The product can be in the state, but no source says what happens**: write
   the row with `Source: none` and `unspecified` in Notes. Do not invent the
   behaviour; the design step decides it. These rows are the point of the table.
-- **The state cannot happen on that surface**: no row. Write one line directly
-  under the table: `States considered, no row: <surface>: <states>, <why>`.
+- **The state cannot happen on that surface**: no row. Write one line under the
+  table, after a blank line so that it is not read as a table row:
+  `States considered, no row: <surface>: <states>, <why>`.
   A state you did not consider is a gap; one you considered and ruled out is
   recorded.
 

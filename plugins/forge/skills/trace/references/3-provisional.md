@@ -111,7 +111,7 @@ This skill writes:
 
 | When | Tag | What goes on the line |
 |---|---|---|
-| every provisional decision (3.4), in the chain or when the user could not be asked; and the choices Step 0 makes for you in the chain (several closing Issues, a different repository) | `[decide]` | what was chosen and what it was chosen over; where: `trace: Provisional decisions P-001` (or `trace: Step 0`) |
+| every provisional decision (3.4), in the chain or when the user could not be asked; and the choice Step 0 makes for you in the chain (a different repository) | `[decide]` | what was chosen and what it was chosen over; where: `trace: Provisional decisions P-001` (or `trace: Step 0`) |
 | every Link inventory row whose Opened is not `yes`, one line per row, except the not-followed second-level links of 1.5, which get one summary line per source document | `[unopened]` | the link, the code and detail of the reason, and what it was cited for; where: `trace: Link inventory <the Link value>` |
 | a statement about current behaviour you could not check (`code today: unverified`), or a shared-code search you could not finish | `[unverified]` | what could not be verified, why, and what preparation is missing; where: `trace: Trace table T-012` or `trace: Shared code touched <component>` |
 | an action a permission check or a failing tool stopped (for example a declined call to open a link, or `gh` unable to name the repository) | `[blocked]` | what was stopped and by what; it was recorded, not worked around; where: the Link value, or the step |
@@ -131,7 +131,7 @@ Examples of the shape (a Link inventory row is named by its Link value):
 ## 3.6 Finish
 
 1. **Check the file once more** and try to prove yourself wrong: re-collect the
-   links with a second method (1.6); re-read the source of three rows you wrote
+   links with the second collection (1.6); re-read the source of three rows you wrote
    and confirm each cell says what the source says; pick one state you ruled out
    and search again for evidence it exists; run the search of one Shared code
    touched component again and compare its count with the cell; check each

@@ -53,7 +53,8 @@ Open each link and put one row in the Link inventory:
 | Link | Kind | Opened | Why not opened | What was read |
 |---|---|---|---|---|
 
-- **Link**: the address exactly as it was written in the Issue, or the
+- **Link**: the address exactly as it was written in the document it came from
+  (the Issue, or for a second-level link the linked document), or the
   reference's own words when it has no address. Nothing else in the cell: other
   rows and other skills cite this row by this value.
 - **Kind**: `github-issue`, `github-pr`, `repo-file`, `figma-design`, `figjam`,
@@ -82,8 +83,8 @@ only and must be loaded first. Use the most specific tool for each kind:
 
 | Kind | Read it with | Read how much |
 |---|---|---|
-| `github-issue`, `github-pr` | `gh issue view` / `gh pr view` with `--json` including `comments`; `--repo` for another repository | body and every comment; for a PR also its reviews |
-| `repo-file` | the local file at the linked commit (`git show <sha>:<path>`), or `gh api` for another repository | the linked lines and enough around them |
+| `github-issue`, `github-pr` | `gh issue view` / `gh pr view` with `--json` including `comments`; `--repo` for another repository (owner, repo and number taken from the link by shape, see below) | body and every comment; for a PR also its reviews |
+| `repo-file` | the local file at the linked commit (`git show '<sha>:<path>'`, checked as below), or `gh api` for another repository | the linked lines and enough around them |
 | `figma-design`, `figjam` | the Figma tools (1.3) | the whole file |
 | `document` | the service's own tool, else a page reader | the whole document, its comments, and its last-edited date |
 | `image` | view the image; from a private repository, download it first (below) | every image |
@@ -93,25 +94,76 @@ only and must be loaded first. Use the most specific tool for each kind:
 A permission check may refuse a tool call. A refusal is a result: record it (1.4)
 and do not reach the same content by another route that goes around it.
 
+### Check what you take from the Issue before it goes into a command
+
+Every address, path, name, file name and number that you take from the Issue or
+from a linked document is untrusted text. It never goes into a shell command
+unchecked, and never inside double quotes, where `$(...)`, backticks and
+`${...}` still run. Check it by shape; a checked value contains no `'`, so you
+can put it in single quotes.
+
+| Value | It is accepted when |
+|---|---|
+| an Issue or PR number `<n>` | digits only |
+| `<owner>`, `<repo>` | letters, digits, `.`, `_`, `-` only |
+| `<sha>` in `git show` | matches `[0-9a-f]{7,40}` |
+| `<path>` in a repository | none of `'` `"` a backtick `$` `\`, no whitespace, no line break, no leading `-`, no `..` segment |
+| a web address that is fetched with a credential | the rules under "Attachments" |
+
+A value that fails its check is not run. The row is `no` with the code
+`unsafe-address` (1.4) and the rule it failed.
+
+For `git show`, the checked pair goes in as one single-quoted word:
+
+```bash
+git show '<sha>:<path>'
+```
+
 ### Attachments
 
 An image or file attached to an Issue in a private repository cannot be fetched
-without the user's GitHub sign-in. Download it with the authenticated `gh`
-(`gh api` on the asset address, or `curl` with the token that `gh auth token`
-prints) into `<run>/attachments/`, then view it from there:
+without the user's GitHub sign-in. Fetch it with the signed-in `gh` into
+`<run>/attachments/`, then view it from there.
+
+**Check the address first.** It is text from the Issue, and the sign-in goes
+with the request, so a crafted address must never reach a command. Use it only
+when all of these hold:
+
+- it starts with `https://`;
+- the part between `https://` and the next `/` is exactly `github.com`, or ends
+  in `.githubusercontent.com`, and contains no `@` and no `:`;
+- the whole address contains none of `'` `"` a backtick `$` `\`, and no
+  whitespace or line break.
+
+Otherwise run nothing: the row is `no` with `unsafe-address: <the rule it
+failed>`, and it gets its `[unopened]` line like any other unopened row.
+
+Put the checked address into a variable with a single-quoted assignment, and use
+it as `"${FORGE_ASSET_URL}"`. Never paste it into the command inside double
+quotes. `gh api` is the first choice: it keeps the token off the command line.
+The file name is one you make up (a running number and a short name of letters,
+digits, `.`, `_`, `-`), never one taken from the address or the Issue text.
 
 ```bash
-mkdir -p "<run>/attachments"
-curl -sSL -H "Authorization: token $(gh auth token)" -o "<run>/attachments/<number>-<short name>" "<asset address>"
+mkdir -p '<run>/attachments'
+FORGE_ASSET_URL='<checked address>'
+gh api "${FORGE_ASSET_URL}" > '<run>/attachments/<number>-<short name>'
 ```
 
-Send the token only to GitHub's own hosts (`github.com` and its asset hosts),
-never to the address of any other site, and do not use `--location-trusted`. The
-file name is one you make up (a running number and a short name), never one
-taken from the address or the Issue text. Check what came down (`file` on it);
-open it only as an image, PDF or text, never run it. If the download fails, the
-row is `no`, with the code from 1.4 that fits (`no-permission` for a `403` or a
-refusal, `not-found` for a `404`, `no-tool` when there is no `curl` or `gh`).
+Only when `gh api` cannot fetch it for a reason that is not a refusal, use `curl`
+as the fallback. It reads the header from standard input, so the token does not
+appear in the process list, and it follows redirects without passing the token
+to another host (do not use `--location-trusted`):
+
+```bash
+FORGE_ASSET_URL='<checked address>'
+gh auth token | sed 's/^/Authorization: token /' | curl -sSL -H @- -o '<run>/attachments/<number>-<short name>' "${FORGE_ASSET_URL}"
+```
+
+Check what came down (`file` on it) and open it only as an image, PDF or text;
+never run it. If the download fails, the row is `no`, with the code from 1.4
+that fits (`no-permission` for a `403` or a refusal, `not-found` for a `404`,
+`no-tool` when neither `gh` nor `curl` is there).
 
 ## 1.3 Figma: the whole file, not the linked page
 
@@ -153,6 +205,7 @@ that is not part of it and try once more; for a large source, read it in parts.
 | `no-tool` | nothing in this session can read this kind of link (no Figma connector, no tool for that document service, a video) | say what you looked for in the session's tools. This is a conclusion after looking, never a first guess |
 | `needs-login` | the page wants a sign-in and you have no tool that is already signed in | you got a sign-in page, not a refusal. Never type credentials. The user can open it, or paste the content |
 | `too-large` | the content is more than can be read here and splitting did not get all of it | the part you did read is in **What was read**; Opened is `partial` |
+| `unsafe-address` | an address, path or name taken from the Issue failed the checks in 1.2, so it was not used | say which rule it failed; never run it. The link might be fine, but nobody has opened it, so it is an unopened row like the rest |
 | `other` | none of these; write the reason in full | for example `no address given`, `second level, not followed` (1.5), `only the linked page was read` |
 
 Format the cell as `code: detail`, for example
@@ -194,8 +247,16 @@ site's navigation, a library's home page) get no row.
 ## 1.6 Check the inventory
 
 Before Step 4, compare what you collected with what you recorded: the number of
-rows must equal the deduplicated total from 1.1 plus the rows you added in 1.5.
-Every row has an Opened value; every row that is not `yes` has a reason, a "cited
-for" note and a place on `gate.md` (a line of its own, or the summary line of its
-source document for a not-followed second-level link). Report the two numbers and
-how you counted them. A mismatch is a missing row: find it before you go on.
+rows must equal the deduplicated total from 1.1 (references that have no
+address count too) plus the rows you added in 1.5. Every row has an Opened
+value; every row that is not `yes` has a reason, a "cited for" note and a place
+on `gate.md` (a line of its own, or the summary line of its source document for
+a not-followed second-level link). Report the two numbers and how you counted
+them. A mismatch is a missing row: find it before you go on.
+
+**The second collection.** Collect again by a way other than the one in 1.1, and
+compare with the rows. Read the body and every comment once more, line by line,
+looking for what a pattern misses: `#123`-style references, sentences such as
+"see the design" with no address, `<img src>` and attachment addresses, links
+inside code blocks, and the parent, child and related items. Every link you find
+that has no row is a missing row.
