@@ -20,18 +20,33 @@ thread, a review, a comment, a finding, a line): they are **never added**, and n
 unless the rule says so. The ten counts below are the ones the look-back gives; the first seven
 are the ones the design asks for.
 
-**C1. Rework** (R4, R7, R9, H1). Five numbers, never added, because they are different things:
+**C1. Rework** (R4, R7, R9, H1). Six numbers, never added, because they are different things:
 1. fix rounds: the files `task-*-findings-*.md`, one for each round of must-fix findings that
    went back to the implementer, plus one if `final-findings.md` exists (the fix wave after the
    review of the whole branch). The findings in them are counted in C5, not here;
-2. send-backs: the lines that start `re-send:` in every `task-*-sendbacks.md` (a report or a
-   review that went back for something missing; not a fix round);
-3. tasks withdrawn after a commit: the rows of `progress.md` whose `Status` is `withdrawn` and
+2. send-backs: the lines that start `send-back:` in every `task-*-sendbacks.md` (a message to the
+   implementer before any review, because its report or record was incomplete; not a fix
+   round);
+3. re-sends: the lines that start `re-send:` in the same files (a review that was sent again,
+   because it was of an old commit or was not whole; not a fix round, not a send-back):
+
+   ```bash
+   find '<run>/tasks' -maxdepth 1 -name 'task-*-sendbacks.md' -exec grep -h -c '^send-back:' {} + | awk '{n+=$1} END{print n+0}'
+   find '<run>/tasks' -maxdepth 1 -name 'task-*-sendbacks.md' -exec grep -h -c '^re-send:' {} + | awk '{n+=$1} END{print n+0}'
+   find '<run>/tasks' -maxdepth 1 -name 'task-*-sendbacks.md' -exec grep -h -c -v -E '^(send-back|re-send):' {} + | awk '{n+=$1} END{print n+0}'
+   ```
+
+   The third command counts the lines that start with neither prefix (a blank line is one):
+   when it is not 0, say how many and that they are in neither number. `grep -c` prints 0 and
+   exits with status 1 when nothing matches: the 0 is the number, not a failure (here and in the
+   commands below). The commands use `find`, not a shell pattern: a pattern with no match is an
+   error in some shells;
+4. tasks withdrawn after a commit: the rows of `progress.md` whose `Status` is `withdrawn` and
    whose `Commit` is not `none`;
-4. answers recorded at the gate: the lines of `answers.md`, by the kind of the ID (`T-`, `P-`,
+5. answers recorded at the gate: the lines of `answers.md`, by the kind of the ID (`T-`, `P-`,
    `D-`, `PL-`). Each can have sent a row back to the design or the plan, and the file does not
    say which did: this is not a count of rebuilds;
-5. commits after the PR was opened: the rows of `commits.tsv` whose date is later than the PR's
+6. commits after the PR was opened: the rows of `commits.tsv` whose date is later than the PR's
    `createdAt`. Dates, not pushes: a rebase rewrites dates. Both are UTC `...Z` strings and compare
    as text:
 
@@ -39,9 +54,11 @@ are the ones the design asks for.
    awk -F '\t' -v c='<createdAt>' '$2 > c' '<state>/commits.tsv' | wc -l
    ```
 
-**C2. Re-verification** (H6, R11). `statuses.tsv` has one row for each time the status
-`forge/verify` was set on a commit. A row is a status setting, not a run of `/forge:verify`: one run
-can set it more than once on a head:
+**C2. Re-verification** (H1, H6, R11). `statuses.tsv` has one row for each time the status
+`forge/verify` was set on a commit. H6 asks for the commits that H1 listed, so every number here
+that comes from `statuses.tsv` is `not counted` when H1 or H6 is `not readable` (a commit that H1
+did not list has no status in the file). A row is a status setting, not a run of `/forge:verify`:
+one run can set it more than once on a head:
 
 ```bash
 wc -l < '<state>/statuses.tsv'
@@ -118,24 +135,41 @@ thread that holds it are two rows.
    start with `<!-- forge:retro -->` and `<!-- forge:deferred-findings -->`):
 
    ```bash
-   jq -s '[.[] | select((.body | startswith("<!-- forge:retro -->") or startswith("<!-- forge:deferred-findings -->")) | not)] | group_by(.type // "unknown") | map({type: (.[0].type // "unknown"), n: length})' '<state>/comments.jsonl'
+   jq -s '[.[] | select(((.body // "") | startswith("<!-- forge:retro -->") or startswith("<!-- forge:deferred-findings -->")) | not)] | group_by(.type // "unknown") | map({type: (.[0].type // "unknown"), n: length})' '<state>/comments.jsonl'
    ```
 
-4. findings of the task reviews and of the final review, counted the way `/forge:implement` writes
-   them (R7). **must-fix**: the headings (lines that start with `#`) of the files
-   `task-*-findings-*.md` and `final-findings.md`, one heading to a finding. **minor**: the
-   non-blank lines under the `Task <n>` headings of `minor.md`, one finding to a line, as the
-   reviewer reports them. Count each a second way and write both numbers: the lines that hold
-   `[must-fix]` in those findings files, and the lines that hold `[minor]` in `minor.md`. When
-   the two numbers of a pair differ, use the first (the headings; the non-blank lines), say that
-   they differ, and name the file:
+4. findings of the task reviews and of the final review (R7). The reviewer reports one finding to
+   a line that starts `[must-fix]` or `[minor]` (`/forge:implement`, `references/3-reviewer-prompt.md`
+   3.3), and the writer copies those lines into the findings files, one finding to a heading. A
+   heading count is not safe alone: a heading can be a title, a `#` line inside a fenced block,
+   or a minor finding that the final wave took in ("cheap and safe",
+   `references/4-final-review.md` 4.4). So both are counted for each file, and **the tagged
+   count is the number**:
+   - **must-fix**: the lines that hold `[must-fix]` in `task-*-findings-*.md` and
+     `final-findings.md`;
+   - **minor**: the lines that hold `[minor]` in `minor.md`. A `[minor]` line in
+     `final-findings.md` is a minor finding that the final wave took in: write it apart, and do
+     not add it to the first;
+   - the headings (lines that start with `#`) of each file, and in `minor.md` the non-blank
+     lines under the `Task <n>` headings, are written beside them. Write both numbers whenever
+     they differ, and name the file. Only when a file has headings or lines and no tag at all is
+     its second number the one to use, and the Note says that the file is untagged.
+
+   `minor.md` is written when the first task is approved with a minor finding. When `tasks/`
+   exists and `minor.md` does not, no minor finding was made: the count is a real 0, and the
+   command prints it:
 
    ```bash
-   cat '<run>'/tasks/task-*-findings-*.md '<run>'/tasks/final-findings.md 2>/dev/null | grep -c -E '^#+ '
-   cat '<run>'/tasks/task-*-findings-*.md '<run>'/tasks/final-findings.md 2>/dev/null | grep -c -F '[must-fix]'
-   awk '/^#+ /{next} NF{n++} END{print n+0}' '<run>/tasks/minor.md'
-   grep -c -F '[minor]' '<run>/tasks/minor.md'
+   find '<run>/tasks' -maxdepth 1 \( -name 'task-*-findings-*.md' -o -name 'final-findings.md' \) | sort | while IFS= read -r f; do printf '%s\t%s\t%s\t%s\n' "$(basename "$f")" "$(grep -c -E '^#+ ' "$f")" "$(grep -c -F '[must-fix]' "$f")" "$(grep -c -F '[minor]' "$f")"; done
+   if [ -f '<run>/tasks/minor.md' ]; then awk '/^#+ /{next} NF{n++} END{print n+0}' '<run>/tasks/minor.md'; grep -c -F '[minor]' '<run>/tasks/minor.md'; else echo 0; echo 0; fi
    ```
+
+   The first command prints, for each findings file, its name, its headings, its `[must-fix]`
+   lines and its `[minor]` lines; no line at all means that no findings file exists (a counted 0
+   when `tasks/` exists). The second prints the non-blank lines and the `[minor]` lines of
+   `minor.md`, or 0 and 0. The must-fix number is the sum of the third column; the headings number
+   is the sum of the second, written only beside it when it differs; the `[minor]` lines of the
+   row `final-findings.md` are the minor findings that the final wave took in;
 
 5. findings that `/forge:finalize` set aside: the bullets of its deferred-findings comment (H5),
    and the lines of `gate.md` that end `-- finalize: <file>:<line>`; its security findings: the
@@ -208,7 +242,7 @@ for it (G2): until then it is a difference.
 | several findings about one shared component, state or file | C5 | trace (Shared code touched), plan (check scope), implement (the reviewer) |
 | a thread resolved with no reply | C5 | watch (it answers a thread before it resolves it) |
 | a provisional decision that the gate overturned | C4 | the step that made it: trace (the order rule), design, plan, implement (rulings) |
-| a task with more than one fix round, a blocked task, or send-backs; the same kind of mistake in two tasks (read `lessons.md`) | C1, R7 | implement (the brief lacked a fact; the lesson was not carried to the next brief) |
+| a task with more than one fix round, a blocked task, a send-back or a re-send; the same kind of mistake in two tasks (read `lessons.md`) | C1, R7 | implement (the brief lacked a fact; the lesson was not carried to the next brief) |
 | unverified items that were still there at the approval | C3 | verify (what it could not try, and the preparation that was missing) |
 | a `[blocked]` line, a refused call, or a refused call with no line in `gate.md` | C7 | the skill that was stopped; every skill (the stopped action is recorded, not skipped) |
 | a link that was not opened | C9 | trace |

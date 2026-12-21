@@ -75,8 +75,8 @@ later call keeps an earlier ID for the same thing and never reuses one. A `retro
 
 ## 3.2 Check it (G8)
 
-1. **Credentials.** The shapes of 1.4, in `retro.md`, in `comment.md` once it exists, and in
-   `gate.md` after 3.4. Any hit is replaced by `<redacted>` in the file, and the command is run
+1. **Credentials.** The shapes of 1.4, in `retro.md` here, and in `comment.md` (3.3) and `gate.md`
+   (3.4) when those exist. Any hit is replaced by `<redacted>` in the file, and the command is run
    again until it prints nothing:
 
    ```bash
@@ -88,8 +88,9 @@ later call keeps an earlier ID for the same thing and never reuses one. A `retro
    - Pick two counts and make them again from the raw files a second way (the rows of
      `statuses.tsv` against the commits that have a status; the thread states against the total;
      the `unverified` key of a `result.json` against its entries).
-   - The findings of C5.4 are counted two ways, by heading and by `[must-fix]` or `[minor]` line:
-     check that both numbers are in `retro.md`, and that a difference between them is said.
+   - The findings of C5.4 are counted two ways, by heading and by `[must-fix]` or `[minor]` line,
+     and the tagged number is the one given: check that both numbers are in `retro.md` for each
+     file where they differ, and that the difference is said.
    - For each `Why it did not`, reopen the step's text and check that the sentence is there (or,
      for `no rule`, that you searched for the words you say).
    - For each problem, check that the Issue, the design or Figma does not ask for what you call a
@@ -98,9 +99,6 @@ later call keeps an earlier ID for the same thing and never reuses one. A `retro
      every 0 is a counted zero (a file that its writer defines as "none", said so in the rule),
      not an unread source.
    - Look at 2.2 once more for a signal you did not write down.
-   - The tables of `comment.md` against `retro.md`: every `X-` is in exactly one row of the
-     problem table, every `F-` in exactly one row of the proposal table, and the rows add up to
-     the number of problems and of proposals in `retro.md`.
    - A number given from a stretch of the session record that was summarised says that it is of
      the rest only.
 3. **A second call.** Read the moved-aside `retro.md` and, for each earlier proposal, write
@@ -166,8 +164,33 @@ problem goes into a cell. A look-back with no problem has no rows in the table a
 the table, which signals of 2.2 it looked at, as a count: `Signals looked at: <n> of <m>`.
 
 No name of a person (`human` and `bot` only), no copied text of a comment, a log or a commit
-message, no secret, no file path, no name that a person gave a device. Check it by shape: under
-10,000 bytes (`wc -c '<state>/comment.md'`), the marker once, and the check of 3.2 step 1 on it.
+message, no secret, no file path, no name that a person gave a device.
+
+**Check `comment.md` before it goes anywhere.** It exists only now, so this is the check of its
+shape and of its agreement with `retro.md`. Do all of it, repair what is wrong in the file, and do
+it again until it is clean:
+
+- the size and the marker (under 10,000 bytes, the marker once, on the first line):
+
+  ```bash
+  wc -c '<state>/comment.md'
+  grep -c -F '<!-- forge:retro -->' '<state>/comment.md'
+  head -n 1 '<state>/comment.md'
+  ```
+
+- the credential shapes of 3.2 step 1, this time on `comment.md`; it prints nothing when clean:
+
+  ```bash
+  grep -n -i -E -f '<state>/credential-patterns.txt' '<state>/comment.md'
+  ```
+
+- its tables against `retro.md` (a cell holds no ID, so count in `retro.md`): each row of the
+  problem table has the number of `X-` items that carry that step, that why-word and that coverage
+  item, each row of the proposal table the number of `F-` items that carry that where, and the
+  numbers of the rows add up to the number of problems and of proposals in `retro.md` (an item
+  that is in no row, or in two, is a mistake); and every number of the first table is the number
+  that `retro.md` gives for that count (a number that is `not counted` there is not a number
+  here).
 
 **Alone, ask first, once.** Show the user the table of the comment, the proposals with their
 content (what each changes and what it gives up), and ask one question with two parts: (a) post

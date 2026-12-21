@@ -319,6 +319,7 @@ see what was read.
 |---|---|
 | `sources.md` | the list of sources and what became of each (1.1); every count names rows of it |
 | `commits.tsv`, `statuses.tsv`, `checks.tsv` | the PR's commits, the `forge/verify` statuses and the failing check runs of each commit (1.3) |
+| `failed.<row>` (`failed.H3`, `failed.statuses-<sha>`) | one empty file for each call of 1.3 that failed and has not worked since; the file is made when the call fails and removed when a retry works (1.3) |
 | `reviews.jsonl`, `threads.jsonl`, `comments.jsonl`, `pr-body.md` | the reviews, the review threads, the PR conversation and the PR body (1.3) |
 | `session.txt` | what the session record gave: counts, and the redacted lines you classified (1.5); never copied into a comment |
 | `comment.md` | the comment of 3.3 |
@@ -358,5 +359,5 @@ Each is defined where it is used, with what reads it. They stay as written, in e
 | the lines of `answers.md`; the keys of `approval` (`sha`, `at`, `unverifiedAccepted`) | `/forge:develop`; `/forge:design` and `/forge:plan` define the line | this skill |
 | the headings and markers of the PR body (`forge:finalize`, `forge:verify`, `Differences from the design`, `Unopened links`, ...) | `/forge:finalize` (`references/3-body.md`, 3.4) | this skill (1.3, 2.1) |
 | the rows of `asked.tsv` (id, a tab, the reply id or `-`, a tab, the head) | `/forge:watch` | this skill |
-| the file names `task-<n>-findings-<k>.md`, `final-findings.md`, `task-<n>-sendbacks.md`, `lessons.md`, `minor.md`; one heading to a finding in a findings file; the lines `re-send: <why>`, `- Task <n>: ...` and `[minor] ...`; the heading `Task <n>` in `minor.md` | `/forge:implement` (`references/2-implementer-prompt.md` 2.4, `references/3-reviewer-prompt.md` 3.4, `references/4-final-review.md` 4.4) | this skill |
+| the file names `task-<n>-findings-<k>.md`, `final-findings.md`, `task-<n>-sendbacks.md`, `lessons.md`, `minor.md`; one heading to a finding in a findings file; the lines `send-back: <what was missing>` and `re-send: <why>` (two different things, counted apart), `- Task <n>: ...` and `[minor] ...`; the heading `Task <n>` in `minor.md` | `/forge:implement` (`references/2-implementer-prompt.md` 2.4, `references/3-reviewer-prompt.md` 3.4, `references/4-final-review.md` 4.4) | this skill |
 | the words of the two tables of the comment: the step names, `no rule`, `rule not followed`, `step not run`, `could not run`, `G1` to `G12` or `new`, `forge skill`, `CLAUDE.md`, `memory` | `references/2-analyze.md` (2.3, 2.4), `references/3-report.md` (3.3) | people |
