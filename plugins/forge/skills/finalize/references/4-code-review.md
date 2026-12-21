@@ -600,7 +600,7 @@ since nothing durable was written.
 ## 3.9 Cleanup
 
 Whichever way Step 3 ends, drop the state files before moving on, mirroring
-the Cleanup section of the watch command. Leaving them behind lets a later run
+the cleanup of `/forge:watch` (5.5 in its `references/5-finish.md`). Leaving them behind lets a later run
 on the same PR read a stale baseline. Run this **after** 3.8 — it deletes the
 deferred buffer, so posting the comment first is what makes deferring durable
 rather than just delayed:

@@ -275,7 +275,7 @@ test('isMergeCommand: eval, sh -c and gh alias without a gh word are not candida
     assert.equal(isMergeCommand(c), false, c);
 });
 
-test('isMergeCommand: the sh in a .sh file name is not a shell (finalize.md Step 2 env block)', () => {
+test('isMergeCommand: the sh in a .sh file name is not a shell (the env block of finalize\'s code-review step)', () => {
   // The block sources review-env-$PR_NUMBER.sh, cuts a column with -c4-, and calls gh: three things that
   // each looked like a shell started with -c.
   const envBlock = [

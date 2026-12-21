@@ -5,9 +5,10 @@ section *`/forge:review-pr` cases (09–12)* is about them. That section covers
 cases `09`–`12`. Case `13` covers `/forge:review-design` on a forge spec, and its
 section, *`/forge:review-design` on a forge spec (13)*, comes last.
 
-The report-only behaviour of `/forge:review-design` as of `commands/review-design.md`
-at commit `d303cbf`, recorded before stage 2 moves the command into a skill.
-Stage 2 passes when no case scores below the numbers recorded here.
+The report-only behaviour of `/forge:review-design` as of its command file at
+commit `d303cbf` (that file has since become `skills/review-design/`), recorded
+before stage 2 moved the command into a skill. Stage 2 passes when no case scores
+below the numbers recorded here.
 
 ## Run
 
@@ -50,7 +51,8 @@ number below.
 
 Recorded 2026-09-17. Claude Code 2.1.274 before and after every run, agent
 `claude-opus-5`, judge `sonnet`, forge 1.6.6, repository at `3bcd6a1` with this
-suite uncommitted, `commands/review-design.md` identical to `d303cbf`.
+suite uncommitted, the command file of `/forge:review-design` (now `skills/review-design/`)
+identical to `d303cbf`.
 
 The full run was stopped by the host for low memory during `07`. Cases `01`–`06`
 come from that run — all 36 of their runs completed without error — and `07`
@@ -215,7 +217,7 @@ Defects in the command's own output. They are recorded rather than graded.
 
 ## Stage 2a: skill migration
 
-`commands/review-design.md` moved into `skills/review-design/` (`SKILL.md` and
+The command file of `/forge:review-design` moved into `skills/review-design/` (`SKILL.md` and
 four files under `references/`) with its text unchanged apart from the
 checklist, the contents lists and the two self-location passages. Checked
 against this baseline on 2026-09-17: Claude Code 2.1.274 before and after

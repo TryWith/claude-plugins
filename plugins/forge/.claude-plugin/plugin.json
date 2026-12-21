@@ -1,7 +1,7 @@
 {
   "name": "forge",
   "version": "2.2.0",
-  "description": "Workflow plugin that reviews superpowers design documents, prepares pull requests for their final human review, then orchestrates commit-push-pr / code-review --fix / conditional security-review and watches CI / review status after PR creation, auto-fixing issues until ready to merge.",
+  "description": "Skills that take a GitHub Issue to a verified pull request — trace, design, plan, implement, finalize, verify, watch and retro — chained by /forge:develop, which stops only at a gate before the merge. Also reviews design documents and prepares pull requests for their final human review. Claude Code hooks guard against a stale verification and an unapproved merge.",
   "author": {
     "name": "TryWith Engineering",
     "email": "info@trywith.co.jp",
@@ -19,7 +19,11 @@
     "trywith",
     "spec",
     "design-review",
-    "pr-review"
+    "pr-review",
+    "develop",
+    "trace",
+    "verify",
+    "retro"
   ],
   "license": "Apache-2.0"
 }

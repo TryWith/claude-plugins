@@ -228,8 +228,8 @@ below a directory named `review-design`. With `docs/superpowers/` in
 `.gitignore`, which is how this repository keeps design documents out of git,
 a fresh clone has no design documents at all: Stages 1 and 2 print nothing and
 those files are Stage 3's **only** lines. So **exclude the files of the plugin
-this command ships in — its `commands/` files and every file under its
-`skills/` directory**, on the same terms as the `CLAUDE.md` hits and for a
+this command ships in — every file under its `skills/`
+directory**, on the same terms as the `CLAUDE.md` hits and for a
 sharper reason: a file that *describes* this reviewer is not a document *for*
 it, and offering it puts a question to the user whose only honest answer ends
 the run with nowhere to go.

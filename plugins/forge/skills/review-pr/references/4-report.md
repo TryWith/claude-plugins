@@ -23,8 +23,8 @@ Create it with `mkdir -p`. In a linked worktree, also write a file
 printf '*\n' > "$(git rev-parse --path-format=absolute --show-toplevel)/.forge/.gitignore"
 ```
 
-`/forge:finalize` and `/forge:watch` stage with `git add .`, and so do many
-people by hand; without this file that sweeps the package — environment
+`/forge:finalize` and `/forge:watch` stage by file name, but people and other
+tools stage with `git add .`; without this file that sweeps the package — environment
 URLs, test-account names — into the next commit and push.
 
 Take `<owner>/<repo>` from the PR's `url` field fetched in Step 1.1,

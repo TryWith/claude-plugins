@@ -1,4 +1,4 @@
-// Checks the shell blocks written in forge's own commands and skills against the merge gate.
+// Checks the shell blocks written in forge's own skills against the merge gate.
 // Run with: node --test plugins/forge/hooks/
 //
 // The PreToolUse hook in forge-guard.mjs refuses a merge candidate while a forge run is active:
@@ -6,9 +6,7 @@
 // The check reads the raw text, so a comment that says "merge" in a block that calls `gh` makes the
 // whole command a candidate and the hook refuses it, although no merge is meant. A skill author
 // cannot see that by reading the block. This test finds it: it takes every fenced bash/sh block
-// from plugins/forge/skills/**/*.md (and from plugins/forge/commands/*.md, should that directory
-// come back: every command has been moved into a skill, so it is gone today) and asserts that
-// isMergeCommand(block) is false.
+// from plugins/forge/skills/**/*.md and asserts that isMergeCommand(block) is false.
 //
 // A block that really is meant to merge goes in INTENDED_MERGE, named by the file (relative to the
 // repository root) and the block's text (trimmed), not by a line number, so editing the lines above
@@ -73,14 +71,11 @@ function markdownFilesUnder(dir) {
   return files;
 }
 
-// Every shell block in the plugin's commands and skills, as { key, rel, text } with key `<path>:<line>`
+// Every shell block in the plugin's skills, as { key, rel, text } with key `<path>:<line>`
 // (for messages) and rel the path relative to the repository root.
 function allBlocks() {
-  const files = [];
-  for (const sub of ['commands', 'skills']) {
-    const dir = path.join(PLUGIN_DIR, sub);
-    if (fs.existsSync(dir)) files.push(...markdownFilesUnder(dir));
-  }
+  const dir = path.join(PLUGIN_DIR, 'skills');
+  const files = fs.existsSync(dir) ? markdownFilesUnder(dir) : [];
   files.sort();
   const found = [];
   for (const file of files) {
@@ -131,9 +126,8 @@ test('extractShellBlocks reads an unterminated block as no block', () => {
 });
 
 test('the scan reaches the plugin files', () => {
-  // A scan that silently finds nothing would pass everything below. The plugin's commands have all
-  // moved into skills, and the skills have shell blocks, so finding none means the extractor or the
-  // paths are wrong.
+  // A scan that silently finds nothing would pass everything below. The skills have shell blocks, so
+  // finding none means the extractor or the paths are wrong.
   const keys = allBlocks().map((b) => b.key);
   assert.ok(keys.some((k) => k.startsWith('plugins/forge/skills/')), 'no shell block found under skills/');
   assert.ok(keys.some((k) => k.startsWith('plugins/forge/skills/watch/')), 'no shell block found in the watch skill');
@@ -153,7 +147,7 @@ function classifyCandidates(blocks) {
   return { offenders, stale: entries.filter((e) => !e.used).map((e) => `${e.file}: ${e.text}`) };
 }
 
-test('no shell block in a forge command or skill is a merge candidate', () => {
+test('no shell block in a forge skill is a merge candidate', () => {
   const { offenders } = classifyCandidates(allBlocks());
   assert.deepEqual(
     offenders,

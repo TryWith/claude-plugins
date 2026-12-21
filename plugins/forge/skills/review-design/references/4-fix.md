@@ -217,7 +217,7 @@ Writing exactly once per pass is deliberate. The file is only ever changed as
 one batch of targeted edits: a session interrupted anywhere in Sections 3-6
 leaves it exactly as the previous pass left it, and a completed batch applies
 every answer at once. That is why this command keeps no state files. (It is
-also what makes it different from `finalize.md`, whose loop commits and pushes
+also what makes it different from `/forge:finalize`, whose loop commits and pushes
 on every iteration and therefore does need `.git/forge/` state.)
 
 The batch itself is **not** atomic — it is several targeted edits, and one can
@@ -356,7 +356,7 @@ that the *question* is not asked again, not that the *defect* stops counting.
 Without the split, the one case the rules do not name — an answered-with-a-
 change finding the re-review still sees — is as readable as `READY` over an
 open `Ask` as it is as `NOT READY` forever.
-`finalize.md` carries the same rule for the same reason — without it the loop
+`/forge:finalize` carries the same rule for the same reason — without it the loop
 ping-pongs on one contested finding until the cap fires.
 
 A **new `Fix now`** goes back to Section 6 like a new `Ask`: it is put on a
@@ -391,7 +391,7 @@ Count the passes yourself. The count lives in your context alongside
 bash block may run as a separate shell, and this command writes no state files.
 Start it at 1 the first time you reach this section, and add one each time you
 return to it. Before going back to Section 6, stop when the count is
-**greater than or equal to** the cap — the same `-ge` test `finalize.md` uses,
+**greater than or equal to** the cap — the same `-ge` test `/forge:finalize` uses,
 so the default cap of 3 allows three passes and no fourth.
 
 The count is the **one** carried value with no anchor outside your context:
@@ -423,13 +423,13 @@ a count you cannot read is a count that may already be past 3. Reading an empty
 transcript as "cannot establish" would fail the loop closed on its very first
 pass and apply nothing at all.
 
-The cap is **3, fixed** — lower than the review loop in `finalize.md`, which
+The cap is **3, fixed** — lower than the review loop in `/forge:finalize`, which
 allows 10. Code has CI as an outside judge; a design document does not. Each extra pass is the same context
 re-reading prose it just wrote, and the returns fall off quickly. **The only
 information entering the loop from outside is the answers the user gave.**
 
 That sentence is also why this cap takes **no environment override**, where the
-caps in `finalize.md` and `watch.md` do. What those two bound is **waiting on
+caps in `/forge:finalize` and `/forge:watch` do. What those two bound is **waiting on
 something external** — a code-review agent, a CI run — whose speed only the
 operator knows, so an override there has a setting worth typing. This cap bounds
 this context re-reading its own prose. Raising it cannot add information the
