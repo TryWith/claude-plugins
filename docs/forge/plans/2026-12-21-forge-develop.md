@@ -26,6 +26,11 @@
 - スキルにマージの手順を書かない。`git add .` を使わず、ファイルを名指しで加える。
 - `forge:develop` から呼ばれた時は、関門（マージの前）以外では止まらない。聞くべきことは `gate.md` に積む。
 - `version` は、実際に呼んで試す直前（Task 15）に 1 回だけ上げる。
+- 設計書 16 章の G2・G8・G12 は、全部のスキルの冒頭の「決まり」の節に、そのスキルの言葉で書く（共有ファイルは作らない）。
+  - G2：差や違和感を自分で片付けず、`gate.md` に積む。
+  - G8：言い切る前の確かめ（検査の列挙と実行の突き合わせ、時刻は `date`、原因は再現してから、子エージェントの報告は確かめてから伝える、道具が無くても飛ばさず未確認、決まりを先に読む、反証の見直し）。
+  - G12：選択肢は中身を書く、方針を変える時は前の提案を取り下げる。
+- run に `ledger.md`（G7：作った・変えた・消したデータとコンテナ、変える前の値、戻すか残すか）を持つ。
 
 ## Review Focus
 
@@ -145,7 +150,7 @@ Codex の manifest に `"hooks": {}` を足す。
 - Create: `plugins/forge/skills/trace/references/1-links.md`、`2-table.md`、`3-provisional.md`
 
 **Interfaces:**
-- Produces: `<run>/trace.md`。節は「Link inventory」（列：Link / Kind / Opened / Why not opened / What was read）、「Sources found in the repository」、「Trace table」（列：ID / Screen / State / Action / Permission / Source / Notes。ID は `T-001` の形）、「Provisional decisions」（列：ID / Conflict / Chosen / Order rule applied / Reason）、「Not found」。Task 4・5・7・10・11 がこの節の名前と ID の形を読む。
+- Produces: `<run>/trace.md`。節は「Link inventory」（列：Link / Kind / Opened / Why not opened / What was read）、「Sources found in the repository」、「Trace table」（列：ID / Screen / State / Action / Permission / Transition / Source / Notes。ID は `T-001` の形）、「Shared code touched」（列：Component / Used by / Covered by rows。G1）、「Provisional decisions」（列：ID / Conflict / Chosen / Order rule applied / Reason）、「Not found」。Task 4・5・7・10・11 がこの節の名前と ID の形を読む。
 
 - [ ] **Step 1: `SKILL.md` を書く。** frontmatter は `name: trace`、`description`（Issue のリンクを全部開いて照合表を作る、と書く）、`argument-hint: "<issue number or URL>"`。本文に書くこと：
   - 単独かどうかの見分け方（`<run>/active` があるか）と、単独の時はその場で聞き、develop の時は `gate.md` に積むこと。
@@ -153,6 +158,8 @@ Codex の manifest に `"hooks": {}` を足す。
   - 状態の列には、少なくとも次を数える：空、読み込み中、成功、保存失敗、権限なし（403）、見つからない（404）、入力エラー（422）、回数制限（429）、結果不明（通信が切れた）、破棄の確認。
   - 仮に決める順（Global Constraints）。
   - 根拠を確かめずに「不具合」と書かない。
+  - 照合の前に、リポジトリの決まり（用語集、番号の数え方など）を読む（G8）。
+  - 変える見込みの共通部品は、使っている所を全部調べて「Shared code touched」に書く（G1）。
 - [ ] **Step 2: references を書く**（1：リンクの集め方と、開けなかった理由の分類／2：照合表の作り方と状態の一覧／3：仮に決める規則と `gate.md` への積み方）。
 - [ ] **Step 3: 確かめる** — Run: `node scripts/check-marketplace.mjs && claude plugin validate plugins/forge --strict && ! rg -n '[\p{Hiragana}\p{Katakana}\p{Han}]' plugins/forge/skills/trace` / Expected: すべて成功（日本語が 0 行）
 - [ ] **Step 4: コミット** — `git add plugins/forge/skills/trace` → `git commit -m "feat(forge): add the trace skill"`
@@ -169,6 +176,7 @@ Codex の manifest に `"hooks": {}` を足す。
   - 照合表で決まらない所だけを扱う。
   - 「どこに・どう残るか」まで書く。
   - 変更の大きさで、設計書の長さを変える。
+  - データの状態の組み合わせ（公開状態 × 保存、削除 × 参照など）を、扱う表として書く（G10）。
   - 書いた後に `/forge:review-design <path>` を呼ぶ。develop から呼ばれた時は `--report-only` で呼び、指摘は自分で直す。
   - 設計書をコミットする。
 - [ ] **Step 2: 確かめる** — Task 3 Step 3 と同じコマンドを `skills/design` に向けて流す。
@@ -186,6 +194,8 @@ Codex の manifest に `"hooks": {}` を足す。
   - 照合表の全部の ID が、どれかのタスクの `Trace rows` に入っているかを確かめる手順を書く。抜けていればタスクを足す。
   - 動きを変えるなら、OpenAPI と資料の更新をタスクにする。
   - ファイルはパスだけで示す。コミットの書き方はそのリポジトリに合わせる。
+  - 共通部品を変えるタスクには、使っている画面を確認の範囲として書く（G1）。
+  - 計画に書く確認の手順は、この環境で実行できるかを先に確かめる（G6）。
   - 書いた後に `/forge:review-design` を呼ぶ。
 - [ ] **Step 2: 確かめる**（Task 3 Step 3 と同じ）
 - [ ] **Step 3: コミット** — `git commit -m "feat(forge): add the plan skill"`
@@ -204,6 +214,11 @@ Codex の manifest に `"hooks": {}` を足す。
   - **3-reviewer-prompt**：照合表の該当する行と、Figma の値（寸法・色・文言）を受け取る。実装役の試験結果の SHA が今の HEAD と同じかを確かめる。その行に結びついた試験を自分で流す。差分の外も、その行に関わる所は読む。SuperPowers の「試験を流し直さない」には従わない。その理由（StoreBuddy で読むだけのレビューが全部通った）も英語で書く。
   - **子エージェントへの説明**：渡す前に、ファイル・値・仕様と照らす。
   - **4-final-review**：ブランチ全体を、いちばん能力の高いモデルでレビューし、直しは 1 回にまとめる。
+  - **G5**：実装役は、直す前のコードで試験が落ちることを記録する。守る仕組み（ロックなど）の試験は、仕組みを外すと落ちることを確かめる。レビュー役は、その記録があるかを見る。
+  - **G1**：レビュー役は、消した・変えた関数や部品を呼んでいる所を検索する。
+  - **G7**：データやコンテナを作ったり変えたりしたら、`ledger.md` に書く。
+  - **G11**：前のタスクのレビューで直された点を、次のタスクの指示書の「Lessons from earlier tasks」に入れる。指示書にないファイルを触る時は、`rulings.md` に理由を書く。
+  - **G8**：子エージェントの報告（試験の結果など）は、自分で流し直すか記録を見て確かめてから、事実として書く。
   - 進み具合を `progress.md` に書き、そこから再開できるようにする。
 - [ ] **Step 2: 確かめる**（Task 3 Step 3 と同じ）
 - [ ] **Step 3: コミット** — `git commit -m "feat(forge): add the implement skill"`
@@ -215,7 +230,7 @@ Codex の manifest に `"hooks": {}` を足す。
 **Interfaces:**
 - Consumes: `trace.md`、計画書、PR。`forge-guard.mjs check-head`（Task 2）
 - Produces:
-  - `<run>/evidence/<sha>/result.json`：`{"sha","status":"success|failure|pending","checks":[…],"screens":[{"id":"T-001","target","device","os","result":"pass|fail|unverified","reason"}],"unverified":n}`
+  - `<run>/evidence/<sha>/result.json`：`{"sha","status":"success|failure|pending","limits":[…],"checks":[…],"screens":[{"id":"T-001","target","device","os","result":"pass|fail|unverified","reason"}],"unverified":n}`
   - `<run>/evidence/latest`
   - 状態表示：`gh api repos/<o>/<r>/statuses/<sha> -f state=… -f context=forge/verify -f description=…`
   - PR 本文の確認結果の欄（`<!-- forge:verify:start -->` と `<!-- forge:verify:end -->` の間を書き換える。マーカーは機械が読む）
@@ -224,6 +239,9 @@ Codex の manifest に `"hooks": {}` を足す。
   - **1-baseline**：基準のコミットを決める。`check-head` で手元の HEAD と PR の最新コミットを比べ、違えば取り込む。PR が無ければ、push 済みのリモートのブランチと比べる。push はしない。push されていなければ、状態表示を付けずに手元の記録だけを書き、そのことを報告する。
   - **2-checks**：CI の定義と CLAUDE.md から、CI と同じ検査を組み立てて全部流す。変えた行のカバレッジを取る。試験件数の増減の理由を書く。落ちた試験は流し直すだけで済ませず、原因を調べる。
   - **3-targets**：設計書 9.5 の表（Web／iOS シミュレーター／Android エミュレーター／Android 実機／iOS 実機）。毎回、端末と道具を探す（`adb devices`、`xcrun devicectl list devices`、Appium）。実機はアプリの画面が変わった時だけ使う。試しているアプリの外は操作しない。足りない準備は「未確認」の理由として書く。共有のブラウザの状態は元に戻す。
+  - **G6**：失敗や食い違いは、起きた環境（ブラウザの種類など）で再現を試す。確かめ方の限界を `result.json` の `limits` と PR 本文に書く。
+  - **G7**：main を取り込んでいたら、環境（マイグレーションなど）を作り直してから確かめる。
+  - **G4**：`success` になったら `gh pr ready` で PR を「レビュー可」にする（`pending` の時は関門の承認の後）。
   - **4-evidence**：全画面 × 全状態を撮り、Figma と部品ごとに寸法を比べる。Figma のノードはリンクで示す。`forge/verify` の値は Global Constraints のとおり。最後に `check-head` をもう一度流し、`match` でなければ「未確認」として扱い、最初からやり直す。
 - [ ] **Step 2: 確かめる**（Task 3 Step 3 と同じ ＋ `grep -n 'forge/verify' plugins/forge/skills/verify/references/4-evidence.md` で、何が読むかの説明があること）
 - [ ] **Step 3: コミット** — `git commit -m "feat(forge): add the verify skill"`
@@ -241,6 +259,9 @@ Codex の manifest に `"hooks": {}` を足す。
 - [ ] **Step 1: `git mv` して frontmatter に `name: finalize` を足す。** 呼び方 `/forge:finalize` が変わらないことを、`claude plugin validate plugins/forge --strict` で確かめる。
 - [ ] **Step 2: 直す**（設計書 10.3 の表のとおり）
   - Step 0・1 の `/commit-commands:commit-push-pr` をやめる。forge 自身で、変えたファイルを名指しでコミットし、push して PR を作る。PR 本文は、`trace.md` があれば照合表から作る。無ければ差分から作る。
+  - **G4**：初めて push する前に、手元で CI と同じ検査を全部流す（CI の定義と CLAUDE.md から組み立てる。落ちたら直してから push）。PR は `gh pr create --draft` で作る。
+  - **G9**：PR 本文に「Differences from the design」（仮に決めたことを含む）と「Not touched by this PR」（マイグレーションなど）の節を持つ。
+  - **G1**：PR 本文の影響範囲は、`trace.md` の「Shared code touched」から書く。
   - 3-3 の `git add .`（今の 711 行）を、ファイルを名指しする形にする。
   - security-review の Medium/Low は、`<run>/active` がある時は `gate.md` に積み、止まらない。
   - 直しを push した後、`<run>/active` があれば、`forge:verify` に戻すことを書く。
@@ -259,6 +280,7 @@ Codex の manifest に `"hooks": {}` を足す。
   - 終わる前に `check-head` を流し、`match` でなければ「Ready to merge」と言わない。
   - `<run>/active` がある時は、人を待つもの（承認待ちの CI、人のレビュー、どう直すか分からない指摘）を `gate.md` に積み、問題の数に入れない。どう直すか分からない指摘には、スレッドで質問を返したうえで積む。
   - スレッドに返信してから解決にする今の流れは残す。
+  - **G12**：監視の時間切れや張り直しの報告は、前回から変わった所だけを書く。
 - [ ] **Step 3: 確かめる**（Task 8 Step 3 と同じものを `skills/watch` に向けて）
 - [ ] **Step 4: コミット** — `git commit -m "refactor(forge): move watch into a skill and re-verify after each push"`
 
@@ -277,6 +299,7 @@ Codex の manifest に `"hooks": {}` を足す。
   - PR のコメントには、数と、GitHub と記録から分かることだけを載せる。会話記録から拾ったことは件数だけにし、文面を引用しない。
   - 単独で呼ばれた時は、コメントする前に聞く。
   - 会話記録が読めない AI でも動く。
+  - **G12**：記録を全部読んでから数を出す。読めなかったもの（会話記録の要約しか無い部分など）は、そう書く。
 - [ ] **Step 2: 確かめる**（Task 3 Step 3 と同じ）
 - [ ] **Step 3: コミット** — `git commit -m "feat(forge): add the retro skill"`
 
@@ -294,6 +317,9 @@ Codex の manifest に `"hooks": {}` を足す。
   - **2-gate**：関門で渡すもの（確かめた SHA、`gate.md`、確認結果と画面）を報告し、ターンを終える。承認されたら `approval` を書き、`forge/verify` を必要なら `success` にする。そのうえで Figma・Outline に書き戻し、開けなかったリンクを PR 本文に足す。「マージの後に `/forge:retro` を呼ぶ」と伝え、`active` を消す。直しを頼まれたら、その行から作り直す（`stage` を design に戻す）。会話で「マージして」と言われた時だけマージし、続けて retro を流す。
   - **3-resume**：要約の後や別のセッションでは、`progress.md`・`stage`・`gate.md` から再開する。
   - 進み具合は、聞かれる前に報告する。自動モードで止められた作業は `gate.md` に積む。
+  - **G3**（2-gate の書き戻し）：書き換える前に、当たった所を「置き換える／同じ語だが別のもの／昔の文の引用」に分けた一覧を作る。書いた後に、表示を画面で確かめる（Figma は撮影、Outline は埋め込みが表示されるか）。同じことを書いているほかの文書も探す。
+  - **G2**（2-gate）：範囲の外の差や不具合は、追いかける先（Issue の下書き）を関門で出す。Issue を作るのは承認の後。
+  - **G7**（2-gate）：`ledger.md` の、作った・変えたデータとコンテナを関門で示し、戻すか残すかを聞く。
 - [ ] **Step 2: 確かめる**（Task 3 Step 3 と同じ）
 - [ ] **Step 3: コミット** — `git commit -m "feat(forge): add the develop skill"`
 
@@ -307,7 +333,7 @@ Codex の manifest に `"hooks": {}` を足す。
 - [ ] **Step 2: 確かめる** — Run: `node plugins/forge/evals/check-patterns.mjs` / Expected: PASS
 - [ ] **Step 3: 直す。**
   - 説明文と例を、forge と SuperPowers の両方の設計書を読めるように変える。
-  - 確かめる項目を足す：照合表の全 ID が設計・計画に入っているか、入力の上限とエラー応答、OpenAPI・資料の更新のタスク。
+  - 確かめる項目を足す：照合表の全 ID が設計・計画に入っているか、入力の上限とエラー応答、OpenAPI・資料の更新のタスク、データの状態の組み合わせ（G10）、共通部品の影響範囲（G1）。
 - [ ] **Step 4: 確かめる** — Run: `node plugins/forge/evals/check-patterns.mjs && claude plugin validate plugins/forge --strict` / Expected: PASS
 - [ ] **Step 5: コミット** — `git commit -m "feat(forge): review forge specs and check trace coverage"`
 
@@ -352,3 +378,4 @@ Codex の manifest に `"hooks": {}` を足す。
   - 承認の前の `gh pr merge` が拒まれる。
   - `/forge:retro` が PR にコメントを書く。
   - 結果は、コミットの SHA と一緒に記録する。
+  - [照らし合わせの表](../specs/2026-12-21-forge-develop-coverage.md) の G1〜G12 が、それぞれどのスキルのどの節に入ったかを一覧にして、表に書き足す。

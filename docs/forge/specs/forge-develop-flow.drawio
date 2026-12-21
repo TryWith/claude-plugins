@@ -13,7 +13,7 @@
           <mxGeometry x="140" y="10" width="400" height="60" as="geometry"/>
         </mxCell>
 
-        <mxCell id="trace" value="&lt;b&gt;0. forge:trace（照合）&lt;/b&gt;&lt;br&gt;・Issue 本文・コメントのリンクを全部開く&lt;br&gt;　（画像・親子 Issue・関連 PR も）&lt;br&gt;・リンク一覧：開けたか／開けなかった理由&lt;br&gt;・Figma はファイル全体の全ページを見る&lt;br&gt;・照合表：画面 × 状態 × 処理 × 権限" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
+        <mxCell id="trace" value="&lt;b&gt;0. forge:trace（照合）&lt;/b&gt;&lt;br&gt;・Issue 本文・コメントのリンクを全部開く&lt;br&gt;　（画像・親子 Issue・関連 PR も）&lt;br&gt;・リンク一覧：開けたか／開けなかった理由&lt;br&gt;・Figma はファイル全体の全ページを見る&lt;br&gt;・照合表：画面 × 状態 × 処理 × 権限 × 遷移" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
           <mxGeometry x="140" y="110" width="400" height="110" as="geometry"/>
         </mxCell>
 
@@ -33,12 +33,12 @@
           <mxGeometry x="140" y="630" width="400" height="110" as="geometry"/>
         </mxCell>
 
-        <mxCell id="verify" value="&lt;b&gt;5. forge:verify（確認）&lt;/b&gt;　基準＝PR のいちばん新しいコミット&lt;br&gt;・CI と同じ検査を全部／変えた行のカバレッジ／試験件数の増減の理由&lt;br&gt;・全画面 × 全状態：Web はブラウザ、iOS はシミュレーター、&lt;br&gt;　Android はエミュレーター、実機も AI が操作（初回の準備は人）&lt;br&gt;・Figma と部品ごとに比べる／できなかった所は「未確認」&lt;br&gt;・結果を SHA 付きで記録し、forge/verify と PR 本文に書く" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
-          <mxGeometry x="140" y="880" width="400" height="140" as="geometry"/>
+        <mxCell id="verify" value="&lt;b&gt;5. forge:verify（確認）&lt;/b&gt;　基準＝PR のいちばん新しいコミット&lt;br&gt;・CI と同じ検査を全部／変えた行のカバレッジ／試験件数の増減の理由&lt;br&gt;・全画面 × 全状態：Web はブラウザ、iOS はシミュレーター、&lt;br&gt;　Android はエミュレーター、実機も AI が操作（初回の準備は人）&lt;br&gt;・Figma と部品ごとに比べる／できなかった所は「未確認」&lt;br&gt;・結果を SHA 付きで記録し、forge/verify と PR 本文に書く&lt;br&gt;・success なら PR を「レビュー可」にする" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
+          <mxGeometry x="140" y="880" width="400" height="160" as="geometry"/>
         </mxCell>
 
-        <mxCell id="pr" value="&lt;b&gt;4. forge:finalize（PR）&lt;/b&gt;&lt;br&gt;forge 自身で push して PR を作る（本文は照合表から）／code-review の直し" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
-          <mxGeometry x="140" y="780" width="400" height="60" as="geometry"/>
+        <mxCell id="pr" value="&lt;b&gt;4. forge:finalize（PR）&lt;/b&gt;&lt;br&gt;手元で CI と同じ検査を全部流してから push し、下書きの PR を作る&lt;br&gt;（本文は照合表から）／code-review の直し" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
+          <mxGeometry x="140" y="780" width="400" height="70" as="geometry"/>
         </mxCell>
 
         <mxCell id="watch" value="&lt;b&gt;6. forge:watch（CI・指摘への対応）&lt;/b&gt;&lt;br&gt;スレッドに返信してから解決／小さな指摘も「直す」か「理由を記録」" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
@@ -65,7 +65,7 @@
           <mxGeometry x="140" y="1630" width="400" height="120" as="geometry"/>
         </mxCell>
 
-        <mxCell id="side" value="&lt;b&gt;単独でも、つないでも動く&lt;/b&gt;&lt;br&gt;・受け渡しはファイル（.forge/ の照合表・記録、docs/forge/ の設計書・計画書）&lt;br&gt;・前の工程のファイルが無ければ、自分で前の工程から済ませる&lt;br&gt;・単独で呼ばれた時はその場で聞く&lt;br&gt;・develop から呼ばれた時は止まらず、関門の一覧に積む&lt;br&gt;&lt;br&gt;&lt;b&gt;歯止め（2 つの失敗を止める）&lt;/b&gt;&lt;br&gt;&lt;u&gt;古い版を確認済みと言う&lt;/u&gt;&lt;br&gt;・指示文：言い切る前に SHA を見直す（どの AI でも）&lt;br&gt;・GitHub：forge/verify はコミットごと（どの AI でも）&lt;br&gt;・フック：Stop で止める（Claude Code）&lt;br&gt;&lt;u&gt;承認の前にマージする&lt;/u&gt;&lt;br&gt;・指示文：forge にマージの手順を持たせない&lt;br&gt;・GitHub：ブランチ保護（任意・README に手順）&lt;br&gt;・フック：PreToolUse で gh pr merge を止める（Claude Code）&lt;br&gt;&lt;br&gt;&lt;b&gt;全工程で共通&lt;/b&gt;&lt;br&gt;・自動モードで止められた作業は報告に残す&lt;br&gt;・進み具合は聞かれる前に報告&lt;br&gt;・DB は聞かずに消さない" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fillColor=#F5F5F5;strokeColor=#666666;dashed=1;" vertex="1" parent="1">
+        <mxCell id="side" value="&lt;b&gt;単独でも、つないでも動く&lt;/b&gt;&lt;br&gt;・受け渡しはファイル（.forge/ の照合表・記録、docs/forge/ の設計書・計画書）&lt;br&gt;・前の工程のファイルが無ければ、自分で前の工程から済ませる&lt;br&gt;・単独で呼ばれた時はその場で聞く&lt;br&gt;・develop から呼ばれた時は止まらず、関門の一覧に積む&lt;br&gt;&lt;br&gt;&lt;b&gt;歯止め（2 つの失敗を止める）&lt;/b&gt;&lt;br&gt;&lt;u&gt;古い版を確認済みと言う&lt;/u&gt;&lt;br&gt;・指示文：言い切る前に SHA を見直す（どの AI でも）&lt;br&gt;・GitHub：forge/verify はコミットごと（どの AI でも）&lt;br&gt;・フック：Stop で止める（Claude Code）&lt;br&gt;&lt;u&gt;承認の前にマージする&lt;/u&gt;&lt;br&gt;・指示文：forge にマージの手順を持たせない&lt;br&gt;・GitHub：ブランチ保護（任意・README に手順）&lt;br&gt;・フック：PreToolUse で gh pr merge を止める（Claude Code）&lt;br&gt;&lt;br&gt;&lt;b&gt;全工程で共通&lt;/b&gt;&lt;br&gt;・自動モードで止められた作業は報告に残す&lt;br&gt;・進み具合は聞かれる前に報告&lt;br&gt;・DB は聞かずに消さない&lt;br&gt;・差や違和感を自分で片付けない（G2）&lt;br&gt;・言い切る前に確かめる（G8）&lt;br&gt;・作ったデータは台帳に書く（G7）" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fillColor=#F5F5F5;strokeColor=#666666;dashed=1;" vertex="1" parent="1">
           <mxGeometry x="720" y="260" width="460" height="380" as="geometry"/>
         </mxCell>
 
