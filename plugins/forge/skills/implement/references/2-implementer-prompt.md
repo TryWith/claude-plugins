@@ -356,12 +356,13 @@ implementer, continued with a message, or to a new one on the same brief. Fill i
 
 - **amend** rewrites the task's **own** commit, so that the task stays one commit with
   the plan's subject. Choose it only when all four hold: `task-<n>-paths-fix.txt` exists
-  and has a line; no earlier round of this task made a new commit (no file
-  `task-<n>-fix-<k>-paths.txt` is in `<run>/tasks/`, found with the Glob tool: the tip is
-  a fix commit after one, and amending it would give it the plan's subject); `git
-  rev-parse HEAD` begins with the short SHA that `progress.md` has for the task (compare
-  it as a prefix: the stored SHA is short); and `git branch -r --contains HEAD` prints
-  nothing (the commit is on no remote).
+  and has a line; no earlier round of this task made a new commit (the Glob tool finds no
+  `task-<n>-fix-*-paths.txt` in `<run>/tasks/`: after such a round the tip is a fix
+  commit, and amending it would give it the plan's subject); the short SHA that
+  `progress.md` has for the task is 7 to 40 characters of `0-9` and `a-f` (an empty or
+  other value never matches) and `git rev-parse HEAD` begins with it (compare it as a
+  prefix: the stored SHA is short); and `git branch -r --contains HEAD` prints nothing
+  (the commit is on no remote).
 - **new** in every other case: the commit is already on a remote, or `HEAD` is not the
   task's own commit (amending would rewrite a commit that is not this run's to rewrite),
   or an earlier round already made a new commit, or the task only deletes files. Write
