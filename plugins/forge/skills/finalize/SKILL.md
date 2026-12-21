@@ -62,7 +62,7 @@ always ends in a new verification of the pushed commit.
   PR body and title, the commit message, the lists of paths, the deferred findings, `gate.md`)
   with the file tools (Write, Edit), never with `echo`, `printf` or a here document (the output of a
   command redirected into a file is fine: the shell does not read its text). The
-  commit message goes in with `git commit -F`, the paths with `--pathspec-from-file`, the
+  commit message goes in with `git commit -F`, the paths with `git add --pathspec-from-file`, the
   body with `--body-file`. Do not put `gh` and `eval` or `sh -c` in one command, and keep the
   word `merge` out of a PR title, out of the comments of a command block that calls `gh`, and
   out of a branch name you choose: the forge hooks read a command that holds `gh` and that
@@ -380,7 +380,7 @@ writes:
 | a check could not run or was not run here, for a reason a person should know (no environment record, a secret only the CI holds, a shared target); or none could be found | `[unverified]` | the check, why, and what preparation is missing; `finalize: Step 1 <check name>` |
 | a check still failed after two fix attempts, so nothing was pushed | `[blocked]` | the check, the cause or `cause not found: <what was tried>`, what was changed; `finalize: Step 1 <check name>` |
 | a changed path was left out of the commit (an environment file, a path that cannot be passed to git or holds a line break, a path this run did not make or a check left behind) | `[decide]` | the path and why; a person stages it if it belongs; `finalize: Step 2 <path>` |
-| the push or the PR was stopped (a refused push, a hook, a permission, a fork, nothing to propose after the commit, the body or its markers unreadable) | `[blocked]` | what was stopped and why; it was recorded, not worked around; `finalize: Step 2` |
+| the push or the PR was stopped (a refused push, a hook, a permission, the index holding other paths than the commit list, a fork, nothing to propose after the commit, the body or its markers unreadable) | `[blocked]` | what was stopped and why; it was recorded, not worked around; `finalize: Step 2` |
 | shared code that the trace did not list, or a use of it that nothing covers | `[decide]` | the component, the use, why; `finalize: shared <component>` |
 | files that the diff holds and the design's section 3 does not name, or the reverse | `[decide]` | the files; `finalize: design files` |
 | the code review did not converge (the cap, or three iterations with no fall) | `[decide]` | the trend and what is left open; `finalize: code review` |
@@ -402,7 +402,7 @@ Scratch for this call, written with the file tools; no other skill reads it.
 | File | Holds | Used by |
 |---|---|---|
 | `checks.md`, `logs/` | the list of local checks and what each printed (`references/1-checks.md`) | this skill |
-| `paths.txt`, `add-paths.txt`, `message.txt` | the commit list (every path) and the add list (the same without the paths whose deletion is already staged), and the message of a commit (2.2, 3.5, 4.3) | `git add` (add list) and `git commit` (commit list) through `--pathspec-from-file`, and `-F` |
+| `paths.txt`, `add-paths.txt`, `message.txt`, `staged.txt`, `paths.sorted` | the commit list (every path), the add list (the same without the paths whose deletion is already staged), the message of a commit, and the sorted lists that the index check compares (2.2, 3.5, 4.3) | `git add --pathspec-from-file` (add list), `diff` against the index (commit list), `git commit -F` with no pathspec (message) |
 | `status-before.txt` | the changed paths before Step 1 ran (0.9) | 2.1 Part B, to tell what the checks changed |
 | `pr-title.txt` | the PR title (2.3) | the `gh pr create` command, after a shape check |
 | `pr-block.md`, `pr-body.md`, `pr-body.before.md`, `pr-body.step1.md`, `pr-body.after.md`, `swap.awk`, `empty.md` | the body, the part between the finalize markers, and what builds the new body from the old (`references/3-body.md`, 3.6) | `gh pr create` and `gh pr edit` through `--body-file` |

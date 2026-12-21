@@ -75,20 +75,31 @@ into `gate.md`, a PR comment or the PR body: name the file and the line only.
 
 For each Critical or High finding, apply the fix. Then commit exactly the paths
 the fixes touched, the way 3.5 of `references/4-code-review.md` does, with two lists:
-write the paths (one on each line) to `<run>/finalize/paths.txt` (the commit list), and
-the same paths without those whose first `git status --porcelain -z` character is `D`
-(a deletion that is already staged, which `git add` cannot take) to
-`<run>/finalize/add-paths.txt` (the add list); write the message (a subject that says what
-was fixed, in the repository's style, in your own words; a body that lists each fix; the
-attribution line if the session's instructions require one) to
+write the paths that the fixes created or changed, and no other (one on each line), to
+`<run>/finalize/paths.txt` (the commit list), and the same paths without those that have a
+`git status --porcelain -z` line whose first character is `D` (a deletion that is already
+staged, which `git add` cannot take, or would track again when the file is still on disk
+next to a `??` line) to `<run>/finalize/add-paths.txt` (the add list); write the message (a
+subject that says what was fixed, in the repository's style, in your own words; a body that
+lists each fix; the attribution line if the session's instructions require one) to
 `<run>/finalize/message.txt`; all with the file tools. Leave out of both the paths that
 `references/2-pull-request.md` (2.1, Part B) says are never staged. An empty add list is
 never given to git: skip the `git add` then. Run the checks of Step 1 that the fix can
-affect (`references/1-checks.md`, 1.5), then:
+affect (`references/1-checks.md`, 1.5), then stage and check the index:
 
 ```bash
 git --literal-pathspecs add --pathspec-from-file='<run>/finalize/add-paths.txt'
-git --literal-pathspecs commit -F '<run>/finalize/message.txt' --pathspec-from-file='<run>/finalize/paths.txt'
+git -c core.quotepath=false diff --cached --no-renames --name-only -z | tr '\0' '\n' | LC_ALL=C sort > '<run>/finalize/staged.txt'
+LC_ALL=C sort '<run>/finalize/paths.txt' > '<run>/finalize/paths.sorted'
+diff '<run>/finalize/paths.sorted' '<run>/finalize/staged.txt'
+```
+
+`diff` must print nothing; if it prints anything, stop as 3.5 of
+`references/4-code-review.md` says (`finalize: Step 2`). Then commit, with no pathspec, and
+push:
+
+```bash
+git commit -F '<run>/finalize/message.txt'
 git push origin '<branch>'
 ```
 

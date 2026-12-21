@@ -419,9 +419,11 @@ git -c core.quotepath=false status --porcelain -z -uall --no-renames | tr '\0' '
 Write two lists with the file tools, as 2.2 of `references/2-pull-request.md` says: the
 **commit list** `<run>/finalize/paths.txt` holds those paths (one on each line and nothing
 else), and the **add list** `<run>/finalize/add-paths.txt` holds the same paths **without**
-the ones whose first status character is `D` (`git rm`, or the old side of `git mv`). Git
-cannot add a path that is already gone from the index and the disk, and it fails on it with
-"did not match any files". Leave out of both the paths that `references/2-pull-request.md`
+the ones that have a line whose first status character is `D` (`git rm`, `git rm --cached`, or
+the old side of `git mv`), even when the same path also has a `??` line (a file removed with
+`git rm --cached` and still on disk). Git cannot add a path that is already gone from the index
+and the disk, and it fails on it with "did not match any files"; a file still on disk would be
+tracked again. Only the paths this review created or changed are on either list. Leave out of both the paths that `references/2-pull-request.md`
 (2.1, Part B) says are never staged (an environment file; a path with a `"`, a backslash or
 a line break), name each of them in the report, and in the chain write a `[decide]` line too,
 as 2.1 says. Write the commit message to `<run>/finalize/message.txt` with the file tools: a
@@ -438,20 +440,34 @@ Before the push, run again the checks of Step 1 that these fixes can affect
 `references/1-checks.md`, 1.5). A fix that breaks one is corrected first, under
 the same cap.
 
-Then stage and commit those paths and push. The paths reach git through the files,
-not through the command line. `<branch>` is the branch that Step 0 validated and
-Step 2 pushed:
+Then stage, check the index, commit and push, as 2.2 (step 3) of
+`references/2-pull-request.md` does: the paths reach git through the files, not through the
+command line, and `git commit` gets no pathspec, so that it takes the index and nothing else.
+`<branch>` is the branch that Step 0 validated and Step 2 pushed. Skip the `git add` when the
+add list is empty:
 
 ```bash
 git --literal-pathspecs add --pathspec-from-file='<run>/finalize/add-paths.txt'
-git --literal-pathspecs commit -F '<run>/finalize/message.txt' --pathspec-from-file='<run>/finalize/paths.txt'
+git -c core.quotepath=false diff --cached --no-renames --name-only -z | tr '\0' '\n' | LC_ALL=C sort > '<run>/finalize/staged.txt'
+LC_ALL=C sort '<run>/finalize/paths.txt' > '<run>/finalize/paths.sorted'
+diff '<run>/finalize/paths.sorted' '<run>/finalize/staged.txt'
+```
+
+`diff` must print nothing. If it prints anything, **stop** without committing, unstaging or
+adding anything, as 2.2 says; in the chain write its `[blocked]` line (`finalize: Step 2`:
+the index differs from the commit list, and which paths). `/forge:develop` reads
+`finalize: Step 2` as a stop of finalize. If it prints nothing:
+
+```bash
+git commit -F '<run>/finalize/message.txt'
 git push origin '<branch>'
 ```
 
 (`<run>` is single-quoted and made only of characters that hold in single
-quotes; see Step 0.) A deletion is committed like any other change: from the commit list,
-whether it is already staged or not. If the `add` or the `commit` fails (a hook, a path git
-does not know), read the error and correct the cause; never use `--no-verify`.
+quotes; see Step 0.) A deletion is committed like any other change: it is in the index,
+whether it was staged before or by the `add`. If the `add` or the `commit` fails (a hook, a
+path git does not know), read the error and correct the cause, then go through the check
+again; never use `--no-verify`.
 
 If the push is refused (the branch moved on the remote: a person or `/forge:watch`
 pushed), do not force it and do not pull in a way that rewrites anything: **stop**
@@ -545,8 +561,9 @@ blank line, a heading, a blank line, and then the bullets of `deferred.md`.
 ```
 
 The first line is a machine key, NOT a user-facing string. READ BY this step on
-a later call (`/forge:finalize` finds its own comment by it and edits that
-comment instead of posting a second one). It must stay byte-for-byte identical
+a later call (`/forge:finalize` finds its own comment by it, among the
+comments of its own login whose body starts with it, and edits that comment
+instead of posting a second one). It must stay byte-for-byte identical
 across runs and languages, or the next run cannot find the comment and posts a
 duplicate: never translate it. The heading *is* user-facing: translate it to
 the conversation's language, emoji unchanged.
@@ -557,27 +574,31 @@ The comment goes to GitHub from the file, never inline:
 PR_NUMBER='<n>'
 MARKER='<!-- forge:deferred-findings -->'
 
-# `--edit-last` edits your most recent comment, whatever it is — not the one
-# carrying the marker. Only reuse it when your last comment *is* the deferred
-# one; otherwise post fresh rather than clobber something else forge said.
-# Bail if the login cannot be resolved: an empty $ME matches no comment, which
-# would silently take the "post fresh" branch and add a duplicate every run.
+# Find the comment by its author and its marker, the way /forge:retro finds its
+# own: never by "my last comment", which may be retro's or watch's, and editing
+# that would overwrite it. Only a comment whose body starts with the marker is
+# this one (a reply that quotes it further down is not). Stop if the login
+# cannot be read: an empty one matches no comment and would post a duplicate.
 ME=$(gh api user --jq '.login') || ME=""
-if [ -z "$ME" ]; then
-  echo "cannot resolve gh login — skipping the deferred comment" >&2
-  exit 1
-fi
-# `gh --jq` takes one expression and has no `--arg`; pass the login through the
-# environment instead of interpolating it into the jq source.
-LAST_MINE=$(ME="$ME" gh pr view "$PR_NUMBER" -R '<owner>/<repo>' --json comments \
-  --jq '[.comments[] | select(.author.login == env.ME)] | last | .body // empty')
-
-case "$LAST_MINE" in
-  *"$MARKER"*) COMMENT_URL=$(gh pr comment "$PR_NUMBER" -R '<owner>/<repo>' --edit-last --body-file '<run>/finalize/deferred-comment.md') ;;
-  *)           COMMENT_URL=$(gh pr comment "$PR_NUMBER" -R '<owner>/<repo>' --body-file '<run>/finalize/deferred-comment.md') ;;
+case "$ME" in
+  ''|*[!A-Za-z0-9-]*) echo "cannot resolve gh login — skipping the deferred comment" >&2; exit 1 ;;
 esac
+# `gh --jq` takes one expression and has no `--arg`; the login and the marker
+# pass through the environment. The ids come oldest first.
+IDS=$(ME="$ME" MARKER="$MARKER" gh api "repos/<owner>/<repo>/issues/$PR_NUMBER/comments" --paginate \
+  --jq '.[] | select(.user.login == env.ME and (.body | startswith(env.MARKER))) | .id') || exit 1
+ID=$(printf '%s\n' "$IDS" | grep -E '^[0-9]+$' | head -n 1)
+
+if [ -n "$ID" ]; then
+  COMMENT_URL=$(gh api -X PATCH "repos/<owner>/<repo>/issues/comments/$ID" -F 'body=@<run>/finalize/deferred-comment.md' --jq .html_url)
+else
+  COMMENT_URL=$(gh pr comment "$PR_NUMBER" -R '<owner>/<repo>' --body-file '<run>/finalize/deferred-comment.md')
+fi
 echo "$COMMENT_URL"   # Step 5 restates this link — keep it
 ```
+
+When more than one comment of yours carries the marker, the oldest is edited; name the others
+in the report and delete none.
 
 Also tell the user directly, in the conversation's language — a comment they have to go looking
 for is not a report:

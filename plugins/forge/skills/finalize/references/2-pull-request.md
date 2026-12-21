@@ -105,6 +105,7 @@ line break in it: that whole path is left out, as the table says. Decide each pa
 |---|---|
 | its last component is `.env`, or starts with `.env.` (`.env.example`, `.env.sample`, `.env.dist` and `.env.template` are not meant) | **never stage it**, and never open it: it may hold production settings. Name it in the report; in the chain also write a `[decide]` line (`finalize: Step 2 <path>`: left out of the commit; a person stages it if it belongs) |
 | the path holds a `"`, a backslash, or a line break (name a path with a line break by the part before the break) | cannot be passed to git safely: leave it out, name it in the report, and in the chain write the same `[decide]` line |
+| a path that has a `??` line **and** a `D ` line (a file removed with `git rm --cached`, still on disk: the user stopped tracking it) | the deletion is the change: it is one path, on the commit list once, from the `D ` line, and never on the add list. The `??` line is the file left on disk, not a new file: adding it would track the file again |
 | in the chain, and none of the following: in the `Files:` of a task of the plan; the design or plan file that Step 0 found; a tracked file whose edit appeared during Step 1 (it is in the status now and not in `<run>/finalize/status-before.txt`, with `M` in a column: a formatter or a fix); a path that you created or deleted yourself as the fix of a failing check (checks.md says which) | this run did not make it, or a check left it behind (a cache, a build output): leave it out, name it, same `[decide]` line |
 | anything else | commit it |
 
@@ -126,16 +127,16 @@ with the file tools, so that no name from the repository passes through a shell.
    line and nothing else, to two files (make the directory if it is not there):
    - `<run>/finalize/paths.txt`, the **commit list**: every path.
    - `<run>/finalize/add-paths.txt`, the **add list**: the same paths **without** those
-     whose first status character is `D` (a deletion that is already staged). Such a path
-     is in neither the index nor the working tree any more, so `git add` fails on it with
-     "did not match any files" and stages nothing at all (a new file in the same list is then
-     never added, and the commit that follows fails on it). The commit still takes the path
-     from the commit list, and records the deletion. A deletion that is not staged yet (` D`, the first character is
-     a space) stays in the add list: `git add` stages it. The new side of a `git mv` (`A `)
-     stays in the add list.
+     that have a line whose first status character is `D` (a deletion that is already
+     staged: `git rm`, `git rm --cached`, or the old side of `git mv`), even when the same
+     path also has a `??` line. Such a deletion is already in the index; `git add` would
+     either fail on it ("did not match any files", and then stage nothing at all) or, for a
+     file still on disk, track it again. A deletion that is not staged yet (` D`, the first
+     character is a space) stays in the add list: `git add` stages it. The new side of a
+     `git mv` (`A `) stays in the add list.
    An empty commit list means there is nothing to commit. An empty add list is never
    given to git (it adds nothing and prints a hint to use the whole-tree form): then skip
-   the `git add` and commit.
+   the `git add`, and go on with the check and the commit.
 2. **The message.** Write it to `<run>/finalize/message.txt`. The subject says what the
    change does, in your own words, in one line, in the repository's style: read
    `git log --format=%s -20` and take its language, a Conventional Commits type
@@ -146,17 +147,36 @@ with the file tools, so that no name from the repository passes through a shell.
    what changed, by area, in a few lines. If the session's instructions require an
    attribution line on commits, add it as the last line exactly as they give it; never
    make one up.
-3. **Commit.** Add (when the add list is not empty), then commit every path of the commit
-   list:
+3. **Stage, check the index, then commit.** The commit takes what is in the index and
+   nothing else: `git commit` gets no pathspec. (`commit --pathspec-from-file` reads the
+   working tree again for each path it names: a file removed with `git rm --cached` and
+   still on disk would be tracked again, and the commit would exit 0.) Skip the `git add`
+   when the add list is empty:
 
    ```bash
    git --literal-pathspecs add --pathspec-from-file='<run>/finalize/add-paths.txt'
-   git --literal-pathspecs commit -F '<run>/finalize/message.txt' --pathspec-from-file='<run>/finalize/paths.txt'
+   git -c core.quotepath=false diff --cached --no-renames --name-only -z | tr '\0' '\n' | LC_ALL=C sort > '<run>/finalize/staged.txt'
+   LC_ALL=C sort '<run>/finalize/paths.txt' > '<run>/finalize/paths.sorted'
+   diff '<run>/finalize/paths.sorted' '<run>/finalize/staged.txt'
+   ```
+
+   `diff` must print nothing: the index holds exactly the commit list. If it prints
+   anything, **stop** and do not commit: a path is staged that the commit list does not
+   name (the user staged it earlier, or a tool did; an environment file that 2.1 left
+   out is one), or a named path did not get staged. Do not unstage, reset or add anything
+   to make it match: whose it is, is for a person to say. Alone, show the user the
+   difference. In the chain write a `[blocked]` line (`finalize: Step 2`: the index
+   differs from the commit list, and which paths). If it prints nothing:
+
+   ```bash
+   git commit -F '<run>/finalize/message.txt'
    git -c core.quotepath=false status --porcelain
    ```
 
-   The last command must show nothing of the committed paths. If a commit hook
-   fails, read why and correct the cause, then commit again; do not skip the hook.
+   The last command must show none of the committed paths as modified or staged (a file
+   removed with `git rm --cached` and still on disk shows as `??`: that is its deletion,
+   in place). If a commit hook fails, read why and correct the cause, then go through this
+   step again; do not skip the hook.
 
 ## 2.3 The title and the body
 
