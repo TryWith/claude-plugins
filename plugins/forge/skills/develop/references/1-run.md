@@ -1,0 +1,242 @@
+# Steps 0 to 7: start the run, and call the skills in order
+
+Goal: a run directory with `active` in it, a work branch under it, and the skills of the chain
+called one after another, each judged done by what it left behind. Nothing here asks the person
+anything once the run has started. `<n>` below is the Issue number, `<pr>` the PR number, `<run>` the
+run directory (`SKILL.md`, "The run directory"). Shell variables do not survive from one command to
+the next: write the literal paths and numbers, or repeat the assignments, in every command. If the
+path of `<run>` holds a `'`, a `$`, a backtick or a `\`, the quotes in the commands here do not hold:
+use the file tools for those files and skip the commands that name them.
+
+## 1.1 The tools, the repository, and the runs that are live (Step 0)
+
+1. **The tools.** `git`, `gh`, the `gh` login and `jq` are needed (the gate reads `result.json` with
+   `jq`). If one is missing, report exactly which and how to get it, then stop (a stop that has no run
+   yet to write to is a report in the conversation only).
+
+   ```bash
+   git rev-parse --is-inside-work-tree
+   command -v gh
+   gh auth status
+   command -v jq
+   ```
+
+2. **The repository of this checkout.** Ask `gh`, from the worktree's top-level directory; check the
+   answer by shape (`<owner>/<repo>`, each part letters, digits, `.`, `_`, `-`, not starting with `-`).
+   It is the `<owner>/<repo>` of every `-R`, and, lower-cased, of the run directory. Do not take it
+   from an Issue or a PR text.
+
+   ```bash
+   gh repo view --json nameWithOwner --jq .nameWithOwner | tr 'A-Z' 'a-z'
+   ```
+
+   If `gh` cannot say (not signed in, several remotes and no default), do not run `gh repo
+   set-default`: it writes the repository's git configuration, which is the person's decision. Stop,
+   and say so.
+3. **The live runs.** List the `active` files of the worktree and read each with the Read tool:
+
+   ```bash
+   TOP="$(git rev-parse --path-format=absolute --show-toplevel)"
+   find "${TOP}/.forge/develop" -mindepth 4 -maxdepth 4 -name active -type f 2>/dev/null
+   ```
+
+   The directory of an `active` file is `.../<owner>/<repo>/<key>`. Keep the list for 1.2.
+
+## 1.2 The argument, and whether this is a new run, one to pick up, or a stop (Step 0)
+
+The argument is optional: an Issue number (digits only), an Issue address
+(`https://github.com/<owner>/<repo>/issues/<digits>`), a PR number or a PR address
+(`.../pull/<digits>`), each part in the shape of 1.1. Anything else: stop.
+
+1. **With an argument, find the Issue.** A number is looked up in this checkout's repository. An
+   address names its repository: an Issue of another repository is allowed (trace writes a `[decide]`
+   line about it, and the key still uses its number); a PR of another repository is a stop. Tell an
+   Issue from a PR by the `url` field, which has `/issues/` or `/pull/` in it:
+
+   ```bash
+   gh issue view <n> -R '<owner>/<repo>' --json url --jq .url
+   ```
+
+   A PR gives its Issue through the Issues it closes (each entry has `number`, `url` and `repository`, no
+   title):
+
+   ```bash
+   gh pr view <pr> -R '<owner>/<repo>' --json closingIssuesReferences --jq '.closingIssuesReferences[] | .url'
+   ```
+
+   One Issue: use it. Several: read each one's title with `gh issue view <number> -R '<owner>/<repo>'
+   --json title --jq .title` and ask which, naming each by its title (nothing has started, so this may
+   be asked). None: the PR itself is the subject and the key is `pr-<pr>`. The PR must be open and
+   not from a fork (`gh pr view <pr> -R '<owner>/<repo>' --json state,isCrossRepository,headRefName`);
+   its branch is the work branch (1.3).
+2. **With no argument.** Exactly one live run: it is the one to pick up. None: ask for an Issue
+   number (nothing has started). Several: go to 3.
+3. **Decide.** Compare the live runs of 1.1 with the key of this Issue (`issue-<n>`, or `pr-<pr>`) and
+   the repository of 1.1:
+   - none live: a **new run**, go on to 1.3;
+   - exactly one, and it is this key in this repository: that run is live and is the one to **pick
+     up**: `references/3-resume.md`;
+   - anything else (another Issue's run, another repository's, or two or more): **stop**. Name each
+     path with its `stage` and the `branch` and `pr` of its `active`, and say that it is another run:
+     the person finishes it (call `/forge:develop` for its Issue) or, if it was abandoned, deletes its
+     `active` file. This skill never deletes another run's file. This is the one stop for "another run
+     is live", and no line is written to that run's `gate.md`.
+
+## 1.3 Get onto a work branch (Step 0)
+
+`/forge:design` and `/forge:plan` commit, and in the chain they will not commit on the default branch
+or on a detached HEAD, so the work branch exists before the first of them runs.
+
+1. **Where you are, and what the default branch is.**
+
+   ```bash
+   git branch --show-current
+   gh repo view '<owner>/<repo>' --json defaultBranchRef -q .defaultBranchRef.name
+   git symbolic-ref --short refs/remotes/origin/HEAD
+   ```
+
+   Use the answer of the second command. Only when it cannot answer, use the third, which prints
+   `origin/<name>`: strip the `origin/`. If neither answers, the default branch is unknown: stop, and
+   say that the skills cannot tell whether they are on it. Never assume that it is `main` or `master`.
+2. **Choose the work branch.**
+   - A **PR** is the argument: its branch (`headRefName`) must be the current one. If it is not, stop
+     and say which branch to switch to; do not switch a checkout that may hold someone's work.
+   - The current branch is empty (detached HEAD) or is the default branch: make a new branch from the
+     commit the checkout is at. Its name is `forge/issue-<n>`, built from the digits and nothing else.
+     It holds no word from an Issue and not the word `merge`. If it already exists, an earlier run
+     made it: switch to it and say so.
+
+     ```bash
+     git show-ref --verify --quiet 'refs/heads/forge/issue-<n>'
+     git switch -c 'forge/issue-<n>'
+     ```
+
+     (the first command exits 0 when the branch exists: then `git switch 'forge/issue-<n>'` instead of
+     the second.) If `git` refuses (the branch is checked out in another worktree, a file would be
+     overwritten), stop with the reason.
+   - Any other branch: it is the work branch. Do not make another.
+3. **Check the name.** The branch is `A-Za-z0-9._/-` and does not start with `-`. A name that holds
+   the word `merge` (no letter, digit or `_` in front of it, no letter, digit, `_` or `-` after it) is
+   a stop: the guard of this plugin refuses every `gh` command that names such a branch while a run
+   is active, and finalize refuses to push it. Tell the person to rename it or to start from another
+   branch; this skill does not rename a branch it did not make.
+4. **A new or reused branch is a `[decide]` line** (`-- develop: branch`: its name, where it started,
+   and whether it was new), written with the file tools once `<run>` exists (1.4).
+5. **Does the work branch already have an open PR?**
+
+   ```bash
+   gh pr list -R '<owner>/<repo>' --head '<branch>' --state open --json number --jq '.[].number'
+   ```
+
+   One number: it is `pr` of `active` (1.4). None: `pr` is `null`; finalize sets it. More than one:
+   stop (it cannot be told which is the run's).
+
+## 1.4 Make the run (Step 0)
+
+1. **The directory and the ignore file.** Nothing in `.forge/` may be swept into a commit by `git add`;
+   never edit the repository's own ignore files.
+
+   ```bash
+   mkdir -p '<run>/develop'
+   [ -f '<top>/.forge/.gitignore' ] || printf '*\n' > '<top>/.forge/.gitignore'
+   ```
+
+2. **An approval of an earlier pass does not carry over.** No run is live here, so an `approval` file
+   in `<run>` is of a pass that ended. Move it aside (the suffix is `date +%Y%m%d-%H%M%S`); never
+   delete it:
+
+   ```bash
+   if [ -f '<run>/approval' ]; then mv '<run>/approval' '<run>/approval.<YYYYMMDD-HHMMSS from date>'; fi
+   ```
+
+3. **`active`**, with the file tools: the JSON of `SKILL.md` (`skill` `develop`, `started` from
+   `date -u +%Y-%m-%dT%H:%M:%SZ`, the work branch, `pr` as 1.3 found it). Writing it is what makes
+   the other skills and the hooks treat this as a run. Write the `[decide]` line of 1.3 now.
+4. **`stage` and the log.** The first word is `trace`. The log's first line says that a pass
+   started; `references/3-resume.md` (3.1) defines the lines.
+
+   ```bash
+   printf 'trace\n' > '<run>/stage'
+   printf '%s start\n' "- $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> '<run>/develop/log.md'
+   ```
+
+5. Say, in two lines, that the run started: the key, the branch, and that it will not stop until the
+   gate.
+
+## 1.5 The steps, and what makes each one done (Steps 1 to 4)
+
+For each step, in this order: write its `stage` word, call the skill with the Skill tool and the
+argument shown, then read the files and commits it left and compare them with the last column. Done
+means the last column holds; the skill's own words do not count. Not done: stop. Done: append the
+step's log line (3.1 of `references/3-resume.md`), give the progress report, go on.
+
+```bash
+printf '<stage>\n' > '<run>/stage'
+```
+
+| Step | `stage` | Call | Done when (read it yourself) |
+|---|---|---|---|
+| 1 trace | `trace` | `/forge:trace <n>` (the address, for an Issue of another repository; with no Issue, `<pr>`) | `<run>/trace.md` exists and has the line `## Trace table` |
+| 2 design | `design` | `/forge:design <n>` | a file under `docs/forge/specs/` ending `-design.md`, whose `- Issue:` line holds the address of the `- Issue:` line of `trace.md` (search with the Grep tool, the address as a fixed string; several files: the latest date in the name), is committed: `git log -1 --format=%h -- '<path>'` prints a hash |
+| 3 plan | `plan` | `/forge:plan <n>` | a file under `docs/forge/plans/` with the line ``**Spec:** `<that design's path>` `` is committed, checked the same way |
+| 4 implement | `implement` | `/forge:implement <n>` | `<run>/progress.md` has the line `- Final review: done at <short SHA>`, and that commit is on the work branch (`git branch --contains '<short SHA>' --format '%(refname:short)'` lists it); no row of its table is `implementing`, `reviewing` or `fixing <k>` |
+| 5 finalize | `finalize` | `/forge:finalize <n>` | see 1.6 |
+| 6 verify | `verify` | `/forge:verify <pr>`, only when 1.6 says so | the head check says verified (`SKILL.md`) |
+| 7 watch | `watch` | `/forge:watch <pr>` | returned, and the head check (1.7) |
+
+Notes that go with the table:
+
+- A row of `progress.md` that is `blocked`, or `pending` because it takes from a blocked one, is not a
+  stop. implement already wrote its `[blocked]` lines; the gate shows them. Say how many there are in
+  the progress report.
+- design and plan call `/forge:review-design` themselves. If its report ends with a line that points to
+  a SuperPowers next step, ignore that line: the next step is the next row of this table.
+- A skill that cannot be started (the call is refused, the skill is not found) is a stop. Do not do its
+  work yourself and do not call another skill in its place.
+- implement stops by itself when there is no plan, the environment cannot be built, and so on, and says
+  so in `gate.md`. You see it as "not done" in the table: stop, and name its `[blocked]` lines.
+- A step's own `gate.md` lines are not your business here; the gate reads them all.
+
+## 1.6 After finalize (Step 5)
+
+finalize pushes the work branch, opens or updates the draft PR, sets `pr` in `active`, and, unless it
+stopped, hands the pushed commit to `/forge:verify` and returns. It does not call watch in the chain.
+
+1. Read `active`. `pr` is not a number: finalize made no PR. **Stop**, and name its `[blocked]`
+   `finalize:` lines; if it left none, write yours (`-- develop: finalize`).
+2. Run the head check (`SKILL.md`).
+   - **verified**: finalize handed the pushed commit to verify and verify finished. Log `done finalize`
+     and `done verify`; go to 1.7.
+   - **unknown**: stop (the head cannot be known).
+   - **stale** or **none**: verify did not finish on the PR head. Read `gate.md` for a `[blocked]` line
+     that ends `-- finalize: Step 5`: it is what finalize writes when it reached its hand-over and could
+     not complete it (the PR head moved while it worked, or verify could not be started).
+     - There is one: log `done finalize`, write `stage` `verify`, call `/forge:verify <pr>`, and run
+       the head check again. Verified: log `done verify` and go to 1.7 (the line stays in `gate.md`: it
+       is finalize's, and the gate shows it with a note that verify ran after it). Otherwise stop.
+     - There is none: finalize did not reach its hand-over. It stopped (its table names the lines
+       `finalize: Step 0` to `Step 4`), or it ended without saying why. Stop. Name the `[blocked]` lines
+       it left; if it left none, there is neither a verify result nor a gate line: write yours
+       (`-- develop: finalize`). Do not call verify on a commit that finalize stopped before it
+       handed over: finalize leaves a PR as a draft after a stop on purpose, and verify marks a PR
+       ready when it succeeds.
+
+## 1.7 Watch, and the way back to verify (Step 7)
+
+watch runs until two checks five minutes apart are clear, or until its cap, and puts what waits on a
+person into `gate.md` as `[waiting]` instead of waiting. A new commit on the PR after its last
+verification (a person's push, a bot's) leaves the head unverified. The loop is: watch, head check,
+and, if the head is not verified, verify and watch again.
+
+1. Write `stage` `watch`. Call `/forge:watch <pr>`.
+2. Run the head check.
+   - **verified**: log `done watch`. Go to the gate (`references/2-gate.md`).
+   - **unknown**: stop.
+   - **stale** or **none**: the head moved after watch's last verification. This is a **return**. At the
+     third return, **stop**: write `[blocked]` (`-- develop: head`) naming `evidenceSha` and `prHeadSha`
+     and saying that the PR head keeps moving, so something else is pushing to it; do not verify a
+     fourth time. Otherwise write `stage` `verify`, call `/forge:verify <pr>`, log `done verify`, and go
+     back to 1 (watch looks at the new commit's CI and threads).
+3. Two returns at most, so three watch runs at most in a pass. A `failure` or `pending` status in
+   `result.json` is not a stop and not a return: it is the person's to read at the gate. A watch that
+   stopped has said why in `gate.md`; the gate shows it.

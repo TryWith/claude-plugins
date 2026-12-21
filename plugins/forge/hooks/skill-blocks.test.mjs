@@ -11,10 +11,11 @@
 // isMergeCommand(block) is false.
 //
 // A block that really is meant to merge goes in INTENDED_MERGE, keyed `<path>:<line>`, where the
-// path is relative to the repository root and the line is the one with the opening fence. No
-// forge skill merges, so the list is empty today. An entry must stay a candidate: when it stops
-// being one (the block was reworded, moved or deleted) the test fails until the entry is removed,
-// so the lists cannot grow stale.
+// path is relative to the repository root and the line is the one with the opening fence. Only
+// /forge:develop merges, and only when the person asks for it after approving the gate, so the list
+// holds one block. An entry must stay a candidate: when it stops being one (the block was reworded,
+// moved or deleted) the test fails until the entry is removed, so the lists cannot grow stale. When
+// the lines above the block change, the key moves with them: update it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -26,8 +27,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..', '..', '..');
 const PLUGIN_DIR = path.join(REPO_ROOT, 'plugins', 'forge');
 
-// Blocks that intend a merge. None today.
-const INTENDED_MERGE = new Set([]);
+// Blocks that intend a merge: the one command /forge:develop runs when the person asks for a merge.
+const INTENDED_MERGE = new Set(['plugins/forge/skills/develop/references/2-gate.md:307']);
 
 const SHELL_LANGUAGES = new Set(['bash', 'sh', 'zsh', 'shell']);
 
