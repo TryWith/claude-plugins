@@ -6,7 +6,8 @@
 // The check reads the raw text, so a comment that says "merge" in a block that calls `gh` makes the
 // whole command a candidate and the hook refuses it, although no merge is meant. A skill author
 // cannot see that by reading the block. This test finds it: it takes every fenced bash/sh block
-// from plugins/forge/commands/*.md and plugins/forge/skills/**/*.md and asserts that
+// from plugins/forge/skills/**/*.md (and from plugins/forge/commands/*.md, should that directory
+// come back: every command has been moved into a skill, so it is gone today) and asserts that
 // isMergeCommand(block) is false.
 //
 // A block that really is meant to merge goes in INTENDED_MERGE, keyed `<path>:<line>`, where the
@@ -27,12 +28,6 @@ const PLUGIN_DIR = path.join(REPO_ROOT, 'plugins', 'forge');
 
 // Blocks that intend a merge. None today.
 const INTENDED_MERGE = new Set([]);
-
-// Blocks that are candidates today by accident and are not allowed to stay that way.
-// plugins/forge/commands/watch.md:22 is the Initialization block: a comment in it contains
-// "Ready to merge". Task 9 of the forge develop plan moves watch.md to skills/watch/ and rewords
-// that comment; the task removes this entry. Do not add anything else here: reword the block.
-const KNOWN_UNTIL_TASK_9 = new Set(['plugins/forge/commands/watch.md:22']);
 
 const SHELL_LANGUAGES = new Set(['bash', 'sh', 'zsh', 'shell']);
 
@@ -133,16 +128,17 @@ test('extractShellBlocks reads an unterminated block as no block', () => {
 });
 
 test('the scan reaches the plugin files', () => {
-  // A scan that silently finds nothing would pass everything below. The plugin has shell blocks
-  // in both places, so finding none means the extractor or the paths are wrong.
+  // A scan that silently finds nothing would pass everything below. The plugin's commands have all
+  // moved into skills, and the skills have shell blocks, so finding none means the extractor or the
+  // paths are wrong.
   const keys = allBlocks().map((b) => b.key);
-  assert.ok(keys.some((k) => k.startsWith('plugins/forge/commands/')), 'no shell block found under commands/');
   assert.ok(keys.some((k) => k.startsWith('plugins/forge/skills/')), 'no shell block found under skills/');
+  assert.ok(keys.some((k) => k.startsWith('plugins/forge/skills/watch/')), 'no shell block found in the watch skill');
 });
 
 test('no shell block in a forge command or skill is a merge candidate', () => {
   const offenders = allBlocks()
-    .filter((b) => !INTENDED_MERGE.has(b.key) && !KNOWN_UNTIL_TASK_9.has(b.key))
+    .filter((b) => !INTENDED_MERGE.has(b.key))
     .filter((b) => isMergeCommand(b.text))
     .map((b) => b.key);
   assert.deepEqual(
@@ -154,17 +150,12 @@ test('no shell block in a forge command or skill is a merge candidate', () => {
   );
 });
 
-for (const [name, list] of [
-  ['INTENDED_MERGE', INTENDED_MERGE],
-  ['KNOWN_UNTIL_TASK_9', KNOWN_UNTIL_TASK_9],
-]) {
-  test(`every ${name} entry is still a merge candidate`, () => {
-    const byKey = new Map(allBlocks().map((b) => [b.key, b.text]));
-    const stale = [];
-    for (const key of list) {
-      if (!byKey.has(key)) stale.push(`${key} (no shell block starts there any more)`);
-      else if (!isMergeCommand(byKey.get(key))) stale.push(`${key} (no longer a merge candidate)`);
-    }
-    assert.deepEqual(stale, [], `Remove these entries from ${name}: the blocks they name are gone or fixed.`);
-  });
-}
+test('every INTENDED_MERGE entry is still a merge candidate', () => {
+  const byKey = new Map(allBlocks().map((b) => [b.key, b.text]));
+  const stale = [];
+  for (const key of INTENDED_MERGE) {
+    if (!byKey.has(key)) stale.push(`${key} (no shell block starts there any more)`);
+    else if (!isMergeCommand(byKey.get(key))) stale.push(`${key} (no longer a merge candidate)`);
+  }
+  assert.deepEqual(stale, [], 'Remove these entries from INTENDED_MERGE: the blocks they name are gone or fixed.');
+});
