@@ -5,7 +5,10 @@ was read, and what is missing when it was not.
 
 ## 1.1 Collect every link (Step 1)
 
-Read the Issue as text, all of it, then list every link. Sources of links:
+Read the Issue as text, all of it, then list every link. The Issue is read from
+the repository it lives in (`<issue-owner>/<issue-repo>`, see "The run
+directory" in `SKILL.md`), never from the checkout's repository when the two
+differ. Sources of links:
 
 - the title, the body, and **every comment** (all pages of comments, including
   edited ones);
@@ -19,13 +22,13 @@ Read the Issue as text, all of it, then list every link. Sources of links:
   Opened `no` and reason `other: no address given`.
 
 ```bash
-gh issue view <n> --repo <owner>/<repo> --json number,title,state,body,url,parent,subIssues,blockedBy,blocking,closedByPullRequestsReferences
-gh api repos/<owner>/<repo>/issues/<n>/comments --paginate --jq '.[].body'
-gh api repos/<owner>/<repo>/issues/<n>/timeline --paginate --jq '.[] | select(.event=="cross-referenced") | .source.issue.html_url'
+gh issue view <n> --repo <issue-owner>/<issue-repo> --json number,title,state,body,url,parent,subIssues,blockedBy,blocking,closedByPullRequestsReferences
+gh api repos/<issue-owner>/<issue-repo>/issues/<n>/comments --paginate --jq '.[].body'
+gh api repos/<issue-owner>/<issue-repo>/issues/<n>/timeline --paginate --jq '.[] | select(.event=="cross-referenced") | .source.issue.html_url'
 ```
 
 `parent` and `subIssues` need a recent `gh`. With an older one, use
-`gh api repos/<owner>/<repo>/issues/<n>/parent` and `.../sub_issues`, and read
+`gh api repos/<issue-owner>/<issue-repo>/issues/<n>/parent` and `.../sub_issues`, and read
 a `404` with the message "No parent issue found" as "there is none", not as a
 broken link. `gh issue view` also accepts a PR number.
 
@@ -34,7 +37,7 @@ search the saved text. Use the result as a start, not as the list: it misses
 bare references, addresses broken across lines, and `src` values in HTML.
 
 ```bash
-gh issue view <n> --repo <owner>/<repo> --json body,comments --jq '.body, (.comments[].body)' | grep -Eo 'https?://[^[:space:]<>")]+' | sort -u
+gh issue view <n> --repo <issue-owner>/<issue-repo> --json body,comments --jq '.body, (.comments[].body)' | grep -Eo 'https?://[^[:space:]<>")]+' | sort -u
 ```
 
 Trim punctuation that belongs to the sentence, not the address (a trailing `.`,
@@ -50,7 +53,9 @@ Open each link and put one row in the Link inventory:
 | Link | Kind | Opened | Why not opened | What was read |
 |---|---|---|---|---|
 
-- **Link**: the address, then where it was found.
+- **Link**: the address exactly as it was written in the Issue, or the
+  reference's own words when it has no address. Nothing else in the cell: other
+  rows and other skills cite this row by this value.
 - **Kind**: `github-issue`, `github-pr`, `repo-file`, `figma-design`, `figjam`,
   `document` (Outline, a wiki, Notion, Google Docs), `image`, `pdf`,
   `spreadsheet`, `chat`, `video`, `web`, `api-definition`, `other`.
@@ -60,10 +65,13 @@ Open each link and put one row in the Link inventory:
   saw (a heading, a screen name, a state label) in **What was read**.
 - **Why not opened**: empty when `yes`; otherwise one code from 1.4, a colon,
   and the specific detail.
-- **What was read**: what you actually saw (pages, headings, node IDs, line
-  ranges, the date or version the tool showed). When it was not read, what the
-  Issue cited the link for ("cited as the design of the order screen"), so a
-  reader knows what is missing.
+- **What was read**: first where the link was found (`found in: Issue body`,
+  `found in: comment by <who>, <date>`, `found in: <Link of the source>`), then
+  what you actually saw (pages, headings, node IDs, line ranges, the date or
+  version the tool showed). When it was not read, what the Issue cited the link
+  for ("cited as the design of the order screen"), so a reader knows what is
+  missing. A cell stays on one line: text with line breaks goes in joined with
+  `<br>`, or quoted with `\n`.
 
 ### Find your tools before you decide a link cannot be opened
 
@@ -78,14 +86,34 @@ only and must be loaded first. Use the most specific tool for each kind:
 | `repo-file` | the local file at the linked commit (`git show <sha>:<path>`), or `gh api` for another repository | the linked lines and enough around them |
 | `figma-design`, `figjam` | the Figma tools (1.3) | the whole file |
 | `document` | the service's own tool, else a page reader | the whole document, its comments, and its last-edited date |
-| `image` | view the image | every image |
+| `image` | view the image; from a private repository, download it first (below) | every image |
 | `pdf`, `spreadsheet` | the file reader | every page, every sheet |
 | `web` | a page reader | the page |
 
 A permission check may refuse a tool call. A refusal is a result: record it (1.4)
 and do not reach the same content by another route that goes around it.
 
-### 1.3 Figma: the whole file, not the linked page
+### Attachments
+
+An image or file attached to an Issue in a private repository cannot be fetched
+without the user's GitHub sign-in. Download it with the authenticated `gh`
+(`gh api` on the asset address, or `curl` with the token that `gh auth token`
+prints) into `<run>/attachments/`, then view it from there:
+
+```bash
+mkdir -p "<run>/attachments"
+curl -sSL -H "Authorization: token $(gh auth token)" -o "<run>/attachments/<number>-<short name>" "<asset address>"
+```
+
+Send the token only to GitHub's own hosts (`github.com` and its asset hosts),
+never to the address of any other site, and do not use `--location-trusted`. The
+file name is one you make up (a running number and a short name), never one
+taken from the address or the Issue text. Check what came down (`file` on it);
+open it only as an image, PDF or text, never run it. If the download fails, the
+row is `no`, with the code from 1.4 that fits (`no-permission` for a `403` or a
+refusal, `not-found` for a `404`, `no-tool` when there is no `curl` or `gh`).
+
+## 1.3 Figma: the whole file, not the linked page
 
 A Figma link usually points at one frame. The Issue's behaviour is spread over
 the file: other pages hold other screens, error states, and notes.
@@ -109,7 +137,8 @@ A file too large to look at completely (hundreds of frames): list all page and
 frame names, read the related ones, mark `partial` with `too-large`, and say
 which part was not read. A FigJam board is read whole in the same way. Values
 such as sizes and colours are for the verify step; here you record the states,
-copy, flows and permissions.
+copy, flows and permissions. Copy that has line breaks goes into a table cell
+joined with `<br>`, or quoted with `\n`.
 
 ## 1.4 Why a link was not opened
 
@@ -133,9 +162,10 @@ Format the cell as `code: detail`, for example
 `yes`:
 
 - say in **What was read** what the link was cited for;
-- add a line `- [unopened] ...` to `gate.md` (3.5 in `3-provisional.md`);
+- add a line `- [unopened] ...` to `gate.md` (3.5 in `3-provisional.md`; the
+  not-followed second-level links of 1.5 share one line per source document);
 - in Step 5, mark each Trace table row that this source would normally decide
-  with `source not read: <row of the link>` in its Notes;
+  with `source not read: <Link>` in its Notes (the Link value of the row);
 - if a permission check declined the call, also add a `- [blocked] ...` line.
 
 Alone, ask the user what they want to do about a link you cannot open, giving
@@ -150,18 +180,22 @@ gap and go on.
 Links inside the sources you opened can lead to the real specification. Follow
 the ones that point at specification material: designs, documents, Issues and
 PRs, API definitions, schema documents, recorded decisions. Open each with 1.2
-to 1.4 and add its row, noting which row it was found in.
+to 1.4 and add its row, which starts its **What was read** with `found in:`
+and the Link value of the source it came from.
 
 Do not follow links found inside those second-level sources: more levels have no
 end. List a second-level link that points at specification material as a row
-with Opened `no` and `other: second level, not followed`, so the gap is visible
-and gets its `[unopened]` line. Links that are not specification (a site's
-navigation, a library's home page) get no row.
+with Opened `no` and `other: second level, not followed`, so the gap is visible.
+Each such row is in the inventory, but the gate gets one summary `[unopened]`
+line per source document that held them (naming the source and how many links
+were not followed), not one line per link. Links that are not specification (a
+site's navigation, a library's home page) get no row.
 
 ## 1.6 Check the inventory
 
 Before Step 4, compare what you collected with what you recorded: the number of
-distinct addresses and references from 1.1 against the number of rows, and
-every row has an Opened value, and every row that is not `yes` has a reason, a
-"cited for" note and a `gate.md` line. Report the two numbers and how you
-counted them. A mismatch is a missing row: find it before you go on.
+rows must equal the deduplicated total from 1.1 plus the rows you added in 1.5.
+Every row has an Opened value; every row that is not `yes` has a reason, a "cited
+for" note and a place on `gate.md` (a line of its own, or the summary line of its
+source document for a not-followed second-level link). Report the two numbers and
+how you counted them. A mismatch is a missing row: find it before you go on.

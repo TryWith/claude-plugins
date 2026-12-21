@@ -28,10 +28,13 @@ The Issue and Figma say what is wanted. The repository holds what must agree
 with it. Search `CLAUDE.md`, `README`, `docs/`, and the usual places:
 
 ```bash
-git ls-files | grep -Ei '(openapi|swagger|schema|erd|routes?|permission|polic(y|ies)|glossary|screens?|messages|locales?)' | head -100
+git ls-files | grep -Eic '(openapi|swagger|schema|erd|routes?|permission|polic(y|ies)|glossary|screens?|messages|locales?)'
+git ls-files | grep -Ei '(openapi|swagger|schema|erd|routes?|permission|polic(y|ies)|glossary|screens?|messages|locales?)'
 ```
 
-That is a starting point; read the directory layout too. The usual
+Run the count first. If it is more than about a hundred, narrow the pattern (a
+directory, an extension) before you list: a `head` would cut the list without
+telling you. That is a starting point; read the directory layout too. The usual
 counterparts: an API definition (OpenAPI, GraphQL schema), a database schema or
 its migrations, a list of screens or routes, a permission or policy table,
 message catalogues and error-code lists, design tokens, feature flags, and the
@@ -64,17 +67,33 @@ One row per distinct behaviour, by screen, state, action and permission:
 3. **Run every surface and action through the state list below.** One row per
    behaviour that differs. Rows that behave the same may be one row, and the
    cell says which ones it stands for ("any signed-in role").
-4. **Fill the cells.**
+4. **Read the current code.** For each row (rows that behave the same share one
+   reading), find the code that implements it today: the screen or component,
+   the handler or route, the validation, the mapping of errors to messages, the
+   query behind it. Search for the screen's name, the message text, the endpoint
+   path; the routes list from 2.2 helps. Open the file, read the lines, and
+   write `code today: <what it does> (path:line)` in Notes, after checking the
+   line. When no code implements it (a new screen, a state nothing handles),
+   write `code today: none` and say what you searched for. When the code cannot
+   be read (another repository, generated at build time), write
+   `code today: unverified (<why>)` and add an `[unverified]` line to `gate.md`.
+   Without this step 2.4 has no trigger and rank 4 of the order rule
+   (`3-provisional.md`) has nothing to stand on. It is not a defect hunt: record
+   what the code does, and leave the verdict to Step 6.
+5. **Fill the other cells.**
    - **Transition**: where the user ends up and what changes in the data: the
      next screen or state, the message, whether the input is kept, whether the
      list refreshes.
-   - **Source**: the Link inventory row and the place in it (Figma page and
-     node, heading, `path:line`). Several sources are separated by `;`. A cell
-     that cites code: open the file and check the line first.
-   - **Notes**: exact copy and limits when a source gives them, `source not
-     read: <link row>` for an unopened source, `see P-001` where sources
-     disagree, `unspecified`, `withdrawn`.
-5. **Number the rows** `T-001`, `T-002`, ... in reading order (by surface, then
+   - **Source**: the Link value of the Link inventory row (the address as it is
+     written there), a space, and the place in it (Figma page and node, heading,
+     `path:line`). Several sources are separated by `;`. A cell that cites code:
+     open the file and check the line first.
+   - **Notes**: exact copy and limits when a source gives them, `code today:`
+     from the step before, `source not read: <Link>` for an unopened source
+     (the Link value), `see P-001` where sources disagree, `unspecified`,
+     `withdrawn`. A cell stays on one line: text with line breaks goes in joined
+     with `<br>`, or quoted with `\n`.
+6. **Number the rows** `T-001`, `T-002`, ... in reading order (by surface, then
    state). On a later run keep every existing ID.
 
 ### The states to count
@@ -112,16 +131,17 @@ data state its own State.
 ### Differences and current behaviour
 
 When two sources disagree on what happens, put `see P-<number>` in Notes and
-settle it in Step 6 (`3-provisional.md`). The current code is a source for how
+settle it in Step 6 (`3-provisional.md`). The current code is the source for how
 things work today. That the Issue asks for something the code does not do yet
-is the work, not a difference, and not a defect: write `code today: <what>
-(path:line)` in Notes. Do not use the word "defect" or "bug" for a row unless
-you reproduced it and checked that no source asks for it.
+is the work, not a difference, and not a defect: the row's `code today:` note
+shows it. Do not use the word "defect" or "bug" for a row unless you reproduced
+it and checked that no source asks for it.
 
 ## 2.4 Shared code touched (Step 5)
 
-For every row where the wanted behaviour differs from what the code does today,
-find the code that produces today's behaviour. If more than one place uses it,
+For every row where the wanted behaviour differs from its `code today:` note
+(2.3, sub-step 4), take the code that produces today's behaviour. If more than
+one place uses it,
 it is shared code the change is likely to reach: a shared component, helper or
 hook, an API serializer or response shape, a database column or migration, a
 translation key, a style token, a configuration constant, a feature flag, a
@@ -161,7 +181,11 @@ claims that you did not look.
 ## 2.5 Check the table
 
 Before Step 6: every surface you listed has rows or a "States considered, no
-row" line for every state in the list; every row has a Source or says `none`;
-every cited `path:line` was opened; every `see P-` points to a row that will
-exist. Count the rows (the `T-` IDs in the table) and say that is what you
-counted.
+row" line for every state in the list; every row has a Source or says `none`,
+and a `code today:` note; every cited `path:line` was opened; every `see P-`
+points to a row that will exist. Check Shared code touched the same way: each
+component's search was run (run one of them again and compare the count), each
+use in Used by has a row in Covered by rows or says `not covered`, and each
+component belongs to at least one row whose wanted behaviour differs from its
+`code today:`. Count the rows (the `T-` IDs in the table) and say that is what
+you counted.
