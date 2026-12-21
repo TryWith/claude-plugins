@@ -73,18 +73,16 @@ row for every task, resumed or reconciled if one was there before.
 
 ## 1.2 Read the plan, and check that it is in the form this skill reads (Step 1)
 
-1. **Read the plan in full** with the Read tool. It must have, in this order, a
-   title; the header lines `**Spec:**`, `**Spec at:**` and `**Goal:**`; the headings
-   `## Global Constraints`, `## Review Focus`, `## Plan decisions` and `## Tasks`;
-   and under Tasks, headings `### Task <n>: <name>` with `<n>` digits only and each
-   number used once. Every task that is not withdrawn (a heading that ends `(withdrawn:
-   <reason>)` is the heading alone) must have the lines `- Trace rows:`, `-
-   Decisions:`, `- Design rows:`, `- Files:`, `- Check scope:`, `- Tests changed:`,
-   `- Tests after:`, `- Takes from:`, `- Hands to the next task:` and `- Commit:`,
-   then `Steps:` and `Checks:` with a table whose header is `Check`, `Run`, `Passes
-   when`, `Runnable here`. Global Constraints must have the `- Test baseline:` line.
-   The plan skill defines these shapes (its `references/2-write.md`, 2.1); this skill
-   only reads them, and does not restate or change them.
+1. **Read the plan in full** with the Read tool. It is in the form `/forge:plan`
+   writes (that skill defines the layout; this one only reads it) when it has the
+   header lines `**Spec:**`, `**Spec at:**` and `**Goal:**`; the sections Global
+   Constraints (with its `- Test baseline:` line), Review Focus, Plan decisions and
+   Tasks; one `### Task <n>: <name>` heading for each task (`<n>` digits only, each
+   number once); and, for each task that is not withdrawn (its heading ends
+   `(withdrawn: <reason>)` and has nothing under it), the ten lines `Trace rows`,
+   `Decisions`, `Design rows`, `Files`, `Check scope`, `Tests changed`, `Tests
+   after`, `Takes from`, `Hands to the next task` and `Commit`, then `Steps:` and the
+   Checks table.
 2. **A plan that is not in that form** was not written by `/forge:plan`, or was
    edited by hand. Alone, say what is missing and offer to run `/forge:plan` (it
    updates the plan in place). In the chain write a `[blocked]` line
@@ -124,7 +122,7 @@ row for every task, resumed or reconciled if one was there before.
    git branch --show-current
    gh repo view '<owner>/<repo>' --json defaultBranchRef -q .defaultBranchRef.name
    git symbolic-ref --short refs/remotes/origin/HEAD
-   git status --porcelain
+   git -c core.quotepath=false status --porcelain
    ```
 
    The second command asks GitHub for the name of the default branch; use that
@@ -155,12 +153,15 @@ row for every task, resumed or reconciled if one was there before.
    its remote because the plan was committed there, leave it where it is and say so
    in the report: moving it is the user's decision.
 4. **On another branch**, use it. `progress.md` records its name (1.6).
-5. **A tree that is not clean.** Take the paths that `git status --porcelain`
-   printed. A path that is in the `Files:` of any task of the plan would mix someone
-   else's change into a task's commit: alone, ask what to do with it; in the chain,
-   write a `[blocked]` line (`implement: Step 2`) naming the path and stop. Paths
-   that no task lists are left alone: commits stage files by name, so they are not
-   taken.
+5. **A tree that is not clean.** Take the paths that the status command above
+   printed. (This is the form of the command to use wherever this skill compares the
+   tree with a `Files:` list: `core.quotepath=false` keeps non-ASCII names as they
+   are, and a name with a space is still wrapped in double quotes, which you take off
+   before comparing. For a rename, which prints `old -> new`, compare both names.) A
+   path that is in the `Files:` of any task of the plan would mix someone else's
+   change into a task's commit: alone, ask what to do with it; in the chain, write a
+   `[blocked]` line (`implement: Step 2`) naming the path and stop. Paths that no
+   task lists are left alone: commits stage files by name, so they are not taken.
 
 ## 1.4 The worktree holds the local commits (Step 2)
 
@@ -211,12 +212,16 @@ and only on local targets.
    name, an address that is not loopback, a managed database, a queue, a bucket, a
    third-party API with a live key. Before the first command that connects to
    anything (a migration, a seed, a test run that uses a database, a dev server),
-   read the settings it will read: the framework's environment file and config
+   look at the settings it will read: the framework's environment file and config
    (`.env`, `.env.testing`, `config/database.*`, `docker-compose*.yml`, the test
    runner's configuration). A file that is committed to the repository can hold the
-   settings of a shared or production environment: read it, and do not trust its
-   name. Read host and URL settings only; do not copy a password, key or token into
-   any file you write, into a brief, into a report or into `gate.md`.
+   settings of a shared or production environment, and its name does not say which.
+   **Do not open an environment file whole** (the Read tool, `cat`): it may hold
+   passwords and keys. Search it with the Grep tool for the host and URL keys only
+   (`HOST`, `URL`, `ENDPOINT`, `SERVER`, `DSN`, `DATABASE` in the key's name), and read
+   the value of those lines alone. Config and compose files that hold no secrets are
+   read as usual. Do not copy a password, key or token into any file you write, into a
+   brief, into a report or into `gate.md`.
 4. **A command that would reach a shared target is not run.** Point it at a local
    one by the repository's own means (an override file that git ignores, such as
    `.env.local` or `.env.testing`; a variable on the command line; a compose
@@ -229,7 +234,8 @@ and only on local targets.
    this run. Data that this run created (a `created` row in the ledger) may be
    reset. For the rest: alone, ask first, and say which database or volume, what
    would be lost, and what the other way is. In the chain, take the other way: a
-   new database or schema with its own name (`<name>_forge_<key>`), a new volume or
+   new database or schema with its own name (`<name>_forge_<key>`, each `-` of the key
+   written `_`, since a database name does not take a `-` unquoted), a new volume or
    a new compose project name, and migrate and seed that one. Write a ruling
    (`setup`) and a `[decide]` line (`implement: R-<n>`) that say what was avoided
    and what was done instead.
@@ -242,13 +248,19 @@ and only on local targets.
    before the change, and what puts it back. Installing dependencies and filling
    build caches are not logged. Add a row with the file tools: read the file, write
    it back with the new row.
-8. **Try it once.** Run the narrowest check of the first task whose Checks row is
-   `confirmed:`, on the code as it is, before any change. A pass means the
-   environment works. A failure that Global Constraints lists under `Fails before
-   any change:` is expected. Any other failure is an environment problem: read the
-   setup steps again and fix what is local. If it still fails, in the chain write a
-   `[blocked]` line (`implement: Step 2`) and stop; alone, tell the user what fails
-   and ask how to go on.
+8. **Try it once.** Run the repository's test runner, as the `Test baseline:` command
+   of Global Constraints gives it (when that line says `cannot run here`, the test
+   command of the setup documents), narrowed to **one test that already exists** (a
+   test file or a test name that git knows), on the code as it is. Do not use a
+   task's Checks row for this: those rows check the change, and a task that writes
+   its test first fails them by design before the change. A pass means the
+   environment works (the runner starts, the database answers, the dependencies are
+   there). A failure that Global Constraints lists under `Fails before any change:`
+   is expected. Any other failure is an environment problem: read the setup steps
+   again and fix what is local. If it still fails, in the chain write a `[blocked]`
+   line (`implement: Step 2`) and stop; alone, tell the user what fails and ask how
+   to go on. The failure of a task's own new test, which comes later in Step 4, is
+   expected and is not an environment problem.
 9. **Write `<run>/environment.md`** with the file tools: the commands that run the
    checks and the app here, what is running (the containers and ports, the database
    name and that it is local), and what was not built and why. No secret goes in it.
@@ -302,7 +314,8 @@ rev-parse HEAD` with the newest `Commit` of `progress.md`, and look at `git diff
    new review; its round is the number of `task-<n>-findings-<k>.md` files plus one.
    `fixing <k>`: if `task-<n>-fix-<k>-report.md` exists, check it; otherwise send the fix
    prompt of round `k` again. In every case start from what `git rev-parse HEAD` and
-   `git status --porcelain` show now, and trust no earlier statement about them.
+   `git -c core.quotepath=false status --porcelain` show now, and trust no earlier
+   statement about them.
 
    A change in Global Constraints is not by itself a reason to run a `done` task
    again. Apply the changed line to the tasks that are still to run; for the `done`
@@ -311,9 +324,11 @@ rev-parse HEAD` with the newest `Commit` of `progress.md`, and look at `git diff
    tasks again and write a ruling that names them.
 3. **Say what happened.** Write one ruling (`setup`) that names the tasks that stay
    done, the ones that run again, the ones withdrawn and why (a changed row of the
-   plan or a line of `answers.md`, by ID), and say it in the report. A ruling needs
-   no `[decide]` line unless a withdrawn task left its commit on the branch (the
-   line is written for that).
+   plan or a line of `answers.md`, by ID), and say it in the report. A task that stays
+   `done` but whose `Takes from:` names a task that runs again was built on the old
+   version of that task: name it in the ruling as **check at the final review**, and
+   the final review is given the list (4.1). A ruling needs no `[decide]` line unless
+   a withdrawn task left its commit on the branch (the line is written for that).
 4. **Update the header:** `Plan at`, `Branch`, `Updated`, and `Final review`, which goes
    back to `not started` when any task was reset or added (the branch changed since the
    review).

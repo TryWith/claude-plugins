@@ -14,10 +14,11 @@ of them with the file tools.
 | `task-<n>-asks.md` | what the task asks for, copied word for word (2.1) | the implementer, the reviewer; and 1.6 of `references/1-setup.md`, which compares it with the plan after a rebuild |
 | `task-<n>-figma.md` | the Figma values for the task's rows, or the reason there are none | the implementer, the reviewer |
 | `task-<n>-brief.md` | everything else the implementer needs (2.1) | the implementer, the reviewer |
-| `task-<n>-paths.txt`, `task-<n>-paths-fix.txt` | the paths to stage, one on each line (the second is for fix rounds, 2.4) | the commit commands (2.2, 2.4) |
-| `task-<n>-message.txt` | the commit message | the commit commands (2.2) |
+| `task-<n>-paths.txt`, `task-<n>-paths-fix.txt` | the paths to stage, one on each line (the second is for an amend in a fix round, 2.4) | the commit commands (2.2, 2.4) |
+| `task-<n>-message.txt` | the commit message | the commit commands (2.2, 2.4) |
 | `task-<n>-record.md` | the implementer's record that its tests can fail (2.2, steps 1 and 4) | you, the reviewer |
 | `task-<n>-report.md`, `task-<n>-fix-<k>-report.md` | the implementer's reports | you, the reviewer |
+| `task-<n>-sendbacks.md` | one line for each send-back and each re-send of this task: `send-back: <what was missing>` or `re-send: <why>` (2.3, `references/3-reviewer-prompt.md` 3.4); the count survives a summary | you |
 | `task-<n>-review-<k>.md`, `.diff` | the reviewer's report and the diff it was given (`references/3-reviewer-prompt.md`) | you |
 | `lessons.md` | one line for each finding that a review made and a fix answered (`references/3-reviewer-prompt.md`, 3.4) | every later brief |
 
@@ -97,23 +98,27 @@ implementer finds them by name):
 - **State of the tree**: `clean`; or, for a task that ran before and now runs again,
   the earlier commit's SHA and `diff -u` of the old asks file against the new one,
   and the instruction to change the code to agree with the new text; or, for a task
-  that was interrupted, the paths `git status --porcelain` lists and the instruction
-  to read that work, keep what is right, and never discard it (no reset, no checkout
-  of those files, no clean).
+  that was interrupted, the paths that `git -c core.quotepath=false status
+  --porcelain` lists and the instruction to read that work, keep what is right, and
+  never discard it (no reset, no checkout of those files, no clean).
 - **Commit**: the paths of `task-<n>-paths.txt` and `task-<n>-message.txt`, or `no
   commit: this task makes none`.
 - **Report**: the headings of 2.2.
 
 **The commit files.** `task-<n>-paths.txt` has every path of the task's `Files:`
-lines, one on each line, as the plan writes it. `task-<n>-paths-fix.txt` has only the
-`Create:` and `Modify:` paths: a deletion is already in the task's commit by the time a
-fix round commits, and git refuses a path that it no longer knows. `task-<n>-message.txt` has the plan's
-`Commit:` subject as its first line, unchanged, then, if the session's instructions
-require an attribution line on commits, an empty line and that line exactly as the
-instructions give it; this skill never makes one up. The subject must be one line with no
-`'`, `"`, backtick, `$` or backslash in it and must not start with `-`. If it is not,
-the plan is wrong: write a `[blocked]` line (`implement: Task <n>`) and set the task to
-`blocked`. For a task whose `Commit:` is `none`, write none of the three files.
+lines, one on each line, written as plain text without the backticks the plan puts
+around them. `task-<n>-paths-fix.txt` has only the `Create:` and `Modify:` paths: a
+deletion is already in the task's commit by the time a fix round amends it, and git
+refuses a path that it no longer knows. **A paths file with no line is never passed
+to git** (an empty list makes `git commit` take everything that is staged): for a task
+that only deletes, write no `paths-fix.txt`, and its fix rounds commit as 2.4 says for a
+new commit. `task-<n>-message.txt` has the plan's `Commit:` subject as its first line,
+unchanged, then, if the session's instructions require an attribution line on
+commits, an empty line and that line exactly as the instructions give it; this skill
+never makes one up. The subject must be one line with no `'`, `"`, backtick, `$` or
+backslash in it and must not start with `-`. If it is not, the plan is wrong: write a
+`[blocked]` line (`implement: Task <n>`) and set the task to `blocked`. For a task
+whose `Commit:` is `none`, write none of the three files.
 
 **Check the files against the repository before you send them.** A brief that names
 a function or a value the repository does not have costs a whole subagent run. Use the
@@ -126,8 +131,8 @@ out as it stands, a `[blocked]` line and the task set to `blocked`.
 1. **Paths.** Each `Modify:` and `Delete:` path exists. Each `Create:` path does not
    (if it does, the plan's picture of the code is old: the implementer changes the
    file, and a ruling says so). The directory of each `Create:` path exists or is
-   created by the task. No path is absolute, has a `..` component, or holds a `"`, a
-   backslash or a line break.
+   created by the task. No path is absolute, has a `..` component, or holds a `'`, a
+   `"`, a backslash or a line break (every command here puts paths in single quotes).
 2. **Names.** Every function, class, route, config key, column and file name that the
    task, `Takes from:` or the brief states about existing code is in the repository,
    spelled so.
@@ -190,7 +195,12 @@ Do the task in this order.
    that passes before the change does not test the change: make it stronger until it
    fails. Write into <run>/tasks/task-<n>-record.md, under the heading `## Fails before
    the change`: the command, `git rev-parse HEAD`, and the lines of output that show
-   the failure.
+   the failure. Only when no test can fail before this change (it deletes dead code, or
+   it is a refactor that keeps behaviour), write instead the heading `## No test can
+   fail before this change: <why>`, and under it the command and output of the existing
+   tests that cover the code, passing before the change. The reviewer accepts or
+   rejects the reason; a new feature, a fix and a new rule always have a test that
+   fails.
 2. Before you change or delete a function, component, route, config key or column that
    other code may use, search for its uses (a fixed-string search: put the names in a
    file and use `rg -F -f <file>`, or `grep -rnF -f <file>` where there is no `rg`).
@@ -214,7 +224,8 @@ Do the task in this order.
    git --literal-pathspecs add --pathspec-from-file='<run>/tasks/task-<n>-paths.txt'
    git --literal-pathspecs commit -F '<run>/tasks/task-<n>-message.txt' --pathspec-from-file='<run>/tasks/task-<n>-paths.txt'
 
-   Then `git status --porcelain` must show nothing of the task's paths.
+   Then `git -c core.quotepath=false status --porcelain` must show nothing of the
+   task's paths.
 7. On that clean tree, run the task's tests again and count them (the whole suite too, if
    the task's Checks table has a row that runs it). The SHA you report is `git rev-parse
    HEAD` at that moment: the commit at which the tests were run.
@@ -233,7 +244,7 @@ headings, and answer me with the Status line and that path only:
   Status: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED
   Tested SHA: <the 40 hex characters of step 7>
   Tests: <command>; <n> passed, <n> failed, <n> skipped; whole suite: <n> tests, or not run: <why>
-  Fails before the change: <the record's heading>
+  Fails before the change: <the record's heading: `Fails before the change`, or `No test can fail before this change: <why>`>
   Fails without the guard: <one line for each guard: its name and the record's heading>, or no guard in this change: <why>
   Files changed: <the output of git show --name-only --format= HEAD>
   Files outside the list: none, or <path>: <why it had to change>
@@ -250,21 +261,31 @@ headings, and answer me with the Status line and that path only:
 A report is a claim. Do these in order, with your own commands, before anything in it
 is written down as fact. All paths in single quotes, with the shapes checked before.
 
+**Send-backs.** Each time this section says that the task "goes back" or is "sent
+back" (a missing line, record, file or promised name, or a result of your own that
+differs from the report), it is a **send-back**: a message to the same subagent that
+names what is missing. It is not a fix round, and nothing is amended: no review has
+produced findings yet. Add a line to
+`<run>/tasks/task-<n>-sendbacks.md` for each, and for each answer to a
+`NEEDS_CONTEXT`. A task gets at most **two**. When a third is needed, write a
+`[blocked]` line (`implement: Task <n>`: what is still missing) and set the task to
+`blocked` in `progress.md`.
+
 1. **The report is whole.** Every line above is there. A report with a line missing
-   goes back to the implementer (continue it with a message that names the line) and
-   is not read further.
+   goes back to the implementer, naming the line, and is not read further.
 2. **Git agrees.**
 
    ```bash
    git rev-parse HEAD
-   git status --porcelain
+   git -c core.quotepath=false status --porcelain
    git show -s --format=%s HEAD
-   git show --name-only --format= HEAD
+   git -c core.quotepath=false show --name-only --format= HEAD
    ```
 
    - `HEAD` equals `Tested SHA:`. If not, the tests were run at another commit: what
      the report says about them is unconfirmed, and you run them yourself in sub-step 4.
-   - The tree shows nothing of the task's paths.
+   - The tree shows nothing of the task's paths (`references/1-setup.md`, 1.3,
+     sub-step 5, says how to compare names).
    - The subject equals the plan's `Commit:` subject, unchanged. For a check-only task
      there is no new commit, and `HEAD` is still the Base SHA.
    - The files of the commit are exactly the task's `Files:` (a `Create:` path
@@ -276,10 +297,13 @@ is written down as fact. All paths in single quotes, with the shapes checked bef
 3. **The records exist** (a check-only task has none: skip this). Open
    `task-<n>-record.md`. `Fails before the change` has a command, a SHA equal to the
    brief's Base SHA, and output that shows an assertion or an error that the Steps
-   expect. There is one `Fails without the guard` section for
-   each guard the report lists, each with a failing and a passing output, or the `No
-   guard` section with a reason that you accept. A missing or empty record is not
-   accepted: the task goes back.
+   expect; or the heading `No test can fail before this change: <why>` with a reason
+   that you accept (the reviewer decides it too, in `references/3-reviewer-prompt.md`).
+   There is one `Fails without the guard` section for each guard the report lists, each
+   with a failing and a passing output, or the `No guard` section with a reason that you
+   accept. A missing or empty record is not accepted: the task goes back. What you read
+   here is still the implementer's claim: the reviewer repeats the failing run on its
+   own (3.3, check 5).
 4. **Run one check yourself, at that commit.** The first Checks row marked
    `confirmed:`, as written, once; compare its result with the report (passed or not,
    and the count). Do not run the whole suite here. A difference means the report was
@@ -327,7 +351,16 @@ Used for each fix round of a task (3.4) and for the final wave (`references/4-fi
 4.4). Write the findings to a file first (`<run>/tasks/task-<n>-findings-<k>.md`, or
 `<run>/tasks/final-findings.md`), one finding to a heading, copied from the reviewer's
 report with its location and its proposed change. Send a fix prompt to the same
-implementer, continued with a message, or to a new one on the same brief.
+implementer, continued with a message, or to a new one on the same brief. Fill in
+`<k>`, `<n>`, `<run>` and the commit variant, which you choose before you send it:
+
+- **amend** keeps the task one commit with the plan's subject. Choose it only when
+  `task-<n>-paths-fix.txt` exists and has a line, `git rev-parse HEAD` equals the SHA
+  in `progress.md` for the task, and `git branch -r --contains HEAD` prints nothing
+  (the commit is on no remote).
+- **new** in every other case: the commit is already on a remote, or `HEAD` is not the
+  task's commit (amending would rewrite a commit that is not this run's to rewrite), or
+  the task only deletes files. Write `<run>/tasks/task-<n>-fix-message.txt` first (below).
 
 ```
 Round <k> of the fixes for Task <n>. Read <run>/tasks/task-<n>-brief.md and the findings
@@ -337,39 +370,39 @@ For each finding marked must-fix: change only what it needs. When it is a behavi
 write the test first and see it fail on the code as it is (add the command and output to
 <run>/tasks/task-<n>-record.md under `## Round <k>: fails before the fix`). A guard that
 you add or touch gets its `Fails without the guard` record again. Then make the change,
-run the task's Checks rows again, and commit with the commands below. Do not change
-anything else. Minor findings are not yours in this round.
+run the task's Checks rows again, and commit. Do not change anything else. Minor
+findings are not yours in this round.
+
+Commit variant: <amend | new>. Commit by name, with exactly the commands of that
+variant and nothing else. If you changed no file there is nothing to commit: say so in
+the report and run neither.
+
+  amend:
+  git --literal-pathspecs add --pathspec-from-file='<run>/tasks/task-<n>-paths-fix.txt'
+  git --literal-pathspecs commit --amend -F '<run>/tasks/task-<n>-message.txt' --pathspec-from-file='<run>/tasks/task-<n>-paths-fix.txt'
+
+  new: first write the paths you changed, one on each line, as plain text without
+  backticks, at least one, to <run>/tasks/task-<n>-fix-<k>-paths.txt (a list with no
+  line is never given to git), then:
+  git --literal-pathspecs add --pathspec-from-file='<run>/tasks/task-<n>-fix-<k>-paths.txt'
+  git --literal-pathspecs commit -F '<run>/tasks/task-<n>-fix-message.txt' --pathspec-from-file='<run>/tasks/task-<n>-fix-<k>-paths.txt'
+
+Then run the task's tests again on the clean tree and report that `git rev-parse HEAD`.
 Report in <run>/tasks/task-<n>-fix-<k>-report.md, with every line of the first report
 and one more line for each finding: `Finding <number>: fixed by <what>, or not fixed:
 <why>`. Answer me with the Status line and the path only.
 ```
 
-The commit commands of a task round **amend** the task's own commit, so the task stays
-one commit with the plan's subject. Before you send the prompt, check that `git
-rev-parse HEAD` equals the SHA in `progress.md` for the task and that `git branch -r
---contains HEAD` prints nothing (the commit is not on any remote). Then the commands are:
-
-```bash
-git --literal-pathspecs add --pathspec-from-file='<run>/tasks/task-<n>-paths-fix.txt'
-git --literal-pathspecs commit --amend -F '<run>/tasks/task-<n>-message.txt' --pathspec-from-file='<run>/tasks/task-<n>-paths-fix.txt'
-```
-
-If either check fails (the commit is already on a remote, or `HEAD` is not the task's
-commit), amending would rewrite a commit that is not this run's to rewrite: make a new
-commit instead. Write `<run>/tasks/task-<n>-fix-message.txt` first. Its subject is built
-in the repository's style, as `/forge:plan` builds the subject of its own commit: the
-language of recent subjects (`git log --format=%s -10`), a Conventional Commits type (`fix`)
-only if the repository uses them, and `(#<n>)` only if recent subjects carry the Issue
-number, with `<n>` the digits of the Issue address. It says,
-in your own words, that it answers the review of Task `<n>`; it is built from those digits
-and your words only, never from the Issue title or a finding's text; it has none of `'`,
-`"`, a backtick, `$` or a backslash; and it is followed by the attribution line, if the
-session's instructions require one. The second command is then:
-
-```bash
-git --literal-pathspecs commit -F '<run>/tasks/task-<n>-fix-message.txt' --pathspec-from-file='<run>/tasks/task-<n>-paths-fix.txt'
-```
+The subject of `task-<n>-fix-message.txt` is built in the repository's style, as
+`/forge:plan` builds the subject of its own commit (the language of recent subjects from
+`git log --format=%s -10`; a Conventional Commits type, `fix`, only if the repository
+uses them; `(#<n>)` only if recent subjects carry the Issue number, `<n>` the digits of
+the Issue address). It says, in your own words, that it answers the review of Task `<n>`,
+and is built from those digits and your words only, never from the Issue title or a
+finding's text. It has none of `'`, `"`, a backtick, `$` or a backslash, and is followed
+by the attribution line if the session's instructions require one.
 
 Check the result as 2.3 does: `HEAD` is the reported SHA, the tree is clean, the files of
-the change are the task's, and one check run by you agrees. Update `progress.md`
-(`fixing <k>`, and the new short SHA in Commit).
+the commit are the task's `Files:` (for a new commit, exactly those in the fix's paths file,
+each in some task's `Files:` or under a ruling), and one check run by you agrees. Update
+`progress.md` (`fixing <k>`, and the new short SHA in Commit).

@@ -24,18 +24,6 @@ It is the fourth step of `/forge:develop` (Issue, trace, design, plan,
 implement, finalize, verify, watch, gate, retro) and works the same when you
 call it alone.
 
-## Why the run is shaped like this
-
-Implementation fails in a few known ways: a test written after the code, which
-cannot fail; a reviewer that reads the diff and the implementer's own report and
-passes what the report says, while the defects are in code nobody opened; tests
-reported at one commit and reviewed at another; a file outside the plan changed
-without a word; a use of a changed shared part never looked at; a guard (a lock, a
-validation) that no test fails without; a finding from the review of Task 2 made
-again in Task 5; a brief that names a function or a value the repository does not
-have; a summary of the conversation that loses the place. Each step and each rule
-below prevents one of them.
-
 ## Rules (apply to every step)
 
 - **Writes stay small, and local.** The repository changes only through the files
@@ -51,7 +39,10 @@ below prevents one of them.
   subagent to run, never touch a shared or production target: no deploy, no
   migration, seed or reset of a shared database, no write to a shared service.
   Building, caches and a test run on a local database are allowed
-  (`references/1-setup.md`, 1.5). When a permission check, a hook or a failing tool
+  (`references/1-setup.md`, 1.5). The only worktree this run makes or removes is the
+  throwaway one that a reviewer makes outside `<top>` for check 5 of
+  `references/3-reviewer-prompt.md`, removed by the path it was made at; no other
+  worktree or branch is removed, pruned or reset. When a permission check, a hook or a failing tool
   stops an action, yours or a subagent's, write a `[blocked]` line and go on with
   what is left. Do not get the same action done another way (another tool, a
   script, another subagent).
@@ -137,21 +128,18 @@ The files of one run live in one directory per Issue:
   when there is no Issue, then the branch name with `/` turned into `-`).
 
 `/forge:trace` creates the directory and `.forge/.gitignore` (one line, `*`), so
-nothing in it is swept into a commit. These files are read by other forge skills
-and by the forge hooks, so their names are fixed:
+nothing in it is swept into a commit. The other forge skills and the forge hooks
+read these files by name. This skill only reads `active`, `trace.md` and
+`answers.md` (and writes `stage` when `active` exists, Step 0), and adds to
+`gate.md` (format below). It writes:
 
-| File | Who writes it | What this skill does with it |
-|---|---|---|
-| `active` | `/forge:develop` (JSON: skill, started, branch, pr) | reads whether it exists; never writes or deletes it |
-| `stage` | the skill that is working (one word) | writes the word `implement` only when `active` exists |
-| `trace.md` | `/forge:trace` | reads the `T-` rows, the Link inventory and the Provisional decisions; never edits it |
-| `answers.md` | `/forge:develop`, after the gate (lines `- <T-, P-, D- or PL- id>: <decision> (user decision <YYYY-MM-DD>)`) | reads it when it exists (`references/1-setup.md`, 1.6); never writes it. No file means no answers |
-| `gate.md` | every skill | adds and, for its own lines, rewrites lines (format below) |
-| `progress.md` | this skill | writes it (layout below); resumes from it |
-| `rulings.md` | this skill | writes it (layout below) |
-| `ledger.md` | this skill (verify and develop add rows in the same columns) | writes it (layout below) |
-| `tasks/` | this skill (scratch: briefs, records, reports, diffs, findings, `lessons.md`, `minor.md`, the final review's files; no other skill reads it) | the files of `references/2-implementer-prompt.md`, `references/3-reviewer-prompt.md` and `references/4-final-review.md` |
-| `environment.md` | this skill (scratch) | how to run the checks here and what is running (`references/1-setup.md`, 1.5) |
+| File | What it holds |
+|---|---|
+| `progress.md` | where each task stands (layout below); this skill resumes from it |
+| `rulings.md` | what was decided on the way (layout below) |
+| `ledger.md` | what was done to data and containers (layout below); verify and develop add rows in the same columns |
+| `tasks/` | scratch: briefs, records, reports, diffs, findings, `lessons.md`, `minor.md`, the final review's files (`references/2-implementer-prompt.md`, `3-reviewer-prompt.md`, `4-final-review.md`); no other skill reads it |
+| `environment.md` | scratch: how to run the checks here and what is running (`references/1-setup.md`, 1.5) |
 
 The plan and the design are not in the run directory. They are committed, in
 `docs/forge/plans/` and `docs/forge/specs/`.
@@ -163,16 +151,13 @@ Whether `<run>/active` exists tells you which one you are in.
 | | Alone (`active` is absent) | In the chain (`active` exists) |
 |---|---|---|
 | Questions | ask the user on the spot | never ask: decide provisionally, write the ruling and the `gate.md` line, go on |
-| `stage` | not written | write `implement` at the start |
-| `active` | not created | left alone |
-| No plan | run `/forge:plan` first, once, and go on | do not run it: `/forge:develop` always has the plan ready, so write `[blocked]` and stop |
-| On the default branch | ask before creating the work branch | create `forge/<key>`, write a ruling and a `[decide]` line |
-| Default branch unknown | ask | write `[blocked]` and stop |
-| A destructive operation on a database | ask | take a path that destroys nothing, write a `[decide]` line |
+| `stage`, `active` | `stage` not written; `active` not created | write `implement` to `stage` at the start; `active` left alone |
 | Ends with | a report in the conversation; nothing further is started | control goes back to `/forge:develop`, which reads `progress.md`, `rulings.md`, `ledger.md` and `gate.md` |
 
-Alone, if you cannot ask (no question tool, or a non-interactive run), behave as
-in the chain for the questions and say so in the report.
+The steps say, where each question comes up (no plan, the default branch, a
+destructive operation on a database), what to do alone and what in the chain.
+Alone, if you cannot ask (no question tool, or a non-interactive run), behave as in
+the chain for the questions and say so in the report.
 
 ## Steps
 
@@ -251,6 +236,14 @@ moment an item is known.
    5. Record the result: `progress.md`, the rulings, the ledger rows, the lessons
       for the next brief, the `gate.md` lines. Then the next task.
 
+   Two other counts are capped, and neither is a fix round. A **send-back** is a
+   message to the implementer before any review (the report is incomplete, a record
+   is missing, a file is outside the list, your own repeat of a check disagrees):
+   at most **two** for a task. A **re-send** is a review sent again (it was of an old
+   commit, or it was not whole): at most **two** for a task. When either runs out,
+   write a `[blocked]` line (`implement: Task <n>`) and set the task to `blocked`.
+   Nothing is amended before a review has produced findings.
+
    One subagent works in the worktree at a time. Tasks are never run in parallel.
    A task that is `blocked` stops the tasks whose `Takes from:` names it: they stay
    `pending`, and each gets a `[blocked]` line (`implement: Task <m>`) that names the
@@ -306,7 +299,8 @@ passed over, and the first other row is where it goes on.
 IDs are `R-` and at least three digits, never reused. **Task** is `Task <n>`,
 `setup` or `final review`. A ruling that changes what a user sees, what is stored or
 what is refused also has a `[decide]` line (`implement: R-<n>`); the table is read
-by `/forge:develop` (the gate) and by retro.
+by `/forge:develop` (the gate) and by retro. A missing `rulings.md` means no
+rulings: the first one is written together with the heading and the header rows.
 
 ### `ledger.md`
 
@@ -326,20 +320,18 @@ anything). **Kind** is `data`, `container`,
 value** is the value before the change (`absent` for a thing the run created; never a
 password or a token); **Restore by** says what puts it back, or `keep: <why>`. At
 the end of the work `/forge:develop` tells the person which to restore and which to
-keep, from this file; `/forge:verify` adds its own rows in the same columns.
+keep, from this file; `/forge:verify` adds its own rows in the same columns. A
+missing `ledger.md` means nothing was changed: the first row is written together
+with the heading and the header rows.
 
 ### `gate.md`
 
-`gate.md` is the list of what a person must see at the gate before the merge, in
-the format that `/forge:trace` writes: one line per item, `- [tag] <what, in plain
-words> -- <skill>: <where to look>`. The tag is one of `decide`, `unopened`,
-`unverified`, `blocked`, `follow-up` and `waiting`, in brackets exactly so:
-`/forge:develop` groups the lines by it and splits a line at its last ` -- `, so the
-tag and the dashes are fixed text; the rest is in the conversation's language. A
-missing file means no items. A skill appends its own lines (never one already in
-the file) and rewrites or removes only the lines that end `-- implement: ...`; it
-never edits a line another skill wrote or copies one. This skill never writes
-`[waiting]`. It writes:
+`gate.md` is what a person must see at the gate, in the format `/forge:trace`
+defines: `- [tag] <what, in plain words> -- <skill>: <where to look>`. The tag and
+the ` -- ` are fixed text (the gate splits a line at its last ` -- `); the rest is in
+the conversation's language. A missing file means no items. This skill appends
+lines, rewrites or removes only the ones that end `-- implement: ...`, never edits
+another skill's line, and never writes `[waiting]`. It writes:
 
 | When | Tag | What goes on the line, and where |
 |---|---|---|
@@ -354,17 +346,9 @@ never edits a line another skill wrote or copies one. This skill never writes
 | a check that cannot run here, or a row of the trace whose source was not read (so a Figma value could not be compared) | `[unverified]` | the check or row, why, and what preparation is missing; `implement: Task <n> check <name>` |
 | a claim of a subagent that could not be confirmed (a record that is missing, a result that did not repeat) | `[unverified]` | what was claimed and what was missing; `implement: Task <n>` |
 | a source the work needed and could not open | `[unopened]` | the address, the reason code, and what it was needed for; `implement: Task <n>` |
-| an action stopped by a permission check, a hook or a failing tool; no plan, an unknown default branch, a plan not in the form, or an environment that cannot be built, in the chain; or a task that stays failing after the third fix round | `[blocked]` | what was stopped and by what, or which row or check still fails; it was recorded, not worked around; `implement: Task <n>` (or the step) |
+| an action stopped by a permission check, a hook or a failing tool; no plan, an unknown default branch, a plan not in the form, or an environment that cannot be built, in the chain; a task that stays failing after the third fix round; or a task whose send-backs or re-sends ran out (Step 4) | `[blocked]` | what was stopped and by what, or which row or check still fails; it was recorded, not worked around; `implement: Task <n>` (or the step) |
 | something found that lies outside this Issue's scope | `[follow-up]` | a draft title for a new Issue and one sentence why. Do not create the Issue; `implement: Task <n>` |
 
 A check that cannot run because a permission check or a failing tool stopped your
 attempt is `[blocked]`; one that cannot run because something is not there is
 `[unverified]`.
-
-Examples of the shape:
-
-```
-- [decide] The list shows a note cut at 80 characters, over wrapping it; the plan's Task 2 left the width open and the title column cuts the same way -- implement: R-002
-- [unverified] The browser check of the empty list cannot run here: the dev server needs a seeded database and none could be made without touching a shared one -- implement: Task 3 check empty list
-- [follow-up] Draft title: Order import ignores the note column. The import command reads the same request class and never maps the new field -- implement: Task 1
-```

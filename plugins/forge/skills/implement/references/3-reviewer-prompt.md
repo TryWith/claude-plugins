@@ -11,8 +11,8 @@ has been checked (`references/2-implementer-prompt.md`, 2.3).
 SuperPowers' task-review prompt (v7.1.0) tells its reviewer to read the diff once, to
 take the implementer's test results as the evidence, not to run the tests again, and
 not to look at code outside the diff unless something in it raises a doubt. forge does
-not follow that, on purpose. In StoreBuddy, the project whose sessions this workflow
-was designed from, reviews that only read the diff and the implementer's report passed
+not follow that, on purpose. In an earlier project, whose sessions this workflow was
+designed from, reviews that only read the diff and the implementer's report passed
 every task, and the defects shipped anyway: the code matched the report, and the report
 matched itself. Reading can show that a change looks like what its author says it is.
 It cannot show what the code does, what the change broke somewhere else, or whether the
@@ -21,11 +21,14 @@ is under review, so they cannot also be its evidence.
 
 So a forge reviewer: runs the task's checks itself, at the commit it reviews; reads the
 code outside the diff that the rows depend on; searches for the callers of everything
-the change altered or deleted; and checks the records that the tests can fail. It does
-not run the whole suite for every task: it runs the rows of the task's Checks table and
-the checks of its check scope, and the suite only where a count is to be compared
-(3.3, check 6). A review takes longer than reading would. That is the price of a
-verdict that means something.
+the change altered or deleted; and **makes the new tests fail again on its own**, in a
+throwaway worktree at the base commit (3.3, check 5), instead of trusting the
+implementer's record that they failed. It runs the rows of the task's Checks table and
+the checks of its check scope, and the whole suite whenever a count has to be compared
+with `Tests after:` (3.3, check 6), which is most tasks. (The design speaks of running
+the task's own tests; the plan's count rule adds to it, since a count cannot be
+compared without the whole run.) A review takes longer than reading would. That is the
+price of a verdict that means something.
 
 ## 3.2 Build the review package
 
@@ -62,9 +65,10 @@ does not carry the conversation or the plan's text.
 
 ```
 You are the reviewer of Task <n> of a plan, in the git worktree at <top>. This is review
-round <k>. You change no code, no test and no plan, and you write no file except your
-report, <run>/tasks/task-<n>-review-<k>.md. You do run commands: that is what this
-review is for.
+round <k>. You change no code, no test and no plan in <top>, and you write no file there
+except your report, <run>/tasks/task-<n>-review-<k>.md, and the list of test files that
+check 5 names. You do run commands: that is what this review is for. Check 5 also has you
+make throwaway worktrees outside <top>, change files only inside them, and remove them.
 
 Read first, in full:
   <run>/tasks/task-<n>-brief.md
@@ -85,9 +89,12 @@ implementer's report is a claim you are checking, not evidence.
 
 Do all of these, and write down what you ran and what it printed. A check you did not
 run is not claimed.
-1. The commit. `git rev-parse HEAD` must equal the implementer's `Tested SHA:`, and
-   `git status --porcelain` must show nothing of the task's paths. If not, say so, treat
-   every result in the implementer's report as unconfirmed, and do the rest anyway.
+1. The commit. `git rev-parse HEAD` must equal the `Tested SHA:` of the newest report
+   (round 1: task-<n>-report.md; round 2 and later: the fix report of the round before,
+   task-<n>-fix-<k-1>-report.md), and `git -c core.quotepath=false status --porcelain`
+   must show nothing of the task's paths (a name in double quotes: take the quotes off
+   before you compare). If not, say so, treat every result in the implementer's report as
+   unconfirmed, and do the rest anyway.
 2. The rows. For each `T-` row in the asks file, find the code that makes it true and the
    test that is tied to it (the Checks table names the row in its first cell), read both,
    and run the test. Mark the row `met`, `not met` or `not checked: <reason>`. For each
@@ -105,16 +112,51 @@ run is not claimed.
    `rg -F -f <file>`, or `grep -rnF -f <file>` where there is no `rg`). A use the Check
    scope does not list: check it as well, and report it under `Uses beyond the check
    scope`.
-5. The tests can fail. In the record, `Fails before the change` must have a command, a
-   SHA equal to the brief's Base SHA, and output whose failure matches what the test
-   asserts. Every guard in the diff (anything that refuses or serialises: a validation, a
-   limit, a permission check, a lock, a transaction, an idempotency key, a rate limit, a
-   flag check) must have a `Fails without the guard` section with a failing and a passing
-   output; a guard in the diff that the record does not list is a finding. (A check-only
-   task has no record and no guard: skip this check.) Read the
-   assertions: a test that asserts nothing, repeats the code it tests, or replaces the
-   thing it claims to test with a mock is a finding even when it passes. A missing or empty
-   record is must-fix.
+5. The tests can fail, and you make them fail. (A check-only task has no record and no
+   guard: skip this check.) First read the record: `Fails before the change` must have a
+   command, a SHA equal to the brief's Base SHA, and output whose failure matches what
+   the test asserts; every guard in the diff (anything that refuses or serialises: a
+   validation, a limit, a permission check, a lock, a transaction, an idempotency key, a
+   rate limit, a flag check) must have a `Fails without the guard` section with a failing
+   and a passing output; a guard in the diff that the record does not list is a finding.
+   A missing or empty record is must-fix. Then repeat the failures yourself, because the
+   record is the implementer's claim:
+   a. Make a new empty directory outside <top> with `mktemp -d`, and use the path it
+      prints (in single quotes; if it has anything but letters, digits, `/`, `.`, `_`
+      and `-`, stop and report that). Make the worktree at the base, detached:
+        git worktree add --detach '<that directory>' '<Base SHA from the brief>'
+   b. Write the paths of the test files that the diff adds or changes, one on each line as
+      plain text, to <run>/tasks/task-<n>-review-<k>-tests.txt, and bring those files
+      from the commit you review (`<HEAD>` here and below is the 40-character SHA that
+      `git rev-parse HEAD` prints in <top>) into the throwaway worktree:
+        git -C '<that directory>' --literal-pathspecs checkout '<HEAD>' --pathspec-from-file='<run>/tasks/task-<n>-review-<k>-tests.txt'
+   c. What git ignores and the tests need (a dependency directory such as node_modules
+      or vendor, the local test environment file) is linked in from <top>, not copied:
+        ln -s '<top>/node_modules' '<that directory>/node_modules'
+      Never print or copy a secret from it.
+   d. Run at least one of the task's new tests there, from that directory. It must fail,
+      for the reason the record gives. A test that passes on the code before the change
+      does not test the change: must-fix. A failure for another reason (a factory or
+      fixture that the task adds is missing there) means you bring those test-support
+      files from the commit as well, and say so; never bring the source files that the
+      change itself makes. Say what you ran and what it printed.
+   e. For each guard: make a second throwaway worktree the same way, but at <HEAD>, link
+      what the tests need, take the guard out of the file there (only there), and run the
+      test that is meant to cover it. It must fail. A test that still passes does not cover
+      the guard: must-fix.
+   f. Remove every worktree you made, by the path you made it at, and no other:
+        git worktree remove --force '<that directory>'
+      Then `git worktree list` must show what it showed before you began. Never remove,
+      prune or change any other worktree, and never take a guard out, or run a failing
+      test, in <top> itself. If making or removing a worktree is stopped by a permission
+      check or a failing tool, do not find another way: write `Records: not reproduced:
+      <why>`.
+   When the record says `No test can fail before this change: <why>`, there is nothing to
+   repeat: accept the reason only if it is true (search that dead code has no remaining
+   callers; read that the refactor keeps behaviour and that existing tests cover it, and
+   that they pass), and otherwise it is must-fix. Read the assertions too: a test that
+   asserts nothing, repeats the code it tests, or replaces the thing it claims to test
+   with a mock is a finding even when it passes.
 6. Counts and lost tests. The whole-suite count after this task must equal `Tests after:`
    in the asks file. If the Checks table has a row that runs the whole suite, that run is
    your count. If it has none and the task adds, deletes, skips or edits tests, run the
@@ -132,7 +174,8 @@ run is not claimed.
    Then do 1 to 8 again from the start: a fix can break what passed.
 
 A finding is `must-fix` when: a row is not met or not checked; a check fails; a count is
-off; a record is missing or does not show what it must; a use of a changed part breaks; a
+off; a record is missing or does not show what it must; a new test or a guard's test does
+not fail where it must when you run it; a use of a changed part breaks; a
 test was lost without being listed; a file is outside the list with no ruling; a `P-` value
 was changed; or the change has a defect. Everything else you would change is `minor`. Do not
 call taste must-fix, and do not drop a difference because it looks out of scope: list it
@@ -149,7 +192,7 @@ report's path only:
   Uses beyond the check scope: none, or `<name>: <hits not in the scope>: <how I checked them>: <result>`
   Tests: whole suite <n> tests; Tests after <m>; equal: yes | no; tests removed or weakened and not listed: none | <list>
   Files outside the list: none, or `<path>: ruling present: yes | no`
-  Records: fails before: present and adequate | missing | inadequate: <why>; guards: <each guard: present | missing | inadequate: <why>>
+  Records: fails before: reproduced (command, result) | no test can fail: reason accepted | reason rejected: <why> | not reproduced: <why> | missing | inadequate: <why>; guards: <each guard: reproduced (command, result) | not reproduced: <why> | missing | inadequate: <why>>; worktrees removed: yes | no: <which>
   Findings: one line for each: `[must-fix] <row or location> — <what is wrong, with the command or lines that show it> — <what to change>`, or `[minor] ...`
   Out of scope finds: none, or `<what, where>`
 ```
@@ -159,15 +202,25 @@ report's path only:
 A verdict is a claim until you have checked it. Do these in order.
 
 1. **The report is whole,** and `git rev-parse HEAD` is still the SHA after `reviewed` in
-   its `Commits:` line. If `HEAD` moved, the review is of an old version: send it again.
+   its `Commits:` line. If `HEAD` moved, the review is of an old version: send it again
+   (a **re-send**, below).
 2. **Read the verdict with the findings.** A single `[must-fix]` line means `NEEDS FIXES`,
    whatever the `Verdict:` line says. `APPROVED` is accepted only when: every `T-` row is
    `met` (a `not checked` row has a reason you accept and its `[unverified]` line); every
    `confirmed:` row of the Checks table and every use of the Check scope shows under
    `Checks I ran` with a command and a result; `Tests` says `equal: yes` and lists nothing
-   removed; and `Records` says present and adequate. If a part is missing, continue the
-   reviewer with a message that names it, or run the missing check yourself. Do not accept
-   an approval by its Verdict line alone.
+   removed; `Records` says `reproduced` for the failing run and for each guard (or that a
+   no-test reason is accepted) and `worktrees removed: yes`. If a part is missing,
+   continue the reviewer with a message that names it (a **re-send**), or run the missing
+   check yourself. A `not reproduced` that says a tool or a permission check stopped the
+   run: run it yourself, or write a `[unverified]` line (`implement: Task <n> records`)
+   and accept only with it. Do not accept an approval by its Verdict line alone.
+
+   **Re-sends.** Each review that is sent again, and each message that continues a
+   reviewer to fill a gap, is a **re-send**, not a fix round. Add a line `re-send: <why>`
+   to `<run>/tasks/task-<n>-sendbacks.md`. A task gets at most **two**. When a third is
+   needed, write a `[blocked]` line (`implement: Task <n>`: what the review still
+   lacks) and set the task to `blocked`.
 3. **Run one of its checks yourself,** the one that matters most to the verdict (a failing
    one, when there is one). A result that does not repeat is a claim that failed: go by
    your run, and say so in the report.
