@@ -354,13 +354,19 @@ report with its location and its proposed change. Send a fix prompt to the same
 implementer, continued with a message, or to a new one on the same brief. Fill in
 `<k>`, `<n>`, `<run>` and the commit variant, which you choose before you send it:
 
-- **amend** keeps the task one commit with the plan's subject. Choose it only when
-  `task-<n>-paths-fix.txt` exists and has a line, `git rev-parse HEAD` equals the SHA
-  in `progress.md` for the task, and `git branch -r --contains HEAD` prints nothing
-  (the commit is on no remote).
+- **amend** rewrites the task's **own** commit, so that the task stays one commit with
+  the plan's subject. Choose it only when all four hold: `task-<n>-paths-fix.txt` exists
+  and has a line; no earlier round of this task made a new commit (no file
+  `task-<n>-fix-<k>-paths.txt` is in `<run>/tasks/`, found with the Glob tool: the tip is
+  a fix commit after one, and amending it would give it the plan's subject); `git
+  rev-parse HEAD` begins with the short SHA that `progress.md` has for the task (compare
+  it as a prefix: the stored SHA is short); and `git branch -r --contains HEAD` prints
+  nothing (the commit is on no remote).
 - **new** in every other case: the commit is already on a remote, or `HEAD` is not the
-  task's commit (amending would rewrite a commit that is not this run's to rewrite), or
-  the task only deletes files. Write `<run>/tasks/task-<n>-fix-message.txt` first (below).
+  task's own commit (amending would rewrite a commit that is not this run's to rewrite),
+  or an earlier round already made a new commit, or the task only deletes files. Write
+  `<run>/tasks/task-<n>-fix-message.txt` first (below), and keep making new commits for
+  every later round of this task.
 
 ```
 Round <k> of the fixes for Task <n>. Read <run>/tasks/task-<n>-brief.md and the findings

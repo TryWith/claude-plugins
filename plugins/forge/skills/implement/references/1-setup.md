@@ -216,12 +216,56 @@ and only on local targets.
    (`.env`, `.env.testing`, `config/database.*`, `docker-compose*.yml`, the test
    runner's configuration). A file that is committed to the repository can hold the
    settings of a shared or production environment, and its name does not say which.
-   **Do not open an environment file whole** (the Read tool, `cat`): it may hold
-   passwords and keys. Search it with the Grep tool for the host and URL keys only
-   (`HOST`, `URL`, `ENDPOINT`, `SERVER`, `DSN`, `DATABASE` in the key's name), and read
-   the value of those lines alone. Config and compose files that hold no secrets are
-   read as usual. Do not copy a password, key or token into any file you write, into a
-   brief, into a report or into `gate.md`.
+   **Do not open an environment file** with the Read tool or `cat`, and do not search
+   it with the Grep tool: it may hold passwords and keys, and any tool that prints a
+   matching line prints the password of a `DATABASE_URL` with it. To see where it
+   points, write the program below with the file tools to `<run>/tasks/env-hosts.awk`
+   (make `<run>/tasks/` if it is not there) and run it over each file named `.env` or
+   `.env.*` that the Glob tool finds, from `<top>`. For each key whose name has `HOST`,
+   `SERVER`, `ENDPOINT`, `URL`, `URI`, `DSN` or `ADDR` it prints one line,
+   `file: key -> host`: the host of the value, with the scheme, the user name and
+   password, the port and the path cut off. A key whose name looks like a secret, a
+   value that refers to another variable and a value that is not shaped like a host are
+   named and not shown. The line itself never reaches the output.
+
+   ```awk
+   {
+     line = $0
+     sub(/\r$/, "", line)
+     sub(/^[ \t]*export[ \t]+/, "", line)
+     eq = index(line, "=")
+     if (eq < 2) next
+     key = substr(line, 1, eq - 1)
+     gsub(/[ \t]/, "", key)
+     if (key !~ /^[A-Za-z_][A-Za-z0-9_.]*$/) next
+     u = toupper(key)
+     if (u !~ /(HOST|SERVER|ENDPOINT|URL|URI|DSN|ADDR)/) next
+     if (u ~ /(PASS|SECRET|TOKEN|KEY|CRED|AUTH)/) { print FILENAME ": " key " -> (name looks like a secret, not shown)"; next }
+     val = substr(line, eq + 1)
+     sub(/^[ \t]*/, "", val)
+     q = substr(val, 1, 1)
+     if (q == "\"" || q == sprintf("%c", 39)) { val = substr(val, 2); p = index(val, q); if (p > 0) val = substr(val, 1, p - 1) }
+     else sub(/[ \t]+#.*$/, "", val)
+     sub(/[ \t]+$/, "", val)
+     if (index(val, "$") > 0) { print FILENAME ": " key " -> (refers to another variable, not shown)"; next }
+     if (match(val, /^[A-Za-z][A-Za-z0-9+.-]*:\/\//)) val = substr(val, RLENGTH + 1)
+     n = match(val, /[\/?#]/)
+     if (n > 0) val = substr(val, 1, n - 1)
+     while ((at = index(val, "@")) > 0) val = substr(val, at + 1)
+     if (match(val, /:[0-9]+$/)) val = substr(val, 1, RSTART - 1)
+     if (val ~ /^[A-Za-z0-9._-]+$/ || val ~ /^\[[0-9A-Fa-f:.]+\]$/) print FILENAME ": " key " -> " val
+     else print FILENAME ": " key " -> (not a host, not shown)"
+   }
+   ```
+
+   ```bash
+   awk -f '<run>/tasks/env-hosts.awk' '.env' '.env.testing'
+   ```
+
+   (Name the files that exist, in single quotes.) No output means the files name no
+   host: look at the config files for the default. Config and compose files that hold no
+   secrets are read as usual. Do not copy a password, key or token into any file you
+   write, into a brief, into a report or into `gate.md`.
 4. **A command that would reach a shared target is not run.** Point it at a local
    one by the repository's own means (an override file that git ignores, such as
    `.env.local` or `.env.testing`; a variable on the command line; a compose
@@ -270,7 +314,8 @@ Build again, with the same steps and new ledger rows, when `HEAD` has moved by
 anything other than this run's own commits (the default branch was brought into the
 work branch, or the branch changed while the run was stopped): compare `git
 rev-parse HEAD` with the newest `Commit` of `progress.md`, and look at `git diff
---stat <that commit>..HEAD` for migrations and lock files.
+--stat <that commit>..HEAD` for migrations and lock files (use the SHA from the file
+only if it is 7 to 40 characters of `0-9` and `a-f`).
 
 ## 1.6 Open `progress.md`, or reconcile it with the plan (Step 3)
 

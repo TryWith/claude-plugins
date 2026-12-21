@@ -34,7 +34,11 @@ price of a verdict that means something.
 
 For round `k` (1 for the first review, 2 after the first fix round, and so on):
 
-1. **The diff.** The Base SHA is in the brief. `<n>` is digits and `<k>` is a digit:
+1. **The diff.** The Base SHA is in the brief; use it in a command only if the line
+   `- Base SHA:` is exactly 40 characters of `0-9` and `a-f` and nothing else (the Grep
+   tool, pattern `^- Base SHA: [0-9a-f]{40}$`, on the brief). If it does not match, the
+   brief was changed or is wrong: write a `[blocked]` line (`implement: Task <n>`) and
+   set the task to `blocked`. `<n>` is digits and `<k>` is a digit:
 
    ```bash
    git diff -U15 '<Base SHA>..HEAD' > '<run>/tasks/task-<n>-review-<k>.diff'
@@ -121,36 +125,47 @@ run is not claimed.
    and a passing output; a guard in the diff that the record does not list is a finding.
    A missing or empty record is must-fix. Then repeat the failures yourself, because the
    record is the implementer's claim:
-   a. Make a new empty directory outside <top> with `mktemp -d`, and use the path it
+   a. Before you make anything, run `git worktree list` and write down what it prints:
+      step h compares with it. Read the Base SHA from the brief (the line `- Base SHA:`)
+      and use it only if it is exactly 40 characters, each one of `0-9` and `a-f`, with
+      nothing else on the line (check it with the Grep tool: `^- Base SHA: [0-9a-f]{40}$`
+      on the brief). If it is not, stop this check and report that; never put it into a
+      command.
+   b. Write the paths of the test files that the diff adds or changes, one on each line as
+      plain text, to <run>/tasks/task-<n>-review-<k>-tests.txt. **If the list has no
+      line, never give the file to git** (an empty list makes `git checkout` move the
+      worktree to the commit itself, which is not the base): make no worktree, write
+      `Records: no test files in the diff`, which is must-fix unless the record has the
+      `No test can fail before this change` heading with a reason you accept, and go on to
+      check 6.
+   c. Make a new empty directory outside <top> with `mktemp -d`, and use the path it
       prints (in single quotes; if it has anything but letters, digits, `/`, `.`, `_`
       and `-`, stop and report that). Make the worktree at the base, detached:
         git worktree add --detach '<that directory>' '<Base SHA from the brief>'
-   b. Write the paths of the test files that the diff adds or changes, one on each line as
-      plain text, to <run>/tasks/task-<n>-review-<k>-tests.txt, and bring those files
-      from the commit you review (`<HEAD>` here and below is the 40-character SHA that
-      `git rev-parse HEAD` prints in <top>) into the throwaway worktree:
+   d. Bring the test files from the commit you review (`<HEAD>` here and below is the
+      40-character SHA that `git rev-parse HEAD` prints in <top>) into the throwaway
+      worktree:
         git -C '<that directory>' --literal-pathspecs checkout '<HEAD>' --pathspec-from-file='<run>/tasks/task-<n>-review-<k>-tests.txt'
-   c. What git ignores and the tests need (a dependency directory such as node_modules
+   e. What git ignores and the tests need (a dependency directory such as node_modules
       or vendor, the local test environment file) is linked in from <top>, not copied:
         ln -s '<top>/node_modules' '<that directory>/node_modules'
       Never print or copy a secret from it.
-   d. Run at least one of the task's new tests there, from that directory. It must fail,
+   f. Run at least one of the task's new tests there, from that directory. It must fail,
       for the reason the record gives. A test that passes on the code before the change
       does not test the change: must-fix. A failure for another reason (a factory or
       fixture that the task adds is missing there) means you bring those test-support
       files from the commit as well, and say so; never bring the source files that the
       change itself makes. Say what you ran and what it printed.
-   e. For each guard: make a second throwaway worktree the same way, but at <HEAD>, link
-      what the tests need, take the guard out of the file there (only there), and run the
-      test that is meant to cover it. It must fail. A test that still passes does not cover
-      the guard: must-fix.
-   f. Remove every worktree you made, by the path you made it at, and no other:
+   g. For each guard: make a second throwaway worktree the same way (steps c and e), but at
+      <HEAD>, take the guard out of the file there (only there), and run the test that is
+      meant to cover it. It must fail. A test that still passes does not cover the guard:
+      must-fix.
+   h. Remove every worktree you made, by the path you made it at, and no other:
         git worktree remove --force '<that directory>'
-      Then `git worktree list` must show what it showed before you began. Never remove,
-      prune or change any other worktree, and never take a guard out, or run a failing
-      test, in <top> itself. If making or removing a worktree is stopped by a permission
-      check or a failing tool, do not find another way: write `Records: not reproduced:
-      <why>`.
+      Then `git worktree list` must print what step a wrote down. Never remove, prune or
+      change any other worktree, and never take a guard out, or run a failing test, in
+      <top> itself. If making or removing a worktree is stopped by a permission check or a
+      failing tool, do not find another way: write `Records: not reproduced: <why>`.
    When the record says `No test can fail before this change: <why>`, there is nothing to
    repeat: accept the reason only if it is true (search that dead code has no remaining
    callers; read that the refactor keeps behaviour and that existing tests cover it, and
@@ -192,7 +207,7 @@ report's path only:
   Uses beyond the check scope: none, or `<name>: <hits not in the scope>: <how I checked them>: <result>`
   Tests: whole suite <n> tests; Tests after <m>; equal: yes | no; tests removed or weakened and not listed: none | <list>
   Files outside the list: none, or `<path>: ruling present: yes | no`
-  Records: fails before: reproduced (command, result) | no test can fail: reason accepted | reason rejected: <why> | not reproduced: <why> | missing | inadequate: <why>; guards: <each guard: reproduced (command, result) | not reproduced: <why> | missing | inadequate: <why>>; worktrees removed: yes | no: <which>
+  Records: fails before: reproduced (command, result) | no test can fail: reason accepted | reason rejected: <why> | no test files in the diff | not reproduced: <why> | missing | inadequate: <why>; guards: <each guard: reproduced (command, result) | not reproduced: <why> | missing | inadequate: <why>>; worktrees removed and `git worktree list` as before: yes | no: <which>
   Findings: one line for each: `[must-fix] <row or location> — <what is wrong, with the command or lines that show it> — <what to change>`, or `[minor] ...`
   Out of scope finds: none, or `<what, where>`
 ```
@@ -210,7 +225,7 @@ A verdict is a claim until you have checked it. Do these in order.
    `confirmed:` row of the Checks table and every use of the Check scope shows under
    `Checks I ran` with a command and a result; `Tests` says `equal: yes` and lists nothing
    removed; `Records` says `reproduced` for the failing run and for each guard (or that a
-   no-test reason is accepted) and `worktrees removed: yes`. If a part is missing,
+   no-test reason is accepted) and `worktrees removed ... yes`. If a part is missing,
    continue the reviewer with a message that names it (a **re-send**), or run the missing
    check yourself. A `not reproduced` that says a tool or a permission check stopped the
    run: run it yourself, or write a `[unverified]` line (`implement: Task <n> records`)
