@@ -14,7 +14,8 @@ of them with the file tools.
 | `task-<n>-asks.md` | what the task asks for, copied word for word (2.1) | the implementer, the reviewer; and 1.6 of `references/1-setup.md`, which compares it with the plan after a rebuild |
 | `task-<n>-figma.md` | the Figma values for the task's rows, or the reason there are none | the implementer, the reviewer |
 | `task-<n>-brief.md` | everything else the implementer needs (2.1) | the implementer, the reviewer |
-| `task-<n>-paths.txt`, `task-<n>-paths-fix.txt` | the paths to stage, one on each line (the second is for an amend in a fix round, 2.4) | the commit commands (2.2, 2.4) |
+| `task-<n>-paths.txt`, `task-<n>-delete-paths.txt`, `task-<n>-paths-fix.txt` | the paths to add (`Create:` and `Modify:`) and the paths to delete (`Delete:`), one on each line; the third is the add list of an amend in a fix round (2.4) | the commit commands (2.2, 2.4) |
+| `staged.txt` | the paths in the index before a commit, sorted, written by a command | the index check of the commit commands (2.2, 2.4) |
 | `task-<n>-message.txt` | the commit message | the commit commands (2.2, 2.4) |
 | `task-<n>-record.md` | the implementer's record that its tests can fail (2.2, steps 1 and 4) | you, the reviewer |
 | `task-<n>-report.md`, `task-<n>-fix-<k>-report.md` | the implementer's reports | you, the reviewer |
@@ -105,14 +106,19 @@ implementer finds them by name):
   commit: this task makes none`.
 - **Report**: the headings of 2.2.
 
-**The commit files.** `task-<n>-paths.txt` has every path of the task's `Files:`
-lines, one on each line, written as plain text without the backticks the plan puts
-around them. `task-<n>-paths-fix.txt` has only the `Create:` and `Modify:` paths: a
-deletion is already in the task's commit by the time a fix round amends it, and git
-refuses a path that it no longer knows. **A paths file with no line is never passed
-to git** (an empty list makes `git commit` take everything that is staged): for a task
-that only deletes, write no `paths-fix.txt`, and its fix rounds commit as 2.4 says for a
-new commit. `task-<n>-message.txt` has the plan's `Commit:` subject as its first line,
+**The commit files.** `task-<n>-paths.txt` has the paths of the task's `Create:` and
+`Modify:` lines (the add list), and `task-<n>-delete-paths.txt` the paths of its `Delete:`
+lines (the delete list), one on each line, written as plain text without the backticks the
+plan puts around them. The two together are the commit list. `git add` cannot take a
+deletion that `git rm` already staged (it fails with "did not match any files" and stages
+nothing at all), so a deletion is never on the add list: the commit commands remove it with
+`git rm --ignore-unmatch`, which stages it whether the file is still there, already gone
+from the disk, or already removed with `git rm`. `task-<n>-paths-fix.txt` has the same
+paths as `task-<n>-paths.txt`: a deletion is already in the task's commit by the time a
+fix round amends it. **A paths file with no line is never written and never passed to
+git** (an empty list makes `git add` print a hint and do nothing): for a task that only
+deletes, write no `paths.txt` and no `paths-fix.txt`, and its fix rounds commit as 2.4
+says for a new commit; for a task that deletes nothing, write no `delete-paths.txt`. `task-<n>-message.txt` has the plan's `Commit:` subject as its first line,
 unchanged, then, if the session's instructions require an attribution line on
 commits, an empty line and that line exactly as the instructions give it; this skill
 never makes one up. The subject must be one line with no `'`, `"`, backtick, `$` or
@@ -224,17 +230,32 @@ Do the task in this order.
    create, change or delete data or a container (a database, a row, a volume, an
    environment file), note the original value in the record before you change it; for
    an environment file, note the file and the key only, never the value.
-6. Commit, by name, with exactly these commands, and nothing else (skip this step for a
-   task that makes no commit):
-
-   git --literal-pathspecs add --pathspec-from-file='<run>/tasks/task-<n>-paths.txt'
-   git --literal-pathspecs commit -F '<run>/tasks/task-<n>-message.txt' --pathspec-from-file='<run>/tasks/task-<n>-paths.txt'
-
-   Then `git -c core.quotepath=false status --porcelain` must show nothing of the
-   task's paths.
+6. Commit, by name, with exactly the commands of "The named commit" below, and nothing
+   else (skip this step for a task that makes no commit), with <add> =
+   <run>/tasks/task-<n>-paths.txt, <del> = <run>/tasks/task-<n>-delete-paths.txt and
+   <message> = <run>/tasks/task-<n>-message.txt. Then `git -c core.quotepath=false
+   status --porcelain` must show nothing of the task's paths.
 7. On that clean tree, run the task's tests again and count them (the whole suite too, if
    the task's Checks table has a row that runs it). The SHA you report is `git rev-parse
    HEAD` at that moment: the commit at which the tests were run.
+
+The named commit. <add> lists the paths to add (created or changed, still on disk),
+<del> the paths to delete; leave out the command of a list file that does not exist, and
+name only the existing ones to `cat`. The commit gets no pathspec: it takes the index, and
+the check before it says the index holds what the task names:
+
+  git --literal-pathspecs rm -r -q --ignore-unmatch --pathspec-from-file='<del>'
+  git --literal-pathspecs add --pathspec-from-file='<add>'
+  git -c core.quotepath=false diff --cached --no-renames --name-only -z | tr '\0' '\n' | LC_ALL=C sort > '<run>/tasks/staged.txt'
+  cat '<add>' '<del>' | LC_ALL=C sort | diff - '<run>/tasks/staged.txt'
+  git commit -F '<message>'
+
+(For an amend the last command is `git commit --amend -F '<message>'`.) A line of the
+`diff` that starts with `>` is a path in the index that the lists do not name (it was
+staged before you began, or by a tool): do not commit, do not unstage it, and report
+BLOCKED with the path. A line that starts with `<` is a listed path that you did not
+change: commit, and name it in the report. If the `rm` stops on a file with changes of
+its own, or a hook fails, read why and report it; do not use `-f` or `--no-verify`.
 
 A task whose `Files:` line is `none` is a check-only task: it has no test to write and no
 commit. Do steps 5 and 7 only (step 7 runs the checks and reports `git rev-parse HEAD`),
@@ -390,15 +411,29 @@ Commit variant: <amend | new>. Commit by name, with exactly the commands of that
 variant and nothing else. If you changed no file there is nothing to commit: say so in
 the report and run neither.
 
-  amend:
-  git --literal-pathspecs add --pathspec-from-file='<run>/tasks/task-<n>-paths-fix.txt'
-  git --literal-pathspecs commit --amend -F '<run>/tasks/task-<n>-message.txt' --pathspec-from-file='<run>/tasks/task-<n>-paths-fix.txt'
+Both variants use these commands. <add> lists the paths to add, <del> the paths to
+delete; leave out the command of a list file that does not exist, and name only the
+existing ones to `cat`:
 
-  new: first write the paths you changed, one on each line, as plain text without
-  backticks, at least one, to <run>/tasks/task-<n>-fix-<k>-paths.txt (a list with no
-  line is never given to git), then:
-  git --literal-pathspecs add --pathspec-from-file='<run>/tasks/task-<n>-fix-<k>-paths.txt'
-  git --literal-pathspecs commit -F '<run>/tasks/task-<n>-fix-message.txt' --pathspec-from-file='<run>/tasks/task-<n>-fix-<k>-paths.txt'
+  git --literal-pathspecs rm -r -q --ignore-unmatch --pathspec-from-file='<del>'
+  git --literal-pathspecs add --pathspec-from-file='<add>'
+  git -c core.quotepath=false diff --cached --no-renames --name-only -z | tr '\0' '\n' | LC_ALL=C sort > '<run>/tasks/staged.txt'
+  cat '<add>' '<del>' | LC_ALL=C sort | diff - '<run>/tasks/staged.txt'
+  git commit -F '<message>'        (amend: git commit --amend -F '<message>')
+
+A `diff` line that starts with `>` is a path in the index that the lists do not name: do
+not commit, do not unstage it, report BLOCKED with the path. A line that starts with `<`
+is a listed path you did not change: commit, and name it in the report.
+
+  amend: <add> = <run>/tasks/task-<n>-paths-fix.txt, no <del>, <message> =
+  <run>/tasks/task-<n>-message.txt, and the last command is the `--amend` one. Here
+  the `<` lines are the task's files that this round left alone: name none of them.
+
+  new: first write the paths you changed or created, one on each line, as plain text
+  without backticks, to <run>/tasks/task-<n>-fix-<k>-paths.txt, and the paths you
+  deleted to <run>/tasks/task-<n>-fix-<k>-delete-paths.txt (a list with no line is not
+  written and never given to git; at least one of the two has a line). Then <add> and
+  <del> are those two files and <message> = <run>/tasks/task-<n>-fix-message.txt.
 
 Then run the task's tests again on the clean tree and report that `git rev-parse HEAD`.
 Report in <run>/tasks/task-<n>-fix-<k>-report.md, with every line of the first report

@@ -146,16 +146,18 @@ report's path only:
    `State of the tree: clean`, and the commit rule below. Send one implementer with the
    fix prompt of 2.4, changed in these places: the findings file is `final-findings.md`,
    the brief is `final-brief.md`, and the commit variant is always **new**, never an
-   amend, with `final-paths.txt` and `final-message.txt` in place of
-   `task-<n>-fix-<k>-paths.txt` and `task-<n>-fix-message.txt`. It writes the paths it
-   changed to `<run>/tasks/final-paths.txt` (one on each line, plain text, at least one;
-   a list with no line is never given to git) before it commits. You write
+   amend, with `final-paths.txt`, `final-delete-paths.txt` and `final-message.txt` in place
+   of `task-<n>-fix-<k>-paths.txt`, `task-<n>-fix-<k>-delete-paths.txt` and
+   `task-<n>-fix-message.txt`. It writes the paths it changed or created to
+   `<run>/tasks/final-paths.txt` and the paths it deleted to
+   `<run>/tasks/final-delete-paths.txt` (one on each line, plain text; a list with no line
+   is not written and never given to git) before it commits. You write
    `final-message.txt` first, with a subject built as 2.4 builds a fix subject (it says
    that it answers the final review), and the attribution line the session's
    instructions require, if any.
 3. **Check the wave yourself; do not send a second reviewer.** Check the report as 2.3
    does (`HEAD` is the reported SHA, the tree is clean, the files of the commit are the
-   ones in `final-paths.txt`, each of them in some task's `Files:` or under a ruling). For
+   ones in `final-paths.txt` and `final-delete-paths.txt`, each of them in some task's `Files:` or under a ruling). For
    each finding, run what showed it, and write `fixed` with the evidence, or `still open`.
    Then run the repository's checks and the whole suite again at the new `HEAD`, as 4.1
    does, and compare the count.
