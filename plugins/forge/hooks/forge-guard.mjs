@@ -34,9 +34,9 @@
 // A run's `stage`, `evidence/latest` and `approval` may all be missing (readRun returns null for
 // each). readRun never throws: a hook must not crash over a file it cannot read.
 //
-// The "PR head" is the PR's latest commit on GitHub (headRefOid), or the pushed remote branch
-// while there is no PR. Callers fetch it and pass it in as `prHeadSha`; null means it could not
-// be read (no gh, not logged in, offline).
+// The "PR head" is the PR's latest commit on GitHub (headRefOid). Callers fetch it and pass it in
+// as `prHeadSha`; null means it could not be read (no gh, not logged in, offline, no PR yet, or a
+// run that does not record its PR number or repository).
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -493,15 +493,27 @@ export function decideMerge({ runs, command, prHeadSha } = {}) {
 // event's `cwd` and the git top level of $CLAUDE_PROJECT_DIR (the directory the session started in)
 // are collected, each run once however it was reached.
 //
-// The PR head is read with `gh pr view <pr> --json headRefOid -q .headRefOid` in the run's top-level
-// directory, with a timeout; any failure gives null, which both decisions treat as "cannot tell".
-// The environment variable FORGE_GUARD_PR_HEAD replaces the call (a SHA, or `offline` for null) and
-// FORGE_GUARD_GH_TIMEOUT_MS the timeout: the tests use them to run without GitHub. Both are read
-// from this process's environment, which Claude Code sets up; a command that Claude runs in its
-// shell cannot change them.
+// That is enough for the Stop hook, but a merge runs in the shell's directory, and `gh pr merge 12`
+// there merges PR 12 of whatever repository that directory is in. So the merge check goes one step
+// further: with one run, the command is refused unless the run's top-level directory is the git top
+// level of the event's `cwd` (a subdirectory of the run's repository passes; another repository, a
+// nested one, or a directory that is not in a repository does not).
+//
+// The PR head is read with `gh pr view <pr> -R <owner>/<repo> --json headRefOid -q .headRefOid` in
+// the run's top-level directory, with a timeout. The PR number is the run's `active.pr`, and owner
+// and repo are those readRun reads from the run's path, so the lookup asks about the run's own PR
+// wherever the shell is. When the run has no numeric PR, or no usable owner and repo, gh is not
+// called and the head is null. Any failure also gives null, which both decisions treat as "cannot
+// tell". The environment variable FORGE_GUARD_PR_HEAD replaces the call (a SHA, or `offline` for
+// null) and FORGE_GUARD_GH_TIMEOUT_MS the timeout: the tests use them to run without GitHub. Both
+// are read from this process's environment, which Claude Code sets up; a command that Claude runs
+// in its shell cannot change them.
 const GH_TIMEOUT_MS = 10_000;
 const GIT_TIMEOUT_MS = 3_000;
 const SHA_40 = /^[0-9a-f]{40}$/i;
+// An owner or a repo name as it may be handed to `gh -R`: no leading `-` (gh would read an option),
+// and only the characters GitHub allows in a name.
+const REPO_PART = /^(?!-)[A-Za-z0-9._-]+$/;
 const NOTHING = { stdout: '', exitCode: 0 };
 const USAGE = 'usage: node forge-guard.mjs <stop | pre-tool-use | check-head [--run <dir>]>\n';
 const STATUS_EXIT = { match: 0, stale: 1, unknown: 2, none: 2 };
@@ -559,12 +571,13 @@ export function collectRuns(cwd, projectDir = process.env.CLAUDE_PROJECT_DIR) {
   return runs;
 }
 
-// The PR head of a run, or null when it cannot be read. See the notes above on FORGE_GUARD_PR_HEAD.
+// The PR head of a run, or null when it cannot be read. See the notes above.
 export function fetchPrHead(run) {
   const override = process.env.FORGE_GUARD_PR_HEAD?.trim();
   if (override) return override.toLowerCase() === 'offline' ? null : override;
   const pr = activePrOf(run);
-  const args = ['pr', 'view', ...(pr === null ? [] : [String(pr)]), '--json', 'headRefOid', '-q', '.headRefOid'];
+  if (pr === null || !REPO_PART.test(run.owner ?? '') || !REPO_PART.test(run.repo ?? '')) return null;
+  const args = ['pr', 'view', String(pr), '-R', `${run.owner}/${run.repo}`, '--json', 'headRefOid', '-q', '.headRefOid'];
   const configured = Number(process.env.FORGE_GUARD_GH_TIMEOUT_MS);
   try {
     const r = spawnSync('gh', args, {
@@ -644,7 +657,19 @@ export function handlePreToolUse(raw, deps = defaultDeps) {
           'merge, so it is refused. Run the command again; if this keeps happening, tell the user.',
       );
     }
-    const runs = deps.collectRuns(eventCwd(input));
+    const cwd = eventCwd(input);
+    const runs = deps.collectRuns(cwd);
+    if (runs.length === 1) {
+      // The gate looked at this run, but the merge runs in `cwd`. See the notes on where runs are looked for.
+      const cwdTop = topLevelOf(cwd);
+      if (realOrResolved(runs[0].top) !== realOrResolved(cwdTop)) {
+        return denyMerge(
+          `Merge blocked: this command runs outside the run's repository. The active forge run is in ${runs[0].top}, ` +
+            `but the command runs in ${cwdTop}, and a merge there would not be the one the user approved. ` +
+            `cd to ${runs[0].top} and run the merge again.`,
+        );
+      }
+    }
     const prHeadSha = runs.length === 1 ? deps.fetchPrHead(runs[0]) : null;
     const verdict = decideMerge({ runs, command, prHeadSha });
     return verdict.deny ? denyMerge(verdict.reason) : NOTHING;

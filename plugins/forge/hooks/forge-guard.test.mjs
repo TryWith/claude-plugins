@@ -1094,22 +1094,44 @@ test('stop prints nothing when cwd and CLAUDE_PROJECT_DIR each hold a different 
   assert.equal(r.stdout, '');
 });
 
-test('stop reads the PR head from gh in the run top level, naming the run PR', () => {
+test('stop reads the PR head from gh in the run top level, naming the run PR and its repository', () => {
   const top = tmpTop();
   gateRun(top);
   const gh = fakeGh({ sha: B });
   const r = cli(['stop'], { input: stopInput(top), env: { CLAUDE_PROJECT_DIR: top, ...gh.env } });
   assert.equal(JSON.parse(r.stdout).decision, 'block');
-  assert.deepEqual(gh.calls(), ['pr view 12 --json headRefOid -q .headRefOid', fs.realpathSync(top)]);
+  assert.deepEqual(gh.calls(), ['pr view 12 -R o/r --json headRefOid -q .headRefOid', fs.realpathSync(top)]);
 });
 
-test('stop asks gh about the current branch when the run records no PR number', () => {
+test('stop does not call gh when the run records no PR number, or a PR number that is not a number', () => {
+  for (const pr of [undefined, 'abc', 0.5, null]) {
+    const top = tmpTop();
+    gateRun(top, { active: { skill: 'develop', pr } });
+    const gh = fakeGh({ sha: B });
+    const r = cli(['stop'], { input: stopInput(top), env: { CLAUDE_PROJECT_DIR: top, ...gh.env } });
+    assert.equal(r.status, 0, String(pr));
+    assert.equal(r.stdout, '', String(pr));
+    assert.deepEqual(gh.calls(), [], String(pr));
+  }
+});
+
+test('gh is not called when the run does not record its repository, or records an unsafe one', () => {
+  // A run directory that is not under .forge/develop/<owner>/<repo>/<key>: readRun finds no owner or repo.
   const top = tmpTop();
-  gateRun(top, { active: { skill: 'develop' } });
+  const odd = path.join(top, 'odd-run');
+  fs.mkdirSync(path.join(odd, 'evidence'), { recursive: true });
+  fs.writeFileSync(path.join(odd, 'evidence', 'latest'), `${A}\n`);
+  fs.writeFileSync(path.join(odd, 'active'), JSON.stringify({ skill: 'develop', pr: 12 }));
   const gh = fakeGh({ sha: B });
-  const r = cli(['stop'], { input: stopInput(top), env: { CLAUDE_PROJECT_DIR: top, ...gh.env } });
-  assert.equal(JSON.parse(r.stdout).decision, 'block');
-  assert.deepEqual(gh.calls(), ['pr view --json headRefOid -q .headRefOid', fs.realpathSync(top)]);
+  const r = cli(['check-head', '--run', odd], { env: { CLAUDE_PROJECT_DIR: top, ...gh.env }, cwd: top });
+  assert.equal(r.status, 2);
+  assert.deepEqual(JSON.parse(r.stdout), { evidenceSha: A, prHeadSha: null, localHead: null, status: 'unknown' });
+  // An owner that gh would read as an option is not passed on.
+  const hostile = tmpTop();
+  makeRun(hostile, { owner: '--hostile', active: { skill: 'develop', pr: 12 }, stage: 'gate', evidence: A });
+  const again = cli(['stop'], { input: stopInput(hostile), env: { CLAUDE_PROJECT_DIR: hostile, ...gh.env } });
+  assert.equal(again.stdout, '');
+  assert.deepEqual(gh.calls(), []);
 });
 
 test('stop does not call gh when nothing could make it block', () => {
@@ -1199,13 +1221,13 @@ test('pre-tool-use denies a merge when the PR head moved or cannot be read', () 
   assert.match(denyOf(offline).permissionDecisionReason, /could not be read/);
 });
 
-test('pre-tool-use reads the PR head from gh in the run top level, naming the run PR', () => {
+test('pre-tool-use reads the PR head from gh in the run top level, naming the run PR and its repository', () => {
   const top = tmpTop();
   gateRun(top, { stage: 'approved', approval: { sha: A, at: 't' } });
   const gh = fakeGh({ sha: A });
   const r = cli(['pre-tool-use'], { input: bashInput(top, 'gh pr merge 12 --squash'), env: { CLAUDE_PROJECT_DIR: top, ...gh.env } });
   assert.equal(r.stdout, '');
-  assert.deepEqual(gh.calls(), ['pr view 12 --json headRefOid -q .headRefOid', fs.realpathSync(top)]);
+  assert.deepEqual(gh.calls(), ['pr view 12 -R o/r --json headRefOid -q .headRefOid', fs.realpathSync(top)]);
 });
 
 test('pre-tool-use denies when gh hangs past the timeout', () => {
@@ -1228,15 +1250,57 @@ test('pre-tool-use lets a merge through when no forge run exists', () => {
   assert.deepEqual(gh.calls(), []);
 });
 
-test('pre-tool-use finds the run through CLAUDE_PROJECT_DIR after a cd elsewhere', () => {
+// The merge runs in the shell's directory, so the run that is checked must be that directory's own.
+// Everything below has an approval that matches the head, so the only thing that can refuse is where
+// the command runs.
+function approvedRun(top) {
+  return gateRun(top, { stage: 'approved', approval: { sha: A, at: 't' } });
+}
+const gitInit = (dir) => assert.equal(spawnSync('git', ['init', '-q'], { cwd: dir }).status, 0);
+
+test('pre-tool-use denies a merge that runs outside the run repository, after a cd elsewhere', () => {
   const top = tmpTop();
-  gateRun(top);
+  approvedRun(top);
+  const gh = fakeGh({ sha: A });
+  const other = tmpTop();
+  gitInit(other);
+  for (const elsewhere of [tmpTop(), other]) {
+    const r = cli(['pre-tool-use'], { input: bashInput(elsewhere, 'gh pr merge 12 --squash'), env: { CLAUDE_PROJECT_DIR: top, ...gh.env } });
+    assert.equal(r.status, 0);
+    assert.equal(denyOf(r).permissionDecision, 'deny');
+    assert.match(denyOf(r).permissionDecisionReason, /outside the run's repository/);
+  }
+  assert.deepEqual(gh.calls(), [], 'gh is not asked about a merge that is refused for where it runs');
+});
+
+test('pre-tool-use allows the approved merge from a subdirectory of the run repository, or through a link to it', () => {
+  const top = tmpTop();
+  gitInit(top);
+  approvedRun(top);
+  const sub = path.join(top, 'src', 'deep');
+  fs.mkdirSync(sub, { recursive: true });
+  const link = path.join(tmpTop(), 'link');
+  fs.symlinkSync(top, link);
   const elsewhere = tmpTop();
-  const r = cli(['pre-tool-use'], {
-    input: bashInput(elsewhere, 'gh pr merge 12'),
-    env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_PR_HEAD: A },
-  });
-  assert.equal(denyOf(r).permissionDecision, 'deny');
+  for (const cwd of [top, sub, link]) {
+    const r = cli(['pre-tool-use'], {
+      input: bashInput(cwd, 'gh pr merge 12 --squash'),
+      env: { CLAUDE_PROJECT_DIR: cwd === top ? elsewhere : top, FORGE_GUARD_PR_HEAD: A },
+    });
+    assert.equal(r.status, 0, cwd);
+    assert.equal(r.stdout, '', cwd);
+  }
+});
+
+test('pre-tool-use denies a merge from a nested repository inside the run repository', () => {
+  const top = tmpTop();
+  gitInit(top);
+  approvedRun(top);
+  const nested = path.join(top, 'vendor', 'lib');
+  fs.mkdirSync(nested, { recursive: true });
+  gitInit(nested);
+  const r = cli(['pre-tool-use'], { input: bashInput(nested, 'gh pr merge 12'), env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_PR_HEAD: A } });
+  assert.match(denyOf(r).permissionDecisionReason, /outside the run's repository/);
 });
 
 test('pre-tool-use denies a merge when cwd and CLAUDE_PROJECT_DIR each hold a different active run', () => {
@@ -1374,13 +1438,13 @@ test('check-head without --run says none when there is no run and unknown when t
   assert.match(many.stderr, /--run/);
 });
 
-test('check-head reads the PR head from gh in the run top level', () => {
+test('check-head reads the PR head from gh in the run top level, naming the run PR and its repository', () => {
   const top = tmpTop();
   const dir = gateRun(top);
   const gh = fakeGh({ sha: A });
   const r = cli(['check-head', '--run', dir], { env: { CLAUDE_PROJECT_DIR: top, ...gh.env }, cwd: tmpTop() });
   assert.equal(r.status, 0);
-  assert.deepEqual(gh.calls(), ['pr view 12 --json headRefOid -q .headRefOid', fs.realpathSync(top)]);
+  assert.deepEqual(gh.calls(), ['pr view 12 -R o/r --json headRefOid -q .headRefOid', fs.realpathSync(top)]);
 });
 
 test('check-head with a bad command line exits 64 and says how to call it', () => {
