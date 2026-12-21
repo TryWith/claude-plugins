@@ -1,8 +1,11 @@
-// forge-guard: the decision logic behind the forge plugin's two Claude Code hooks (Stop and
-// PreToolUse) and the `check-head` command that the forge skills call.
+// forge-guard: the forge plugin's two Claude Code hooks (Stop and PreToolUse) and the `check-head`
+// command that the forge skills call.
 //
-// This file holds only pure functions and small file readers. It has no dependency outside the
-// Node standard library.
+// The file has two parts. The first is the decision logic: pure functions and small file readers
+// (runKey, findActiveRuns, readRun, compareHead, isMergeCommand, decideStop, decideMerge). The
+// second, at the bottom, is the command line: it reads what Claude Code sends, finds the runs, asks
+// GitHub for the PR head, calls the decisions and prints the answer. It has no dependency outside
+// the Node standard library.
 //
 // A "run" is one pass of /forge:develop over one issue or PR. It lives in a directory
 //
@@ -36,6 +39,8 @@
 // be read (no gh, not logged in, offline).
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const GATE_STAGES = new Set(['verify', 'watch', 'gate']);
 
@@ -456,4 +461,291 @@ export function decideMerge({ runs, command, prHeadSha } = {}) {
     };
   }
   return { deny: false };
+}
+
+// ---- the command line ----
+//
+//   node forge-guard.mjs stop                    the Stop hook
+//   node forge-guard.mjs pre-tool-use            the PreToolUse hook (matcher: Bash)
+//   node forge-guard.mjs check-head [--run <dir>]  compare the verified commit with the PR head
+//
+// The two hooks read the event as JSON on stdin and answer on stdout. The formats are those of
+// https://code.claude.com/docs/en/hooks.md (the "Stop decision control" and "PreToolUse decision
+// control" sections), as read on 2026-12-21:
+//   Stop         {"decision":"block","reason":"…"} on stdout, exit 0, keeps Claude working;
+//                printing nothing lets it stop.
+//   PreToolUse   {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny",
+//                "permissionDecisionReason":"…"}} on stdout, exit 0, refuses the call and shows the
+//                reason to Claude; printing nothing leaves the call to the normal permission flow.
+// Both always exit 0. The docs treat exit 2 as a block too, but a hook that blocks by crashing is
+// how a session gets trapped, so a refusal is always printed as JSON.
+//
+// When the hook itself fails the two differ on purpose:
+//   Stop         prints nothing: Claude may stop. Refusing to stop is the thing that traps a session.
+//   PreToolUse   a merge candidate (see isMergeCommand) is refused; any other command is not
+//                touched. Input that is not JSON is read as if its text were the command.
+// A failure that happens before this script can run (node is missing) or that outlasts the hook's
+// timeout is not ours to handle: the docs say a PreToolUse command hook that times out or cannot
+// start does not block the tool call. hooks.json says so in its description.
+//
+// Where the runs are looked for: the Bash tool keeps its working directory between calls, so a `cd`
+// to another directory must not hide the active run. The runs of both the git top level of the
+// event's `cwd` and the git top level of $CLAUDE_PROJECT_DIR (the directory the session started in)
+// are collected, each run once however it was reached.
+//
+// The PR head is read with `gh pr view <pr> --json headRefOid -q .headRefOid` in the run's top-level
+// directory, with a timeout; any failure gives null, which both decisions treat as "cannot tell".
+// The environment variable FORGE_GUARD_PR_HEAD replaces the call (a SHA, or `offline` for null) and
+// FORGE_GUARD_GH_TIMEOUT_MS the timeout: the tests use them to run without GitHub. Both are read
+// from this process's environment, which Claude Code sets up; a command that Claude runs in its
+// shell cannot change them.
+const GH_TIMEOUT_MS = 10_000;
+const GIT_TIMEOUT_MS = 3_000;
+const SHA_40 = /^[0-9a-f]{40}$/i;
+const NOTHING = { stdout: '', exitCode: 0 };
+const USAGE = 'usage: node forge-guard.mjs <stop | pre-tool-use | check-head [--run <dir>]>\n';
+const STATUS_EXIT = { match: 0, stale: 1, unknown: 2, none: 2 };
+
+function realOrResolved(p) {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return path.resolve(p);
+  }
+}
+
+// The trimmed stdout of `git <args>` in `dir`, or null when git is missing, fails or takes too long.
+function git(dir, args) {
+  try {
+    const r = spawnSync('git', args, { cwd: dir, encoding: 'utf8', timeout: GIT_TIMEOUT_MS, stdio: ['ignore', 'pipe', 'ignore'] });
+    if (r.status === 0 && typeof r.stdout === 'string') return r.stdout.trim() || null;
+  } catch {
+    // fall through
+  }
+  return null;
+}
+
+// The git top level of `dir`, or `dir` itself when it is not in a repository.
+function topLevelOf(dir) {
+  return git(dir, ['rev-parse', '--show-toplevel']) ?? dir;
+}
+
+// The top-level directory a run directory belongs to: five levels up from
+// <top>/.forge/develop/<owner>/<repo>/<key>. null for a directory that is not laid out like that.
+function topOfRun(dir) {
+  const full = path.resolve(dir);
+  const parts = full.split(path.sep);
+  const n = parts.length;
+  if (n >= 6 && parts[n - 4] === 'develop' && parts[n - 5] === '.forge') return path.resolve(full, '..', '..', '..', '..', '..');
+  return null;
+}
+
+// The active runs of the git top levels of `cwd` and of $CLAUDE_PROJECT_DIR, each one once (by real
+// path, so a symbolic link does not make a run count twice). Each run is what readRun returns plus
+// `top`, the directory that holds its .forge directory.
+export function collectRuns(cwd, projectDir = process.env.CLAUDE_PROJECT_DIR) {
+  const runs = [];
+  const seen = new Set();
+  for (const dir of [cwd, projectDir]) {
+    if (typeof dir !== 'string' || dir === '') continue;
+    const top = topLevelOf(dir);
+    for (const runDir of findActiveRuns(top)) {
+      const key = realOrResolved(runDir);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      runs.push({ ...readRun(runDir), top });
+    }
+  }
+  return runs;
+}
+
+// The PR head of a run, or null when it cannot be read. See the notes above on FORGE_GUARD_PR_HEAD.
+export function fetchPrHead(run) {
+  const override = process.env.FORGE_GUARD_PR_HEAD?.trim();
+  if (override) return override.toLowerCase() === 'offline' ? null : override;
+  const pr = activePrOf(run);
+  const args = ['pr', 'view', ...(pr === null ? [] : [String(pr)]), '--json', 'headRefOid', '-q', '.headRefOid'];
+  const configured = Number(process.env.FORGE_GUARD_GH_TIMEOUT_MS);
+  try {
+    const r = spawnSync('gh', args, {
+      cwd: run.top ?? undefined,
+      encoding: 'utf8',
+      timeout: Number.isFinite(configured) && configured > 0 ? configured : GH_TIMEOUT_MS,
+      stdio: ['ignore', 'pipe', 'ignore'],
+      env: { ...process.env, GH_PROMPT_DISABLED: '1' },
+    });
+    const out = r.status === 0 && typeof r.stdout === 'string' ? r.stdout.trim() : '';
+    return SHA_40.test(out) ? out : null;
+  } catch {
+    return null;
+  }
+}
+
+// The commit this working copy is at, or null.
+export function localHead(dir) {
+  const out = git(dir, ['rev-parse', 'HEAD']);
+  return out !== null && SHA_40.test(out) ? out : null;
+}
+
+const defaultDeps = { collectRuns, fetchPrHead, localHead };
+
+function parseObject(text) {
+  try {
+    const value = JSON.parse(text);
+    return value !== null && typeof value === 'object' && !Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function eventCwd(input) {
+  return typeof input?.cwd === 'string' && input.cwd !== '' ? input.cwd : process.cwd();
+}
+
+function messageOf(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+// The Stop hook. `raw` is stdin; returns { stdout, exitCode } (and `stderr` after a failure, which
+// Claude never sees on exit 0 but the debug log shows).
+export function handleStop(raw, deps = defaultDeps) {
+  try {
+    const input = parseObject(raw);
+    if (input === null) return NOTHING;
+    const stopHookActive = input.stop_hook_active === true;
+    const runs = stopHookActive ? [] : deps.collectRuns(eventCwd(input));
+    // Ask GitHub only when the answer can matter: the same conditions under which decideStop blocks.
+    const [only] = runs;
+    const needsHead = runs.length === 1 && GATE_STAGES.has(only.stage) && Boolean(only.evidenceSha);
+    const verdict = decideStop({ runs, prHeadSha: needsHead ? deps.fetchPrHead(only) : null, stopHookActive });
+    if (!verdict.block) return NOTHING;
+    return { stdout: `${JSON.stringify({ decision: 'block', reason: verdict.reason })}\n`, exitCode: 0 };
+  } catch (error) {
+    return { stdout: '', exitCode: 0, stderr: `forge-guard stop: ${messageOf(error)}\n` };
+  }
+}
+
+function denyMerge(reason) {
+  const output = { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason };
+  return { stdout: `${JSON.stringify({ hookSpecificOutput: output })}\n`, exitCode: 0 };
+}
+
+// The PreToolUse hook for Bash. `raw` is stdin. A command that is not a merge candidate costs
+// nothing: no run is looked up and gh is not called.
+export function handlePreToolUse(raw, deps = defaultDeps) {
+  let command = raw;
+  try {
+    const input = parseObject(raw);
+    if (input !== null) command = typeof input.tool_input?.command === 'string' ? input.tool_input.command : null;
+    if (command === null || !isMergeCommand(command)) return NOTHING;
+    if (input === null) {
+      return denyMerge(
+        'Merge blocked: the forge-guard hook could not read its input (it is not JSON) and the text looks like a ' +
+          'merge, so it is refused. Run the command again; if this keeps happening, tell the user.',
+      );
+    }
+    const runs = deps.collectRuns(eventCwd(input));
+    const prHeadSha = runs.length === 1 ? deps.fetchPrHead(runs[0]) : null;
+    const verdict = decideMerge({ runs, command, prHeadSha });
+    return verdict.deny ? denyMerge(verdict.reason) : NOTHING;
+  } catch (error) {
+    let candidate = false;
+    try {
+      candidate = typeof command === 'string' && isMergeCommand(command);
+    } catch {
+      // cannot tell, so not a candidate
+    }
+    if (!candidate) return { stdout: '', exitCode: 0, stderr: `forge-guard pre-tool-use: ${messageOf(error)}\n` };
+    return denyMerge(
+      `Merge blocked: the forge-guard hook failed (${messageOf(error)}) and the command could be a merge, so it is ` +
+        'refused. Run the command again; if this keeps happening, tell the user.',
+    );
+  }
+}
+
+function checkHeadResult(fields, exitCode, stderr = '') {
+  const out = { evidenceSha: null, prHeadSha: null, localHead: null, status: 'unknown', ...fields };
+  return { stdout: `${JSON.stringify(out)}\n`, stderr, exitCode: exitCode ?? STATUS_EXIT[out.status] };
+}
+
+// check-head: the verified commit of one run against the PR head. The run is the one given by
+// --run <dir>, else the one active run that the directories of the hooks' lookup reach. Status and
+// exit code: match 0, stale 1, unknown 2 (no PR head, or several runs and no --run), none 2 (no
+// evidence, or no run).
+export function handleCheckHead(args, deps = defaultDeps) {
+  let runDir = null;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--run') runDir = args[++i];
+    else if (arg.startsWith('--run=')) runDir = arg.slice('--run='.length);
+    else return { stdout: '', stderr: `forge-guard check-head: unknown argument ${JSON.stringify(arg)}\n${USAGE}`, exitCode: 64 };
+    if (!runDir) return { stdout: '', stderr: `forge-guard check-head: --run needs a directory\n${USAGE}`, exitCode: 64 };
+  }
+  try {
+    let run = null;
+    if (runDir !== null) {
+      run = { ...readRun(runDir), top: topOfRun(runDir) ?? process.cwd() };
+    } else {
+      const runs = deps.collectRuns(process.cwd());
+      if (runs.length > 1) {
+        return checkHeadResult(
+          { localHead: deps.localHead(process.cwd()) },
+          undefined,
+          `forge-guard check-head: several forge runs are active (${runs.map((r) => r.dir).join(', ')}); pass --run <dir>\n`,
+        );
+      }
+      run = runs[0] ?? null;
+    }
+    const evidenceSha = run?.evidenceSha ?? null;
+    const prHeadSha = run ? deps.fetchPrHead(run) : null;
+    return checkHeadResult({
+      evidenceSha,
+      prHeadSha,
+      localHead: deps.localHead(run?.top ?? process.cwd()),
+      status: compareHead({ evidenceSha, prHeadSha }),
+    });
+  } catch (error) {
+    return checkHeadResult({}, 2, `forge-guard check-head: ${messageOf(error)}\n`);
+  }
+}
+
+async function readStdin() {
+  if (process.stdin.isTTY) return '';
+  const chunks = [];
+  try {
+    for await (const chunk of process.stdin) chunks.push(chunk);
+  } catch {
+    // use what arrived
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+async function main(argv) {
+  const [command, ...rest] = argv;
+  let result;
+  if (command === 'stop') result = handleStop(await readStdin());
+  else if (command === 'pre-tool-use') result = handlePreToolUse(await readStdin());
+  else if (command === 'check-head') result = handleCheckHead(rest);
+  else result = { stdout: '', stderr: USAGE, exitCode: 64 };
+  // Set the exit code instead of calling process.exit(), so that a large answer is written out first.
+  process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  process.exitCode = result.exitCode;
+}
+
+// Runs only when this file is the one that node was started with (also through a symbolic link),
+// not when a test or another script imports it.
+function startedDirectly() {
+  try {
+    return Boolean(process.argv[1]) && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (startedDirectly()) {
+  main(process.argv.slice(2)).catch((error) => {
+    process.stderr.write(`forge-guard: ${messageOf(error)}\n`);
+    process.exitCode = 1;
+  });
 }

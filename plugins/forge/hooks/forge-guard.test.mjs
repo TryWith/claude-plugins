@@ -5,6 +5,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+// The CLI entry points are used through this namespace so that a missing export fails the test that
+// needs it, not the import of the whole file.
+import * as guard from './forge-guard.mjs';
 import {
   runKey,
   findActiveRuns,
@@ -958,4 +962,501 @@ test('a run written to disk flows through findActiveRuns, readRun and the decisi
   const approved = findActiveRuns(top).map(readRun);
   assert.equal(decideMerge({ runs: approved, command: MERGE, prHeadSha: A }).deny, false);
   assert.equal(decideMerge({ runs: approved, command: MERGE, prHeadSha: B }).deny, true);
+});
+
+// ---- the command line: stop, pre-tool-use, check-head ----
+//
+// These start the script as a child process, the way Claude Code does. Each test builds the child's
+// environment from scratch (PATH, GIT_CEILING_DIRECTORIES and what the test passes), sets
+// CLAUDE_PROJECT_DIR explicitly, and either sets FORGE_GUARD_PR_HEAD or puts a fake `gh` first on
+// PATH. Nothing talks to GitHub.
+
+const SCRIPT = fileURLToPath(new URL('./forge-guard.mjs', import.meta.url));
+const PLUGIN_DIR = path.resolve(path.dirname(SCRIPT), '..');
+// git must not walk up out of the temp directories into whatever repository holds them.
+const GIT_CEILING = fs.realpathSync(os.tmpdir());
+
+function cli(args, { input = '', env = {}, cwd } = {}) {
+  return spawnSync(process.execPath, [SCRIPT, ...args], {
+    input,
+    cwd,
+    encoding: 'utf8',
+    timeout: 30000,
+    env: { PATH: process.env.PATH, GIT_CEILING_DIRECTORIES: GIT_CEILING, ...env },
+  });
+}
+
+const stopInput = (cwd, extra = {}) => JSON.stringify({ hook_event_name: 'Stop', cwd, stop_hook_active: false, ...extra });
+const bashInput = (cwd, command) =>
+  JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', cwd, tool_input: { command } });
+
+// A run at the gate stage that verified A, for PR 12. Fields can be replaced or (undefined) dropped.
+function gateRun(top, fields = {}) {
+  return makeRun(top, { active: { skill: 'develop', pr: 12 }, stage: 'gate', evidence: `${A}\n`, ...fields });
+}
+
+// A fake `gh` first on PATH. It appends its arguments and then its working directory to gh.log, and
+// then prints `sha`, exits 1 (`fail`), or sleeps (`hang`; `exec` so that the kill reaches the sleep).
+function fakeGh({ sha, fail = false, hang = false } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'forge-guard-gh-'));
+  const log = path.join(dir, 'gh.log');
+  const body = hang ? 'exec sleep 5' : fail ? 'echo "gh: not logged in" >&2\nexit 1' : `echo ${sha}`;
+  const file = path.join(dir, 'gh');
+  fs.writeFileSync(file, `#!/bin/sh\necho "$*" >> '${log}'\npwd -P >> '${log}'\n${body}\n`);
+  fs.chmodSync(file, 0o755);
+  return {
+    env: { PATH: `${dir}${path.delimiter}${process.env.PATH}` },
+    calls: () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n') : []),
+  };
+}
+
+const denyOf = (r) => JSON.parse(r.stdout).hookSpecificOutput;
+
+// ---- stop ----
+
+test('stop prints a block decision for a stale gate run', () => {
+  const top = tmpTop();
+  gateRun(top);
+  const r = cli(['stop'], { input: stopInput(top), env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_PR_HEAD: B } });
+  assert.equal(r.status, 0);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.decision, 'block');
+  assert.match(out.reason, new RegExp(A));
+  assert.match(out.reason, new RegExp(B));
+});
+
+test('stop prints nothing when gh is offline', () => {
+  const top = tmpTop();
+  gateRun(top);
+  const r = cli(['stop'], { input: stopInput(top), env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_PR_HEAD: 'offline' } });
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, '');
+});
+
+test('stop prints nothing when the head still matches, when a stop hook is already active, and when there is no run', () => {
+  const top = tmpTop();
+  gateRun(top);
+  const env = { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_PR_HEAD: A };
+  assert.equal(cli(['stop'], { input: stopInput(top), env }).stdout, '');
+  const stale = { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_PR_HEAD: B };
+  const active = cli(['stop'], { input: stopInput(top, { stop_hook_active: true }), env: stale });
+  assert.equal(active.status, 0);
+  assert.equal(active.stdout, '');
+  const empty = tmpTop();
+  const none = cli(['stop'], { input: stopInput(empty), env: { CLAUDE_PROJECT_DIR: empty, FORGE_GUARD_PR_HEAD: B } });
+  assert.equal(none.status, 0);
+  assert.equal(none.stdout, '');
+});
+
+test('stop prints nothing and exits 0 for input that is not JSON', () => {
+  const top = tmpTop();
+  gateRun(top);
+  const r = cli(['stop'], { input: 'not json', env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_PR_HEAD: B } });
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, '');
+});
+
+test('stop finds the run through CLAUDE_PROJECT_DIR when the shell has moved elsewhere', () => {
+  const top = tmpTop();
+  gateRun(top);
+  const elsewhere = tmpTop();
+  const r = cli(['stop'], { input: stopInput(elsewhere), env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_PR_HEAD: B } });
+  assert.equal(JSON.parse(r.stdout).decision, 'block');
+});
+
+test('stop finds the run through the git top level of a subdirectory', () => {
+  const top = tmpTop();
+  assert.equal(spawnSync('git', ['init', '-q'], { cwd: top }).status, 0);
+  gateRun(top);
+  const sub = path.join(top, 'src', 'deep');
+  fs.mkdirSync(sub, { recursive: true });
+  const elsewhere = tmpTop();
+  const r = cli(['stop'], { input: stopInput(sub), env: { CLAUDE_PROJECT_DIR: elsewhere, FORGE_GUARD_PR_HEAD: B } });
+  assert.equal(JSON.parse(r.stdout).decision, 'block');
+});
+
+test('stop counts a run once when cwd and CLAUDE_PROJECT_DIR reach it by different paths', () => {
+  const top = tmpTop();
+  gateRun(top);
+  const link = path.join(tmpTop(), 'link');
+  fs.symlinkSync(top, link);
+  const r = cli(['stop'], { input: stopInput(top), env: { CLAUDE_PROJECT_DIR: link, FORGE_GUARD_PR_HEAD: B } });
+  assert.equal(JSON.parse(r.stdout).decision, 'block');
+});
+
+test('stop prints nothing when cwd and CLAUDE_PROJECT_DIR each hold a different active run', () => {
+  const one = tmpTop();
+  const two = tmpTop();
+  gateRun(one);
+  gateRun(two);
+  const r = cli(['stop'], { input: stopInput(one), env: { CLAUDE_PROJECT_DIR: two, FORGE_GUARD_PR_HEAD: B } });
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, '');
+});
+
+test('stop reads the PR head from gh in the run top level, naming the run PR', () => {
+  const top = tmpTop();
+  gateRun(top);
+  const gh = fakeGh({ sha: B });
+  const r = cli(['stop'], { input: stopInput(top), env: { CLAUDE_PROJECT_DIR: top, ...gh.env } });
+  assert.equal(JSON.parse(r.stdout).decision, 'block');
+  assert.deepEqual(gh.calls(), ['pr view 12 --json headRefOid -q .headRefOid', fs.realpathSync(top)]);
+});
+
+test('stop asks gh about the current branch when the run records no PR number', () => {
+  const top = tmpTop();
+  gateRun(top, { active: { skill: 'develop' } });
+  const gh = fakeGh({ sha: B });
+  const r = cli(['stop'], { input: stopInput(top), env: { CLAUDE_PROJECT_DIR: top, ...gh.env } });
+  assert.equal(JSON.parse(r.stdout).decision, 'block');
+  assert.deepEqual(gh.calls(), ['pr view --json headRefOid -q .headRefOid', fs.realpathSync(top)]);
+});
+
+test('stop does not call gh when nothing could make it block', () => {
+  const gh = fakeGh({ sha: B });
+  const base = (top) => ({ CLAUDE_PROJECT_DIR: top, ...gh.env });
+  const early = tmpTop();
+  gateRun(early, { stage: 'implement' });
+  cli(['stop'], { input: stopInput(early), env: base(early) });
+  const noEvidence = tmpTop();
+  gateRun(noEvidence, { evidence: undefined });
+  cli(['stop'], { input: stopInput(noEvidence), env: base(noEvidence) });
+  const again = tmpTop();
+  gateRun(again);
+  cli(['stop'], { input: stopInput(again, { stop_hook_active: true }), env: base(again) });
+  const empty = tmpTop();
+  cli(['stop'], { input: stopInput(empty), env: base(empty) });
+  assert.deepEqual(gh.calls(), []);
+});
+
+test('stop prints nothing when gh fails, prints something that is not a SHA, or hangs past the timeout', () => {
+  const top = tmpTop();
+  gateRun(top);
+  for (const [name, gh, extra] of [
+    ['failing', fakeGh({ fail: true }), {}],
+    ['garbled', fakeGh({ sha: 'not a sha' }), {}],
+    ['hanging', fakeGh({ hang: true }), { FORGE_GUARD_GH_TIMEOUT_MS: '300' }],
+  ]) {
+    const started = Date.now();
+    const r = cli(['stop'], { input: stopInput(top), env: { CLAUDE_PROJECT_DIR: top, ...gh.env, ...extra } });
+    assert.equal(r.status, 0, name);
+    assert.equal(r.stdout, '', name);
+    assert.ok(Date.now() - started < 4000, `${name}: took ${Date.now() - started} ms`);
+  }
+});
+
+// ---- pre-tool-use ----
+
+test('pre-tool-use denies gh pr merge without approval', () => {
+  const top = tmpTop();
+  gateRun(top);
+  const r = cli(['pre-tool-use'], {
+    input: bashInput(top, 'gh pr merge 12 --squash'),
+    env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_PR_HEAD: A },
+  });
+  assert.equal(r.status, 0);
+  const out = denyOf(r);
+  assert.equal(out.hookEventName, 'PreToolUse');
+  assert.equal(out.permissionDecision, 'deny');
+  assert.match(out.permissionDecisionReason, /no approval/);
+});
+
+test('pre-tool-use allows other commands', () => {
+  const top = tmpTop();
+  gateRun(top);
+  const gh = fakeGh({ sha: A });
+  for (const command of ['npm test', 'git merge main', 'gh pr view 12 --json mergeable']) {
+    const r = cli(['pre-tool-use'], { input: bashInput(top, command), env: { CLAUDE_PROJECT_DIR: top, ...gh.env } });
+    assert.equal(r.status, 0, command);
+    assert.equal(r.stdout, '', command);
+  }
+  assert.deepEqual(gh.calls(), [], 'a command that is not a merge candidate costs no gh call');
+});
+
+test('pre-tool-use allows an approved merge of the run PR at the approved commit', () => {
+  const top = tmpTop();
+  gateRun(top, { stage: 'approved', approval: { sha: A, at: 't' } });
+  const r = cli(['pre-tool-use'], {
+    input: bashInput(top, 'gh pr merge 12 --squash --delete-branch'),
+    env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_PR_HEAD: A },
+  });
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, '');
+});
+
+test('pre-tool-use denies a merge when the PR head moved or cannot be read', () => {
+  const top = tmpTop();
+  gateRun(top, { stage: 'approved', approval: { sha: A, at: 't' } });
+  const moved = cli(['pre-tool-use'], {
+    input: bashInput(top, 'gh pr merge 12'),
+    env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_PR_HEAD: B },
+  });
+  assert.match(denyOf(moved).permissionDecisionReason, /PR head is now/);
+  const offline = cli(['pre-tool-use'], {
+    input: bashInput(top, 'gh pr merge 12'),
+    env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_PR_HEAD: 'offline' },
+  });
+  assert.match(denyOf(offline).permissionDecisionReason, /could not be read/);
+});
+
+test('pre-tool-use reads the PR head from gh in the run top level, naming the run PR', () => {
+  const top = tmpTop();
+  gateRun(top, { stage: 'approved', approval: { sha: A, at: 't' } });
+  const gh = fakeGh({ sha: A });
+  const r = cli(['pre-tool-use'], { input: bashInput(top, 'gh pr merge 12 --squash'), env: { CLAUDE_PROJECT_DIR: top, ...gh.env } });
+  assert.equal(r.stdout, '');
+  assert.deepEqual(gh.calls(), ['pr view 12 --json headRefOid -q .headRefOid', fs.realpathSync(top)]);
+});
+
+test('pre-tool-use denies when gh hangs past the timeout', () => {
+  const top = tmpTop();
+  gateRun(top, { stage: 'approved', approval: { sha: A, at: 't' } });
+  const gh = fakeGh({ hang: true });
+  const r = cli(['pre-tool-use'], {
+    input: bashInput(top, 'gh pr merge 12'),
+    env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_GH_TIMEOUT_MS: '300', ...gh.env },
+  });
+  assert.match(denyOf(r).permissionDecisionReason, /could not be read/);
+});
+
+test('pre-tool-use lets a merge through when no forge run exists', () => {
+  const top = tmpTop();
+  const gh = fakeGh({ sha: A });
+  const r = cli(['pre-tool-use'], { input: bashInput(top, 'gh pr merge 12 --squash'), env: { CLAUDE_PROJECT_DIR: top, ...gh.env } });
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, '');
+  assert.deepEqual(gh.calls(), []);
+});
+
+test('pre-tool-use finds the run through CLAUDE_PROJECT_DIR after a cd elsewhere', () => {
+  const top = tmpTop();
+  gateRun(top);
+  const elsewhere = tmpTop();
+  const r = cli(['pre-tool-use'], {
+    input: bashInput(elsewhere, 'gh pr merge 12'),
+    env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_PR_HEAD: A },
+  });
+  assert.equal(denyOf(r).permissionDecision, 'deny');
+});
+
+test('pre-tool-use denies a merge when cwd and CLAUDE_PROJECT_DIR each hold a different active run', () => {
+  const one = tmpTop();
+  const two = tmpTop();
+  gateRun(one, { stage: 'approved', approval: { sha: A, at: 't' } });
+  gateRun(two, { stage: 'approved', approval: { sha: A, at: 't' } });
+  const gh = fakeGh({ sha: A });
+  const r = cli(['pre-tool-use'], { input: bashInput(one, 'gh pr merge 12'), env: { CLAUDE_PROJECT_DIR: two, ...gh.env } });
+  assert.match(denyOf(r).permissionDecisionReason, /several forge runs/);
+  assert.deepEqual(gh.calls(), [], 'with several runs the head is not needed, so gh is not asked');
+});
+
+test('pre-tool-use counts a run once when cwd and CLAUDE_PROJECT_DIR reach it by different paths', () => {
+  const top = tmpTop();
+  gateRun(top, { stage: 'approved', approval: { sha: A, at: 't' } });
+  const link = path.join(tmpTop(), 'link');
+  fs.symlinkSync(top, link);
+  const r = cli(['pre-tool-use'], {
+    input: bashInput(top, 'gh pr merge 12'),
+    env: { CLAUDE_PROJECT_DIR: link, FORGE_GUARD_PR_HEAD: A },
+  });
+  assert.equal(r.stdout, '');
+});
+
+test('pre-tool-use fails closed on input that is not JSON when the text looks like a merge', () => {
+  // No run is active anywhere: the refusal comes from the unreadable input, not from a run.
+  const env = { CLAUDE_PROJECT_DIR: tmpTop(), FORGE_GUARD_PR_HEAD: A };
+  const truncated = cli(['pre-tool-use'], { input: '{"tool_input":{"command":"gh pr merge 12 --squash"', env });
+  assert.equal(truncated.status, 0);
+  assert.equal(denyOf(truncated).permissionDecision, 'deny');
+  assert.match(denyOf(truncated).permissionDecisionReason, /not JSON/);
+  const harmless = cli(['pre-tool-use'], { input: '{"tool_input":{"command":"npm test"', env });
+  assert.equal(harmless.status, 0);
+  assert.equal(harmless.stdout, '');
+});
+
+test('pre-tool-use prints nothing for JSON that has no command', () => {
+  const r = cli(['pre-tool-use'], { input: JSON.stringify({ tool_name: 'Bash', tool_input: {} }), env: { CLAUDE_PROJECT_DIR: tmpTop() } });
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, '');
+});
+
+// ---- the handlers, with their dependencies replaced so that an internal error can be forced ----
+
+test('handlePreToolUse fails closed: an internal error on a merge candidate is a deny', () => {
+  const deps = { collectRuns() { throw new Error('boom'); }, fetchPrHead() { return null; } };
+  const r = guard.handlePreToolUse(bashInput('/x', 'gh pr merge 12 --squash'), deps);
+  assert.equal(r.exitCode, 0);
+  const out = JSON.parse(r.stdout).hookSpecificOutput;
+  assert.equal(out.permissionDecision, 'deny');
+  assert.match(out.permissionDecisionReason, /boom/);
+});
+
+test('handlePreToolUse never looks at a command that is not a candidate', () => {
+  let called = 0;
+  const deps = { collectRuns() { called++; throw new Error('boom'); }, fetchPrHead() { called++; return null; } };
+  const r = guard.handlePreToolUse(bashInput('/x', 'npm test'), deps);
+  assert.deepEqual(r, { stdout: '', exitCode: 0 });
+  assert.equal(called, 0);
+});
+
+test('handleStop never traps the session: an internal error prints nothing', () => {
+  const lookupFails = { collectRuns() { throw new Error('boom'); }, fetchPrHead() { return B; } };
+  const headFails = {
+    collectRuns: () => [{ ...readRun(gateRun(tmpTop())), top: '/x' }],
+    fetchPrHead() { throw new Error('boom'); },
+  };
+  for (const deps of [lookupFails, headFails]) {
+    const r = guard.handleStop(stopInput('/x'), deps);
+    assert.equal(r.stdout, '');
+    assert.equal(r.exitCode, 0);
+    assert.match(r.stderr, /boom/);
+  }
+});
+
+// ---- check-head ----
+
+test('check-head exits 1 on stale and 2 when offline', () => {
+  const top = tmpTop();
+  const dir = gateRun(top);
+  const stale = cli(['check-head', '--run', dir], { env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_PR_HEAD: B }, cwd: top });
+  assert.equal(stale.status, 1);
+  assert.deepEqual(JSON.parse(stale.stdout), { evidenceSha: A, prHeadSha: B, localHead: null, status: 'stale' });
+  const offline = cli(['check-head', '--run', dir], { env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_PR_HEAD: 'offline' }, cwd: top });
+  assert.equal(offline.status, 2);
+  assert.deepEqual(JSON.parse(offline.stdout), { evidenceSha: A, prHeadSha: null, localHead: null, status: 'unknown' });
+});
+
+test('check-head exits 0 on a match and 2 when there is no evidence', () => {
+  const top = tmpTop();
+  const dir = gateRun(top);
+  const match = cli(['check-head', `--run=${dir}`], { env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_PR_HEAD: A.toUpperCase() }, cwd: top });
+  assert.equal(match.status, 0);
+  assert.equal(JSON.parse(match.stdout).status, 'match');
+  const bare = tmpTop();
+  const bareDir = gateRun(bare, { evidence: undefined });
+  const none = cli(['check-head', '--run', bareDir], { env: { CLAUDE_PROJECT_DIR: bare, FORGE_GUARD_PR_HEAD: B }, cwd: bare });
+  assert.equal(none.status, 2);
+  assert.deepEqual(JSON.parse(none.stdout), { evidenceSha: null, prHeadSha: B, localHead: null, status: 'none' });
+});
+
+test('check-head reports the local HEAD of the repository the run is in', () => {
+  const top = tmpTop();
+  const git = (...args) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: top, encoding: 'utf8' });
+  assert.equal(git('init', '-q').status, 0);
+  assert.equal(git('commit', '-q', '--allow-empty', '-m', 'x').status, 0);
+  const head = git('rev-parse', 'HEAD').stdout.trim();
+  const dir = gateRun(top, { evidence: head });
+  const r = cli(['check-head', '--run', dir], { env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_PR_HEAD: head }, cwd: tmpTop() });
+  assert.equal(r.status, 0);
+  assert.deepEqual(JSON.parse(r.stdout), { evidenceSha: head, prHeadSha: head, localHead: head, status: 'match' });
+});
+
+test('check-head without --run takes the one active run it can find', () => {
+  const top = tmpTop();
+  gateRun(top);
+  const r = cli(['check-head'], { env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_PR_HEAD: B }, cwd: tmpTop() });
+  assert.equal(r.status, 1);
+  assert.equal(JSON.parse(r.stdout).status, 'stale');
+});
+
+test('check-head without --run says none when there is no run and unknown when there are several', () => {
+  const empty = tmpTop();
+  const none = cli(['check-head'], { env: { CLAUDE_PROJECT_DIR: empty, FORGE_GUARD_PR_HEAD: B }, cwd: empty });
+  assert.equal(none.status, 2);
+  assert.deepEqual(JSON.parse(none.stdout), { evidenceSha: null, prHeadSha: null, localHead: null, status: 'none' });
+
+  const top = tmpTop();
+  gateRun(top, {});
+  makeRun(top, { key: 'issue-2', active: { skill: 'develop', pr: 13 }, stage: 'gate', evidence: A });
+  const many = cli(['check-head'], { env: { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_PR_HEAD: A }, cwd: top });
+  assert.equal(many.status, 2);
+  assert.equal(JSON.parse(many.stdout).status, 'unknown');
+  assert.match(many.stderr, /--run/);
+});
+
+test('check-head reads the PR head from gh in the run top level', () => {
+  const top = tmpTop();
+  const dir = gateRun(top);
+  const gh = fakeGh({ sha: A });
+  const r = cli(['check-head', '--run', dir], { env: { CLAUDE_PROJECT_DIR: top, ...gh.env }, cwd: tmpTop() });
+  assert.equal(r.status, 0);
+  assert.deepEqual(gh.calls(), ['pr view 12 --json headRefOid -q .headRefOid', fs.realpathSync(top)]);
+});
+
+test('check-head with a bad command line exits 64 and says how to call it', () => {
+  for (const args of [[], ['nonsense'], ['check-head', '--wat'], ['check-head', '--run']]) {
+    const r = cli(args, { env: { CLAUDE_PROJECT_DIR: tmpTop() } });
+    assert.equal(r.status, 64, args.join(' '));
+    assert.equal(r.stdout, '', args.join(' '));
+    assert.match(r.stderr, /usage/i, args.join(' '));
+  }
+});
+
+// ---- loading the script, and the files that wire it in ----
+
+test('importing the script does not run the command line', () => {
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(new URL('./forge-guard.mjs', import.meta.url).href)})`], {
+    encoding: 'utf8',
+    input: '',
+    timeout: 10000,
+  });
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, '');
+  assert.equal(r.stderr, '');
+});
+
+test('the script runs when it is started through a symbolic link', () => {
+  const top = tmpTop();
+  gateRun(top);
+  const link = path.join(tmpTop(), 'guard.mjs');
+  fs.symlinkSync(SCRIPT, link);
+  const r = spawnSync(process.execPath, [link, 'stop'], {
+    input: stopInput(top),
+    encoding: 'utf8',
+    env: { PATH: process.env.PATH, GIT_CEILING_DIRECTORIES: GIT_CEILING, CLAUDE_PROJECT_DIR: top, FORGE_GUARD_PR_HEAD: B },
+  });
+  assert.equal(JSON.parse(r.stdout).decision, 'block');
+});
+
+function hookCommand(event) {
+  const hooks = JSON.parse(fs.readFileSync(new URL('./hooks.json', import.meta.url), 'utf8'));
+  return hooks.hooks[event][0].hooks[0].command;
+}
+
+test('hooks.json wires Stop and PreToolUse(Bash) to the script, with the 30 s timeout', () => {
+  const hooks = JSON.parse(fs.readFileSync(new URL('./hooks.json', import.meta.url), 'utf8'));
+  assert.deepEqual(Object.keys(hooks.hooks).sort(), ['PreToolUse', 'Stop']);
+  assert.equal(hooks.hooks.PreToolUse[0].matcher, 'Bash');
+  assert.equal(hooks.hooks.Stop[0].matcher, undefined);
+  assert.equal(hookCommand('Stop'), 'node "${CLAUDE_PLUGIN_ROOT}/hooks/forge-guard.mjs" stop');
+  assert.equal(hookCommand('PreToolUse'), 'node "${CLAUDE_PLUGIN_ROOT}/hooks/forge-guard.mjs" pre-tool-use');
+  assert.equal(hooks.hooks.Stop[0].hooks[0].timeout, 30);
+  assert.equal(hooks.hooks.PreToolUse[0].hooks[0].timeout, 30);
+});
+
+test('hooks.json says that a PreToolUse hook that times out or cannot start lets the command run', () => {
+  const hooks = JSON.parse(fs.readFileSync(new URL('./hooks.json', import.meta.url), 'utf8'));
+  assert.match(hooks.description, /\.forge\/develop\//);
+  assert.match(hooks.description, /times out or fails to start/);
+  assert.match(hooks.description, /runs/);
+});
+
+test('the commands in hooks.json run the script once ${CLAUDE_PLUGIN_ROOT} is set', () => {
+  const top = tmpTop();
+  gateRun(top);
+  const run = (event, input, extra) =>
+    spawnSync('sh', ['-c', hookCommand(event)], {
+      input,
+      encoding: 'utf8',
+      env: { PATH: process.env.PATH, GIT_CEILING_DIRECTORIES: GIT_CEILING, CLAUDE_PLUGIN_ROOT: PLUGIN_DIR, CLAUDE_PROJECT_DIR: top, ...extra },
+    });
+  const stop = run('Stop', stopInput(top), { FORGE_GUARD_PR_HEAD: B });
+  assert.equal(JSON.parse(stop.stdout).decision, 'block');
+  const merge = run('PreToolUse', bashInput(top, 'gh pr merge 12 --squash'), { FORGE_GUARD_PR_HEAD: A });
+  assert.equal(denyOf(merge).permissionDecision, 'deny');
+});
+
+test('the Codex manifest declares no hooks, so Codex does not read the Claude Code hooks.json', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(PLUGIN_DIR, '.codex-plugin', 'plugin.json'), 'utf8'));
+  assert.deepEqual(manifest.hooks, {});
 });
