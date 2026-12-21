@@ -128,7 +128,7 @@ by other forge skills and by the forge hooks, so their names are fixed:
 | `active` | `/forge:develop` (JSON: skill, started, branch, pr) | reads whether it exists; never writes or deletes it |
 | `stage` | the skill that is working (one word) | writes the word `design` only when `active` exists |
 | `trace.md` | `/forge:trace` | reads it in full; never edits it |
-| `answers.md` | `/forge:develop`, after the gate (lines `- <T-, P- or D- id>: <decision> (user decision <YYYY-MM-DD>)`) | reads it when it exists, and applies each line (`references/2-document.md`, 2.1); never writes it. No file means no answers |
+| `answers.md` | `/forge:develop`, after the gate (lines `- <T-, P-, D- or PL- id>: <decision> (user decision <YYYY-MM-DD>)`) | reads it when it exists, and applies each `T-`, `P-` and `D-` line (`references/2-document.md`, 2.1); skips the `PL-` lines, which belong to `/forge:plan`; never writes it. No file means no answers |
 | `gate.md` | every skill | adds and, for its own lines, rewrites lines (format below) |
 
 The design document is not in the run directory. It is committed, and it lives
@@ -295,7 +295,7 @@ This skill writes:
 | a decision the design made in place of a person (a `D-` row, in the chain, or alone when the user could not be asked; this includes an `Ask` of the review that you settled by taking its recommended choice) | `[decide]` | what was chosen and over what; `design: Decisions D-001` |
 | a trace row left `out of scope`, unless a person's answer in `answers.md` made it so (Basis `user decision <date>`) | `[decide]` | the row, and why it is left out; `design: Trace coverage T-012` |
 | a provisional decision of the trace that clashes with another row or decision (the design keeps the `P-` value and never overrides it with a `D-`) | `[decide]` | both IDs, and what clashes; `design: Trace coverage P-002` |
-| an answer in `answers.md` whose ID matches no row of the design | `[decide]` | the ID and the answer in plain words, and that the person is asked again; `design: answers.md` |
+| an answer in `answers.md` whose `T-`, `P-` or `D-` ID matches no row of the design (a `PL-` line is `/forge:plan`'s: no line for it) | `[decide]` | the ID and the answer in plain words, and that the person is asked again; `design: answers.md` |
 | a review finding left open after the last round, or judged wrong and left unapplied | `[decide]` | the finding in plain words; `design: review 2/3 <section>` (the run number, then the section it is about) |
 | a claim about the current code or an environment that the design depends on and that could not be checked, and that no trace line already records | `[unverified]` | what, why, and what preparation is missing; `design: <section> <what>` |
 | a source the design itself needed and could not open | `[unopened]` | the address, the reason code, and what it was needed for; `design: <section>` |
