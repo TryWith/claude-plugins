@@ -132,7 +132,7 @@ fixed. This skill touches these:
 | `ledger.md` | `/forge:implement`; this skill adds rows | adds rows in the same columns (below) |
 | `evidence/<sha>/` | this skill | writes it (below and `references/4-evidence.md`) |
 | `evidence/latest` | this skill | writes the SHA of the commit it verified (below) |
-| `verify.md` | this skill | scratch: the restart count of this call ("The head check") |
+| `verify.md` | this skill | scratch: the restart count and the changed-tree note of this call ("The head check") |
 
 The design (`docs/forge/specs/`) and the plan (`docs/forge/plans/`) are committed in the
 repository, not in the run directory. One more file is read here and written by nobody
@@ -156,9 +156,9 @@ chain for the questions and say so in the report.
 
 ## The two programs
 
-Claude Code fills in `${CLAUDE_PLUGIN_ROOT}` when it loads this file, and not in the files
-under `references/`, which you read later. So the two programs are named here, once, and
-the references say "the guard" and "the tools":
+Claude Code fills in the plugin-root variable of the two commands below when it loads this
+file, and does not fill it in for the files under `references/`, which you read later. So
+the two programs are named here, once, and the references say "the guard" and "the tools":
 
 - guard: `node "${CLAUDE_PLUGIN_ROOT}/hooks/forge-guard.mjs"`. Its `check-head` reads the
   PR head and compares it with `evidence/latest`.
@@ -166,25 +166,31 @@ the references say "the guard" and "the tools":
   `splice` puts the section into the PR body (4.5) and its `recount` checks `result.json`
   (4.2). The head of that file says how each is called and what its exit codes mean.
 
-If the path you see still holds a literal `${CLAUDE_PLUGIN_ROOT}`, your agent did not fill
-it in: look for the file at the same place in the installed forge plugin. A guard you cannot
-find or run answers "unknown" below. Tools you cannot find or run stop the step that needs
-them: write a `[blocked]` line (`verify: Step 4`) and write nothing to GitHub.
+If a command above reaches you with a path that is not a directory path (it still holds the
+unexpanded plugin-root variable), your agent did not fill it in: look for the file at the
+same place in the installed forge plugin. A guard you cannot find or run answers "unknown"
+below. Tools you cannot find or run stop the step that needs them: write a `[blocked]` line
+(`verify: Step 4`) and write nothing to GitHub.
 
 ## The head check
 
 A result is of one commit only while the PR head is that commit, the checkout is at it, and
 its tracked files are as committed. This section is the one place that says how those are
-checked and what a failure costs; 1.2, 2.4, 4.3, 4.5 and Step 5 call it.
+checked and what a failure costs; 1.2, 2.4, 4.3, 4.6 and Step 5 call it.
 
 1. **The PR head.** In the chain, with a `pr` in `active`, run `<guard> check-head --run
-   '<run>'` and read `prHeadSha`, `localHead` and `status` from the JSON on stdout. Do not go
-   by the exit code: `node` exits 1 when it cannot start the script, and 1 is also the code
-   of `stale`. Before 4.2 has written `evidence/latest`, `status` compares an earlier run's
-   evidence, so Step 1 uses only `prHeadSha` and `localHead`.
-2. **No answer is not "stale".** No JSON on stdout, a guard path that still holds a literal
-   `${CLAUDE_PLUGIN_ROOT}`, or a `null` `prHeadSha` (alone: there is no `active`; or `gh`
-   failed) makes the head **unknown**. Read it yourself and say so in `limits` (`PR head
+   '<run>'` and read `prHeadSha` and `localHead` from the JSON on stdout. Compare them with
+   `<sha>` yourself (in Step 1 `<sha>` is not fixed yet, and `prHeadSha` is `H`). Until 4.2
+   has written `evidence/latest` in this call, ignore `status` and the exit code: `status`
+   compares the PR head with the SHA in `evidence/latest`, which until then is the previous
+   run's, so a new commit reads `stale` every time and a first run reads `none`. The exit
+   code is no better at any time: `node` exits 1 when it cannot start the script, and 1 is
+   also the code of `stale`. After 4.2, `status` `match` agrees with `prHeadSha` equal to
+   `<sha>`; if they disagree, `evidence/latest` is wrong: write it again and run the check
+   again.
+2. **No answer is not "stale".** No JSON on stdout, a guard path that still holds the
+   unexpanded plugin-root variable, or a `null` `prHeadSha` (alone: there is no `active`; or
+   `gh` failed) makes the head **unknown**. Read it yourself and say so in `limits` (`PR head
    read with gh, not with the guard: <why>`):
 
    ```bash
@@ -193,24 +199,37 @@ checked and what a failure costs; 1.2, 2.4, 4.3, 4.5 and Step 5 call it.
 
    With no PR, compare the pushed branch (`git ls-remote origin 'refs/heads/<branch>'`, 1.3).
 3. **The checkout.** `git rev-parse HEAD` is `<sha>`, and
-   `git -c core.quotepath=false status --porcelain --untracked-files=no` prints nothing.
+   `git -c core.quotepath=false status --porcelain --untracked-files=no` prints nothing,
+   unless `<run>/verify.md` already says `tree: changed` (below).
 
 | What the check shows | What you do |
 |---|---|
-| the PR head is `<sha>` (`status` `match`, or your own read equals it) and the checkout is as in 3 | the check passes: go on |
-| the PR head is another commit (`stale`, or your own read differs), or `HEAD` is not `<sha>` | **restart** (below) |
+| the PR head (`prHeadSha`, or your own read) and `localHead` are both `<sha>`, and the tracked files are clean (or `tree: changed` is already noted) | the check passes: go on |
+| the PR head is another commit, or `localHead` is not `<sha>` | **restart** (below) |
 | the head is still unknown after one more try and your own read failed too | write a `[blocked]` line (`verify: Step <n>`, the head cannot be read), write nothing more to GitHub, do 4.7 and report |
-| `status` is `none` after 4.2 | `evidence/latest` is not readable: write it again (4.2) and run the check again |
-| tracked files have changes | this is no run of the commit. Do not revert, stash or reset them (they may be someone's work, and the stash is shared). Write a `[decide]` line (`verify: tree`: the files, and the check that most likely rewrote them), set every entry that has a result to `unverified` with the reason `tracked files were changed by a check`, and go to 4.2: the status can only be `pending` |
+| tracked files have changes, and `tree: changed` is not noted yet | **changed tree** (below) |
+
+**Changed tree** (once per call). This is no run of the commit. Do not revert, stash or reset
+the files (they may be someone's work, and the stash is shared). Add `tree: changed` and the
+paths to `<run>/verify.md`, and write a `[decide]` line (`verify: tree`: the paths, and the
+check that most likely rewrote them). Then settle the results without trying anything more.
+A real `fail` stays `fail`: failure wins. Every `pass`, every item that has not run and
+every screen and target not tried becomes `unverified`, with the reason `a check rewrote
+tracked files: <paths>`. `result.json` must still be complete: an entry for every row of
+`checklist.md`, and for every trace row one for each target that 3.1 names for it (target,
+device and os `none` where no target was looked at). Step 3 is not run; go to 4.2. The status
+is `failure` or `pending`. The later head checks of this call (4.3, 4.6, Step 5) skip the
+clean-tree test, because `verify.md` says `tree: changed`; the commit tests still apply, and
+the call goes on to 4.4 with the status that `result.json` gives.
 
 **Restart.** From here nothing more goes to GitHub for `<sha>` (what is already there is not
-undone), and the word "verified" is not said. Read `<run>/verify.md`, add one to `restarts`
-and write it back. At 3 or more, stop: write a `[blocked]` line (`verify: Step <n>`: the PR
-head moved while verifying, `<k>` times, then exactly which of the status, the PR section
-and the ready mark this call had written for `<sha>`, or that it had written nothing), do
-4.7 and report. Otherwise go back to Step 1 with the new head: everything is checked again,
-and nothing of this run's results is carried over (two restarts at most). The evidence of
-the old SHA stays; it is true of that commit.
+undone), and the word "verified" is not said. Read `<run>/verify.md`, add one to `restarts`,
+remove any `tree:` line, and write it back. At 3 or more, stop: write a `[blocked]` line
+(`verify: Step <n>`: the PR head moved while verifying, `<k>` times, then exactly which of
+the status, the PR section and the ready mark this call had written for `<sha>`, or that it
+had written nothing), do 4.7 and report. Otherwise go back to Step 1 with the new head:
+everything is checked again, and nothing of this run's results is carried over (two
+restarts at most). The evidence of the old SHA stays; it is true of that commit.
 
 ## Steps
 
@@ -344,7 +363,8 @@ below stay exactly as written, in every language.
 - A check is an entry of `checks`: `name`, the command or the steps in `run`, `result`
   (`pass`, `fail` or `unverified`) and, unless it passed, the `reason` (the cause, or
   `cause not found: <what was tried>`; for `unverified`, what is missing). The test-count
-  comparison, the coverage and the remote CI results are entries too (`references/2-checks.md`).
+  comparison, the coverage and the remote CI results are entries too (`references/2-checks.md`),
+  and so is each opened Figma link that no row compared (`references/4-evidence.md`, 4.1).
   A decision that is `not in trace` or a `PL-` decision is an entry named by its ID.
 - A screen is an entry of `screens`: `id` is the `T-` ID of the trace row (for a row of
   design sections 4 to 6 that has no `T-` ID, `§<number> <item>`), once for each target it

@@ -65,7 +65,10 @@ emulator; any other is a real device (a network emulator is then treated as a re
 which is the stricter reading). A line whose second column is `unauthorized` or `offline` is
 not ready: the rows are `unverified`, with the step the person has to do (allow this Mac on
 the device; reconnect it). The model and the version: `adb -s '<id>' shell getprop
-ro.product.model` and `adb -s '<id>' shell getprop ro.build.version.release`.
+ro.product.model` and `adb -s '<id>' shell getprop ro.build.version.release`. Run these
+only on an emulator or on a device that `.forge/devices` lists (3.3). For any other attached
+device, nothing is run on it: take its model from the `model:` field of `adb devices -l`
+and put that in `targets.md`.
 
 For `devicectl.json`, as the command prints it in the version checked here (699.4; the layout
 can change between Xcode versions, and then the table the command prints is the fallback):

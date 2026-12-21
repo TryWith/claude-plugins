@@ -138,7 +138,8 @@ to the end: a failure does not stop the others.
   program that is not there is `unverified` (`SKILL.md`, Rules).
 - When the last item has run, run the head check (`SKILL.md`). A check can rewrite tracked
   files (a formatter that writes, a snapshot update), and Step 3 must not start on a tree
-  that is not the commit.
+  that is not the commit: the head check's "changed tree" rule then settles the results, and
+  Step 3 is not run.
 
 ## 2.5 The test count
 

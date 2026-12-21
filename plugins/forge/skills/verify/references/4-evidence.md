@@ -3,7 +3,9 @@
 Goal: the evidence of this commit written down in one place; one last look that the PR head
 is still the commit you verified; and only then the three things GitHub is told: the
 status `forge/verify` on that SHA, the verification part of the PR body, and (on `success`)
-the PR is marked ready. Nothing is written to GitHub before 4.3 passes.
+the PR is marked ready. Nothing is written to GitHub before 4.3 passes. After a changed tree
+(`SKILL.md`, "The head check") the results are `failure` or `unverified`, and 4.3 skips only its
+clean-tree test.
 
 ## 4.1 Compare with Figma
 
@@ -42,17 +44,20 @@ Figma, on each of its targets. The comparison is per component, not per screen.
 6. **Links nobody compared.** Read the Link inventory of `trace.md`. For every row whose
    Link is a Figma address and whose Opened is `yes`, find the frames or nodes that no row
    of `figma.md` compared (no trace row cites it in `Source`, or its rows were out of scope
-   or could not be tried). Each one goes into `limits` (`Figma <link>: <frames> was opened
-   by the trace and nothing was compared with it`) and gets a `[unverified]` line
-   (`verify: figma <the Link value>`).
+   or could not be tried). Each such link is one entry of `checks`: `name` `figma <the Link
+   value>`, `run` `compare the frames with the trace rows`, `result` `unverified`, `reason`
+   `<frames> was opened by the trace and nothing was compared with it`. So the status is
+   `pending` at best. It also goes into `limits` (the same sentence) and gets a `[unverified]`
+   line (`verify: figma <the Link value>`).
 
 ## 4.2 Write the evidence
 
 In `<run>/evidence/<sha>/` there are now: `checklist.md` (2.2), `targets.md` (1.5, 3.2, 3.6),
 `logs/`, `screens/`, and `figma.md`. Write `result.json` there with the file tools, from
 `checklist.md` and the shape in `SKILL.md`: one entry of `checks` for every row of kind `ci`,
-`plan-check`, `decision`, `shared`, `count`, `coverage` and `remote-ci` that is not `n/a`;
-one entry of `screens` for every row of kind `row` and `limit`; `status` by the rule in
+`plan-check`, `decision`, `shared`, `count`, `coverage` and `remote-ci` that is not `n/a`,
+and one for each link of 4.1 item 6; one entry of `screens` for every row of kind `row` and
+`limit`; `status` by the rule in
 `SKILL.md`; `limits` from every sentence you collected (2.1, 2.3, 2.5, 2.7, 3.5, 4.1). Then
 check it with the tools (`SKILL.md`, "The two programs"):
 
@@ -81,8 +86,10 @@ presence is what the Stop hook and `check-head` compare with the PR head.
 
 Run the head check (`SKILL.md`, "The head check"). Passed: go on to 4.4. Otherwise do what
 that section says (a restart, or a `[blocked]` line); nothing has been written to GitHub
-yet, and the line says so. With no PR (1.3) the check is the comparison with the pushed
-branch, and with nothing pushed there is nothing to compare and nothing goes to GitHub.
+yet, and the line says so. After a changed tree the check skips its clean-tree test and
+passes on the commit tests alone, and the call goes on to 4.4 with `pending` or `failure`.
+With no PR (1.3) the check is the comparison with the pushed branch, and with nothing pushed
+there is nothing to compare and nothing goes to GitHub.
 
 ## 4.4 Set the status `forge/verify`
 
@@ -154,6 +161,12 @@ lies outside the markers cannot change by a slip:
    ```bash
    gh pr view <n> -R '<owner>/<repo>' --json body --template '{{.body}}' > '<run>/evidence/<sha>/pr-body.before.md'
    ```
+
+   If that command fails (a non-zero exit), stop here and do not run `splice`: the file is
+   then empty or partial, and splicing into it would replace the whole body with the section.
+   Write a `[blocked]` line (`verify: Step 4`: the PR body could not be read) and go on to 4.6
+   with the PR section stated as not written. An empty body that was read with exit 0 is
+   fine.
 
 2. With the file tools write the section, **without** the two markers, to
    `<run>/evidence/<sha>/pr-section.md` (its layout is below).

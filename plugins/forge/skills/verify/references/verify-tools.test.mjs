@@ -1,8 +1,10 @@
 // Tests for verify-tools.mjs, the two machine checks of /forge:verify.
 // Run with: node --test plugins/forge/skills/verify/
 //
-// `splice` is tested through the command line, as the skill calls it, on files in a temporary
-// directory. The byte checks here do not reuse the script's own logic: each one finds the markers in
+// `splice` is tested mostly through the command line, as the skill calls it, on files in a temporary
+// directory; the read-back check is tested through the exported function, with a file layer that
+// corrupts the write, because nothing on the command line can change the file between the write and the
+// read-back. The byte checks here do not reuse the script's own logic: each one finds the markers in
 // the old body and the new body itself and compares the bytes outside them. `recount` is tested on
 // result.json fixtures written out below, so nothing depends on a file outside this repository.
 import { test } from 'node:test';
@@ -12,6 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { splice as spliceWith, outsideIntact } from './verify-tools.mjs';
 
 const TOOLS = path.join(path.dirname(fileURLToPath(import.meta.url)), 'verify-tools.mjs');
 const START = '<!-- forge:verify:start -->';
@@ -181,6 +184,120 @@ test('splice does not leave an output behind when it refuses', () => {
   });
 });
 
+test('splice removes an output left by an earlier call, so a refusal leaves no output', () => {
+  withDir((dir) => {
+    const out = path.join(dir, 'after.md');
+    fs.writeFileSync(path.join(dir, 'before.md'), `a\n${START}\nb\n`);
+    fs.writeFileSync(path.join(dir, 'section.md'), SECTION);
+    fs.writeFileSync(out, 'OLD OUTPUT FROM AN EARLIER CALL');
+    const refused = run('splice', path.join(dir, 'before.md'), path.join(dir, 'section.md'), out);
+    assert.equal(refused.code, 3);
+    assert.ok(!fs.existsSync(out), 'the old output survived a refusal');
+
+    // and a good call overwrites it
+    fs.writeFileSync(path.join(dir, 'before.md'), 'plain');
+    fs.writeFileSync(out, 'OLD OUTPUT FROM AN EARLIER CALL');
+    const ok = run('splice', path.join(dir, 'before.md'), path.join(dir, 'section.md'), out);
+    assert.equal(ok.code, 0);
+    assert.ok(!fs.readFileSync(out, 'utf8').includes('OLD OUTPUT'));
+  });
+});
+
+test('splice refuses an output path that is one of its inputs and leaves the input alone', () => {
+  withDir((dir) => {
+    const before = path.join(dir, 'before.md');
+    const sec = path.join(dir, 'section.md');
+    fs.writeFileSync(before, 'the PR body');
+    fs.writeFileSync(sec, SECTION);
+    for (const target of [before, sec]) {
+      const r = run('splice', before, sec, target);
+      assert.equal(r.code, 3);
+      assert.match(r.json.reason, /input/);
+    }
+    assert.equal(fs.readFileSync(before, 'utf8'), 'the PR body');
+    assert.equal(fs.readFileSync(sec, 'utf8'), SECTION);
+  });
+});
+
+test('splice writes the section with the body\'s line endings, whatever the section had', () => {
+  withDir((dir) => {
+    const block = (eol, text) => `${START}${eol}${text}${eol}${END}`;
+    // a CRLF section into an LF body: the block is LF only, and trailing blank lines are dropped
+    const lf = splice(dir, `top\n${START}\nold\n${END}\nbottom\n`, 'a\r\nb\r\n\r\n');
+    assert.equal(lf.out.toString('utf8'), `top\n${block('\n', 'a\nb')}\nbottom\n`);
+    assert.ok(!lf.out.includes(0x0d), 'a CR in an LF body');
+    // an LF section into a CRLF body: the block is CRLF
+    const crlf = splice(dir, `top\r\n${START}\r\nold\r\n${END}\r\nbottom\r\n`, 'a\nb\n\n');
+    assert.equal(crlf.out.toString('utf8'), `top\r\n${block('\r\n', 'a\r\nb')}\r\nbottom\r\n`);
+    // a section with mixed endings is made uniform, with no doubled CR
+    const mixed = splice(dir, `top\r\n${START}\r\nold\r\n${END}\r\n`, 'a\r\nb\nc\r\n');
+    assert.equal(mixed.out.toString('utf8'), `top\r\n${block('\r\n', 'a\r\nb\r\nc')}\r\n`);
+    assert.ok(!mixed.out.toString('latin1').includes('\r\r'));
+  });
+});
+
+// The read-back check, with a file layer that corrupts what was written. Nothing on the command line
+// can change the file between the write and the read-back, so this goes through the exported function.
+function corrupting(change) {
+  return {
+    readFileSync: fs.readFileSync,
+    rmSync: fs.rmSync,
+    writeFileSync(file, data) {
+      fs.writeFileSync(file, change(Buffer.from(data)));
+    },
+  };
+}
+
+test('splice removes its output and exits 3 when the read-back finds the outside bytes changed', () => {
+  const corruptions = {
+    'the last byte': (b) => { b[b.length - 1] ^= 1; return b; },
+    'the first byte': (b) => { b[0] ^= 1; return b; },
+    'a second marker pair added': (b) => Buffer.concat([b, Buffer.from(`\n${START}\n${END}`)]),
+    'the markers gone': (b) => Buffer.from(b.toString('latin1').replaceAll(START, 'x').replaceAll(END, 'y'), 'latin1'),
+  };
+  withDir((dir) => {
+    for (const [mode, body] of [['replace', `head\n${START}\nold\n${END}\ntail\n`], ['append', 'head only\n']]) {
+      for (const [name, change] of Object.entries(corruptions)) {
+        const before = path.join(dir, 'before.md');
+        const sec = path.join(dir, 'section.md');
+        const out = path.join(dir, 'after.md');
+        fs.writeFileSync(before, body);
+        fs.writeFileSync(sec, SECTION);
+        const r = spliceWith(before, sec, out, corrupting(change));
+        assert.equal(r.code, 3, `${mode}, ${name}`);
+        assert.equal(r.json.ok, false, `${mode}, ${name}`);
+        assert.match(r.json.reason, /outside the markers|removed/, `${mode}, ${name}`);
+        assert.ok(!fs.existsSync(out), `${mode}, ${name}: the corrupted output must be removed`);
+      }
+      // the same call with an honest file layer succeeds
+      const before = path.join(dir, 'before.md');
+      fs.writeFileSync(before, body);
+      fs.writeFileSync(path.join(dir, 'section.md'), SECTION);
+      assert.equal(spliceWith(before, path.join(dir, 'section.md'), path.join(dir, 'after.md')).code, 0, mode);
+    }
+  });
+});
+
+test('outsideIntact accepts the right output and refuses a changed prefix, a changed tail, and the wrong markers', () => {
+  const old = Buffer.from(`head\n${START}\nold\n${END}\ntail\n`);
+  const good = Buffer.from(`head\n${START}\nnew\n${END}\ntail\n`);
+  assert.equal(outsideIntact(old, good, 'replace'), true);
+  assert.equal(outsideIntact(old, Buffer.from(`heaD\n${START}\nnew\n${END}\ntail\n`), 'replace'), false);
+  assert.equal(outsideIntact(old, Buffer.from(`head\n${START}\nnew\n${END}\ntaiL\n`), 'replace'), false);
+  assert.equal(outsideIntact(old, Buffer.from(`head\n${START}\nnew\n${END}\ntail`), 'replace'), false);
+  assert.equal(outsideIntact(old, Buffer.from(`head\n${END}\nnew\n${START}\ntail\n`), 'replace'), false);
+  assert.equal(outsideIntact(old, Buffer.from('head\ntail\n'), 'replace'), false);
+  assert.equal(outsideIntact(old, Buffer.from(`head\n${START}\n${END}\n${START}\n${END}\ntail\n`), 'replace'), false);
+  const bare = Buffer.from('head only\n');
+  assert.equal(outsideIntact(bare, Buffer.from(`head only\n\n${START}\nnew\n${END}\n`), 'append'), true);
+  assert.equal(outsideIntact(bare, Buffer.from(`head onlY\n\n${START}\nnew\n${END}\n`), 'append'), false);
+  assert.equal(outsideIntact(bare, Buffer.from('head only\n'), 'append'), false);
+  // an append may add line endings and the pair and nothing else
+  assert.equal(outsideIntact(bare, Buffer.from(`head only\n\n${START}\nnew\n${END}\nstray`), 'append'), false);
+  assert.equal(outsideIntact(bare, Buffer.from(`head only\nstray${START}\nnew\n${END}\n`), 'append'), false);
+  assert.equal(outsideIntact(Buffer.alloc(0), Buffer.from(`${START}\nnew\n${END}\n`), 'append'), true);
+});
+
 // ---- recount ----
 
 const OK = {
@@ -292,6 +409,48 @@ test('recount refuses a file that is not JSON, not an object, empty of entries, 
   const missing = run('recount', path.join(os.tmpdir(), 'verify-tools-no-such-file.json'), SHA);
   assert.equal(missing.code, 3);
   assert.equal(missing.json.ok, false);
+});
+
+test('recount requires run on every check, and accepts an empty one (a check that found nothing to run)', () => {
+  const r = recount(variant((x) => { delete x.checks[0].run; }));
+  assert.equal(r.code, 3);
+  assert.ok(r.json.problems.some((p) => /checks\[0\]\.run is missing/.test(p)), JSON.stringify(r.json.problems));
+  const nonText = recount(variant((x) => { x.checks[0].run = 5; }));
+  assert.equal(nonText.code, 3);
+  const nothing = recount({
+    sha: SHA,
+    status: 'pending',
+    limits: [],
+    checks: [{ name: 'nothing to run', run: '', result: 'unverified', reason: 'no check could be found' }],
+    screens: [],
+    unverified: 1,
+  });
+  assert.equal(nothing.code, 0, JSON.stringify(nothing.json));
+});
+
+test('recount refuses a check name that occurs twice and a screen id that occurs twice on one target', () => {
+  const dupName = recount(variant((x) => { x.checks.push({ ...x.checks[0], result: 'fail', reason: 'it failed' }); x.status = 'failure'; }));
+  assert.equal(dupName.code, 3);
+  assert.ok(dupName.json.problems.some((p) => /repeats an earlier entry: check lint/.test(p)), JSON.stringify(dupName.json.problems));
+
+  const dupScreen = recount(variant((x) => { x.screens.push({ ...x.screens[0], result: 'fail', reason: 'it failed' }); x.status = 'failure'; }));
+  assert.equal(dupScreen.code, 3);
+  assert.ok(dupScreen.json.problems.some((p) => /repeats an earlier entry: screen T-001 on web/.test(p)), JSON.stringify(dupScreen.json.problems));
+
+  // the same id on another target is the normal case, and passes
+  const otherTarget = recount(variant((x) => { x.screens.push({ ...x.screens[0], target: 'ios-simulator', device: 'iPhone 15', os: 'iOS 17' }); }));
+  assert.equal(otherTarget.code, 0, JSON.stringify(otherTarget.json));
+});
+
+test('recount refuses a screen with the target none that passed, and accepts one that is unverified', () => {
+  const pass = recount(variant((x) => { x.screens.push({ id: 'T-003', target: 'none', device: 'none', os: 'none', result: 'pass', reason: '' }); }));
+  assert.equal(pass.code, 3);
+  assert.ok(pass.json.problems.some((p) => /target none and cannot be a pass/.test(p)), JSON.stringify(pass.json.problems));
+  const unverified = recount(variant((x) => {
+    x.screens.push({ id: 'T-003', target: 'none', device: 'none', os: 'none', result: 'unverified', reason: 'no target available' });
+    x.unverified = 2;
+  }));
+  assert.equal(unverified.code, 0, JSON.stringify(unverified.json));
 });
 
 test('the tools print a usage message and exit 64 on a call they do not know', () => {
