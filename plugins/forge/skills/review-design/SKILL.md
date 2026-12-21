@@ -1,14 +1,22 @@
 ---
 name: review-design
-description: Review a superpowers design document (spec or plan) and judge whether it is ready for implementation.
+description: Review a design document (a spec or a plan, written by forge's design and plan skills or by SuperPowers) and judge whether it is ready for implementation. For a forge document it also checks that every row of the trace table is carried.
 argument-hint: "[<path>] [--report-only]"
 ---
 
 # /forge:review-design
 
-Review a superpowers design document — a spec produced by
-`superpowers:brainstorming` or a plan produced by `superpowers:writing-plans` —
-against ten perspectives, and report whether it is ready for implementation.
+Review a design document — a spec or a plan — against ten perspectives, and
+report whether it is ready for implementation. It reads two families of
+document: the ones forge writes (`/forge:design` writes a spec under
+`docs/forge/specs/`, `/forge:plan` a plan under `docs/forge/plans/`) and the ones
+SuperPowers writes (`superpowers:brainstorming`, `superpowers:writing-plans`).
+Section 2 tells them apart. For a forge document the review also checks the
+document against the trace table the Issue was traced into — every row carried,
+input limits and error responses, the combinations of data states, the documents
+to update, who else uses the shared code that changes — and Section 3 says which
+of those inputs it needs. When one is missing, that check is skipped and the
+report says so in one line; it is never a failure.
 
 ```
 /forge:review-design [<path>] [--report-only]
@@ -49,7 +57,7 @@ guess silently, however well the candidate happens to type itself.
 
 **For unattended use, pass an explicit, self-typing `<path>` and
 `--report-only`** — for example
-`docs/superpowers/specs/2026-08-29-foo-design.md --report-only`. That is the
+`docs/forge/specs/2026-08-29-foo-design.md --report-only`. That is the
 condition under which the whole run is non-interactive. A path outside those
 conventions can still need one question about its type, and the default mode
 asks by construction — it is the mode that puts the findings to the user.
@@ -74,8 +82,9 @@ through the table below.
 4. **Put the findings to the user, apply, re-review** — when `INTERACTIVE`
    is `1`. Read `references/4-fix.md`. A report-only run opens it for one
    thing only:
-   when *Where to stop* sends a `READY` plan to Section 8's *Handing off to
-   implementation* block, read that block there and print it.
+   when *Where to stop* sends a `READY` SuperPowers plan to Section 8's
+   *Handing off to implementation* block, read that block there and print it. A
+   forge plan gets no such block.
 
 | Section | File |
 |---|---|

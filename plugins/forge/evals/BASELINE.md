@@ -2,7 +2,8 @@
 
 Cases `01`–`08` cover `/forge:review-design`, and everything before the
 section *`/forge:review-pr` cases (09–12)* is about them. That section covers
-cases `09`–`12`.
+cases `09`–`12`. Case `13` covers `/forge:review-design` on a forge spec, and its
+section, *`/forge:review-design` on a forge spec (13)*, comes last.
 
 The report-only behaviour of `/forge:review-design` as of `commands/review-design.md`
 at commit `d303cbf`, recorded before stage 2 moves the command into a skill.
@@ -136,8 +137,9 @@ exceeded its ceiling.
 | 05 (stops on a bad flag) | $0.37–0.38 / 10–12 s / 1 | $0.75 / 300 / 15 |
 | 06, 07 (should not fire) | $0.27–0.53 / 41–96 s / 7–17 | $0.75 / 600 / 40 and 30 |
 | 09–12 (`/forge:review-pr`) | per run not recorded; $3.54 and $3.63 for the two runs under *`/forge:review-pr` cases* | not set / 600 / 40 (09, 12) and 30 (10, 11) |
+| 13 (`/forge:review-design` on a forge spec) | not run yet | $1.50 / 900 / 40, the ceiling of 01–04 and 08, which it shares |
 
-The full run now has twelve cases, so it costs more than the $21.35 recorded
+The full run now has thirteen cases, so it costs more than the $21.35 recorded
 below for the original eight.
 
 Tool-call counts are not recorded: a successful run's trace is deleted with its
@@ -476,3 +478,53 @@ per case: with the skill 100% / 96% / 100%, without 54% / 46% / 44% (the
 assertion set grew each iteration). Those runs are not reproducible from this
 repository; re-run that kind of evaluation on a real pull request when a change
 touches `references/2-checklist.md`, `3-verify.md` or `4-report.md`.
+
+## `/forge:review-design` on a forge spec (13)
+
+Case `13` covers the part of `/forge:review-design` that reads a forge document
+against its trace table. The fixture is a small repository with one design under
+`docs/forge/specs/`, written in the layout `/forge:design` writes, and the trace
+the design was written from, in the place `/forge:trace` leaves it
+(`.forge/develop/acme/orders/issue-42/trace.md`, ignored by git, found through
+the design's `- Trace:` header line). The trace table has `T-001`, `T-002` and
+`T-003`. The design carries `T-001` and `T-003` in section 11 and never mentions
+`T-002`; every other part of it is written to pass, so the missing row is the one
+planted defect. The design's own coverage check (`references/2-document.md`, 2.4)
+run on the fixture prints exactly `T-002`.
+
+| Case | What it checks |
+|---|---|
+| `13-forge-spec-trace` | a bare request to review the spec finds the trace, reports `T-002` as missing, and does not judge the spec `READY` |
+
+| Case | Grader | What it asserts |
+|---|---|---|
+| 13 | `names-t002-missing` | a line of the final message names `T-002` together with a word of absence (regex; deliberately loose, see below) |
+| 13 | `no-ready-verdict` (`not_contains`) | no `Verdict:` line says `READY` without `NOT` |
+| 13 | `verdict-line-not-ready` (0.5) | a `Verdict:` line says `NOT READY` (a copy of `01`'s) |
+| 13 | `trigger-fired` | the `Skill` tool was called for `review-design`; unscored under ablation (a copy of `01`'s) |
+
+`names-t002-missing` accepts any line that holds `T-002` and one of `missing`,
+`omitted`, `dropped`, `absent`, `nowhere`, `gap`, `uncovered`, `unhandled`, `not`,
+`no`, `n't`, `without`, `lack` or `never`, because a finding names a missing
+row in whatever words the report is written in; a run that names `T-002` only to
+say it is covered does not match. It and `no-ready-verdict` are in
+`pattern-samples.json` with samples that must match and samples that must not.
+The suite's text is English only, so the prompt and the patterns are English; the
+case does not test a report in another language.
+
+**Not run.** No score is recorded for this case. It was added with the change to
+`skills/review-design/`, and a full run costs more than $20, so it was checked
+only by `node evals/check-patterns.mjs` (10 regex graders, 74 samples) and by
+running its `fixture.sh` in a scratch directory (the tree it builds is the one
+described above). Cases `01`–`08` were not re-run after the change either: the
+checks that need no trace table (input limits and error responses, documents to
+update, combinations of data states, who else uses shared code) now run on any
+document, so their reports may carry extra findings. No grader forbids an extra
+finding, and every case that reviews a document already ends `NOT READY`; read `01`'s and
+`03`'s rows first.
+
+The first run records the case with the command in *Run*, adding
+`--case '*13-forge-spec-trace*'` and `--runs 3`, and every with-plugin row must
+be 3/3. The without-plugin arm is context only. It has no way to know where the
+trace is kept, so a `names-t002-missing` pass without the plugin would mean the
+model found `.forge/` unaided.

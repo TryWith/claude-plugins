@@ -40,9 +40,11 @@ Examples:
 
 - `Blocker` — a section still says TBD; §2 says 3 retries and §5 says 5; a file
   named as a modification target does not exist; a spec requirement maps to no
-  task in the plan
+  task in the plan; a trace row (`T-` ID) that the design or the plan does not
+  carry; a deleted function that something still calls
 - `Major` — no test strategy; error behaviour undefined; a breaking change with
-  no migration steps; no acceptance criteria
+  no migration steps; no acceptance criteria; an input with no limit or no stated
+  refusal; a shared component's other users left unlisted
 - `Minor` — terminology drift; redundant prose; odd section ordering
 
 `Blocker` findings come mostly from A, B, C and E — the perspectives that can
@@ -58,9 +60,9 @@ finding always wins over the table.
 | A `Completeness` | TBD and empty sections → `Blocker`; vague words → `Major` |
 | B `Consistency` | Contradictory numbers or names → `Blocker`; terminology drift → `Minor` |
 | C `Repo Grounding` | A path the document treats as **already present** that does not exist → `Blocker`; a convention violated → `Major`. A path the document says it will **create** is not a finding at all — see Perspective C |
-| D `Blind Spots` | Nearly always `Major` |
+| D `Blind Spots` | Nearly always `Major`; a deleted or re-shaped symbol that something still calls → `Blocker` |
 | E `Buildability` | A task that cannot be followed → `Blocker`; coarse granularity → `Major` |
-| F `Scope` | Too large to plan as one unit, or a spec requirement that maps to no task → `Blocker`; a feature the spec does not call for → `Major` |
+| F `Scope` | Too large to plan as one unit, a spec requirement that maps to no task, or a trace row (`T-` ID) the document does not carry → `Blocker`; a feature the spec does not call for, or a `T-` ID that no trace row has → `Major` |
 | G `Assumptions` | An assumption that is false → `Blocker`; one left unverified → `Major` |
 | H `Alternatives` | `Minor` |
 | I `YAGNI` | `Major` or `Minor` |
@@ -99,6 +101,9 @@ READY      ⟺  Blocker 0  AND  Major 0  AND  unresolved Ask 0
 NOT READY  ⟺  anything else
 ```
 
+A trace row the document does not carry is a `Blocker` (Section 3's *Checks for
+a forge document*), so a document with one is always `NOT READY`.
+
 A `Reject` leaves the counts alone. A finding you judged a false positive is
 not a defect in the document, so it contributes to no severity total on the
 verdict line and to no perspective's row in the header block — it appears in
@@ -122,7 +127,7 @@ Each is recorded with the same fields as a Section 3 finding, so that Section
 5 can print it and Section 6 can put it on a card: *finding* and *consequence*
 from the row's reason, *current text* absent (Section 5 prints *none*), and as
 *proposed text* the choices Section 6 prescribes for it — *Restructure the
-document into the superpowers shape* for `FORMAT_OK`; *Write the companion
+document into the expected shape* for `FORMAT_OK`; *Write the companion
 spec first and re-run* and *The spec is at this path — use it* for the missing
 spec. Those choices are the finding's `After:` line, so the card that offers
 them offers what the report showed.
@@ -150,9 +155,10 @@ On a report-only run no `Ask` is ever put to the user, so any `Ask` at all leave
 verdict at `NOT READY`. That is correct: "there are design decisions still
 yours to make" is not a ready state.
 
-**The verdict blocks nothing.** This command does not interrupt the superpowers
-workflow. Its value is that a human sees the state at a glance, and that the
-string is stable enough for a hook or CI job to read later. That is also why
+**The verdict blocks nothing.** This command does not interrupt the workflow it
+is called from, SuperPowers' or forge's. Its value is that a human sees the
+state at a glance, and that the string is stable enough for a hook or CI job to
+read later. That is also why
 `READY` and `NOT READY` are the literal tokens a caller matches on — they
 are part of the anchor, not prose that varies with the reader.
 
@@ -410,7 +416,10 @@ every counted finding, so a reader who stops at the last counted one has seen
 everything that bears on the verdict.
 
 If the document was not in the expected format, or a plan's companion spec
-could not be found, say so **above** the verdict line.
+could not be found, say so **above** the verdict line. So does the line
+Section 2's *Trace table* prescribes when the trace checks were skipped, saying
+that they were and why. That line caveats the review; it is not a finding and it
+never moves the verdict.
 
 ### Where to stop
 
@@ -426,9 +435,11 @@ whether it is printed at all — and stop.
 When `INTERACTIVE` is `1`, print the compact header and continue to Section 6.
 
 One thing does still follow the report on the report-only exit: when
-`DOC_TYPE` is `plan` and `VERDICT` is `READY`, emit Section 8's *Handing off to
-implementation* block before stopping. Report-only is the mode a gate runs in,
-so it is the mode most likely to produce the `READY` plan that block exists
-for; leaving it reachable only on an interactive run hides the next step from every run
-that had nothing to fix.
+`DOC_TYPE` is `plan`, `DOC_FAMILY` is `superpowers` and `VERDICT` is `READY`,
+emit Section 8's *Handing off to implementation* block before stopping.
+Report-only is the mode a gate runs in, so it is the mode most likely to produce
+the `READY` plan that block exists for; leaving it reachable only on an
+interactive run hides the next step from every run that had nothing to fix. A
+forge plan gets no such block: the next step of a forge plan is not
+SuperPowers'.
 

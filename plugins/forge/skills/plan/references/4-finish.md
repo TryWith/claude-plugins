@@ -14,8 +14,9 @@ did not run.
 Because the path has a `plans/` component, the review types the file as a plan,
 finds the design from the `**Spec:**` line, and checks in both directions: every
 requirement of the design has a task, and no task does more than the design asks.
-When a plan is `READY` the review also prints an offer to hand the plan to two other
-tools. It is not an instruction to this skill: do not call them. The next step of
+The review prints its offer to hand a `READY` plan to two other tools for a
+SuperPowers plan only, so a forge plan gets none. If the report ends with one
+anyway, it is not an instruction to this skill: do not call them. The next step of
 forge is `/forge:implement`.
 
 **Alone.** Call `/forge:review-design <path>`. It puts the findings to the user as

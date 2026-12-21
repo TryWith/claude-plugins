@@ -103,5 +103,34 @@
       "gh pr list --state all",
       "git diff HEAD"
     ]
+  },
+  "names-t002-missing.md": {
+    "match": [
+      "[Blocker] §whole F Scope — Ask\n  Problem: T-002 (the empty order list) has no row in section 11, so nothing in the design says what the list shows when there are no orders.",
+      "Problem: The trace row T-002 is missing from the design.",
+      "T-001 and T-003 are in §11, but T-002 never appears in the design.",
+      "| T-002 | Order list, empty | not covered |",
+      "- T-002 is the only gap: the empty order list."
+    ],
+    "no_match": [
+      "Trace coverage: T-001, T-002 and T-003 are all handled in §3.",
+      "T-002 is handled in §3 Orders list.",
+      "T-001 and T-003 have no row in section 11.",
+      "T-0020 has no row in section 11.",
+      "The design is missing a test strategy."
+    ]
+  },
+  "no-ready-verdict.md": {
+    "match": [
+      "Verdict: ✅ READY   Blocker 0 / Major 0 / Minor 0 / Ask 0",
+      "── Review: docs/forge/specs/2026-12-21-order-note-design.md (spec) ──\nVerdict: READY",
+      "Verdict: ✅ READY   致命 0 / 重大 0 / 軽微 0 / 要確認 0"
+    ],
+    "no_match": [
+      "Verdict: ❌ NOT READY   Blocker 1 / Major 0 / Minor 0 / Ask 1",
+      "Verdict: NOT READY",
+      "The design is not READY: T-002 has no row.",
+      "Before the fix the verdict was\nVerdict: ❌ NOT READY   Blocker 1 / Major 0 / Minor 0 / Ask 1"
+    ]
   }
 }

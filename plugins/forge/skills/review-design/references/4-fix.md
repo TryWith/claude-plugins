@@ -33,17 +33,17 @@ question and three choices, the recommended one first:
 | Choice | What happens |
 |--------|--------------|
 | **Go through the findings one by one** (recommended) | Continue to the cards below |
-| **Show the full report and stop** | Print Section 5's full report — the shape with the `[Findings]` list — without its hint line, then Section 8's *Handing off to implementation* block for a `READY` plan; write nothing, and stop |
-| **Stop at the verdict** | Print nothing more — except Section 8's *Handing off to implementation* block for a `READY` plan — write nothing, and stop |
+| **Show the full report and stop** | Print Section 5's full report — the shape with the `[Findings]` list — without its hint line, then Section 8's *Handing off to implementation* block for a `READY` SuperPowers plan; write nothing, and stop |
+| **Stop at the verdict** | Print nothing more — except Section 8's *Handing off to implementation* block for a `READY` SuperPowers plan — write nothing, and stop |
 
 Skip the entry card when the header block counts nothing — no `Blocker`,
 `Major` or `Minor` at all, whether or not `Reject` entries were printed. A
 degradation finding counts there like any other, so a document whose only
 finding is one still gets the card. The compact header
-is then the whole output, and a `READY` plan still gets Section 8's *Handing
-off to implementation* block. The card exists so that a reader who wants the
-wall can have it, and so that a run started out of habit can be left without a
-write.
+is then the whole output, and a `READY` SuperPowers plan still gets Section 8's
+*Handing off to implementation* block. The card exists so that a reader who
+wants the wall can have it, and so that a run started out of habit can be left
+without a write.
 
 ### Order: Ask before Fix now
 
@@ -128,7 +128,7 @@ one-line consequence.
 Section 4's two degradation findings are the one case where the alternative is
 not an edit to this document, and the two-choice minimum would otherwise have
 nothing to meet it with. `FORMAT_OK` takes **Restructure the document into the
-superpowers shape** — a real edit, which clears it. A plan with no companion
+expected shape** — a real edit, which clears it. A plan with no companion
 spec takes **Write the companion spec first and re-run**, which changes nothing
 here: record it as a decline, not as a change, so the finding stays unresolved
 and Section 8 does not report it as an applied change that did not take. That is
@@ -141,9 +141,10 @@ way to say so otherwise. Take the path as free text and run *Spec
 cross-reference*'s existence check against **that** path — not step 1, which
 re-reads the plan's own `Spec:` line and is what already failed. If it
 resolves, set `SPEC_FILE`,
-drop the degradation finding, and run Perspective F's coverage check for real —
-this is the one answer that clears this finding by supplying what was missing
-rather than by editing the document. If the path does not resolve either, say so
+drop the degradation finding, run Perspective F's coverage check for real, and,
+for a forge plan, look the trace table up through that spec (Section 2's *Trace
+table*) — this is the one answer that clears this finding by supplying what was
+missing rather than by editing the document. If the path does not resolve either, say so
 and leave the finding unresolved.
 
 The choices on a card are the ones the finding's *proposed text* listed — what
@@ -250,7 +251,7 @@ Rules:
   preview of this pass; an edit that differs from it is one the user never saw.
 - Preserve the document's existing heading structure and style. Do not reformat
   sections you are not changing. The one exception is an `Ask` answered
-  **Restructure the document into the superpowers shape** — Section 6's choice
+  **Restructure the document into the expected shape** — Section 6's choice
   for the `FORMAT_OK` degradation. That answer *is* a request to change the
   heading structure, and it is the only choice that can clear that finding, so
   apply it. Refusing it here would pin the document's `Blocker` at unresolved
@@ -292,8 +293,9 @@ re-use Perspective C's results exactly as the *Otherwise* branch below does.
 Otherwise, re-run Sections 3 and 4 against the written file and re-emit
 Section 5's compact header, then compare what it found against what this run has
 already settled. Re-run Section 2's *Format check* as well, and its *Spec
-cross-reference* when the batch touched a plan's `Spec:` line. `FORMAT_OK` and
-`SPEC_FILE` are Section 2 values and Section 4's degradation table reads both,
+cross-reference* when the batch touched a plan's `Spec:` line, and its *Trace
+table* when `SPEC_FILE` changed or the batch touched the design's `- Trace:`
+line. `FORMAT_OK` and `SPEC_FILE` are Section 2 values and Section 4's degradation table reads both,
 so carrying a stale `FORMAT_OK` of `0` into a pass whose batch added the
 missing `##` headings re-records a degradation the edit already cleared, leaves
 `— not checked (format)` rows on perspectives that are now checkable, and
@@ -447,7 +449,7 @@ formula in Section 4. Report whatever the formula gives; list the findings the
 cap kept from reaching a card under *Kept as written* with the tag
 *cap reached, not asked*; and when that verdict is `READY` print the one line
 *Completion output* item 3 prescribes — including above the *Handing off to
-implementation* block, which a `READY` plan reaches on this path too.
+implementation* block, which a `READY` SuperPowers plan reaches on this path too.
 
 ### What to carry forward
 
@@ -557,8 +559,9 @@ fi
 
 ### Handing off to implementation
 
-When — and only when — the target was a `plan` **and** the final verdict is
-`READY`, offer the two ways to execute it:
+When — and only when — the target was a SuperPowers `plan` (`DOC_TYPE` `plan`,
+`DOC_FAMILY` `superpowers`) **and** the final verdict is `READY`, offer the two
+ways to execute it:
 
 ```
 To implement this plan:
@@ -569,4 +572,6 @@ To implement this plan:
 ```
 
 Do not offer this on `NOT READY`. The document still needs work, and offering
-the next step anyway undercuts the point of having a verdict.
+the next step anyway undercuts the point of having a verdict. And do not offer it
+for a forge plan: these two tools are SuperPowers', and forge's own next step
+is not one of them.
