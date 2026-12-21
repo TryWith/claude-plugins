@@ -47,15 +47,21 @@ const GATE_STAGES = new Set(['verify', 'watch', 'gate']);
 // pairing hid a merge. So the gate is an allow-list in two steps.
 //
 //   1. isMergeCommand picks the candidates. A command is a candidate when it has a `gh` word (bare
-//      or a path ending in /gh, not part of a longer word) and either a `merge` word (not inside
-//      a longer word: no [A-Za-z0-9_] before it, no [A-Za-z0-9_-] after it) or a PUT method
-//      (-X PUT, -XPUT, --method PUT, --method=PUT, any case) together with /pulls/. This is read
-//      from the raw text, and again from the text with quotes, backslashes and backslash-newlines
-//      removed (so `g'h' pr merge` is seen), by a few regular expressions that each make one pass.
-//      Read-only calls such as `gh pr view --json mergeable,mergeStateStatus` are not candidates.
+//      or a path ending in /gh, not part of a longer word) and any of:
+//        - a `merge` word (not inside a longer word: no [A-Za-z0-9_] before it, no [A-Za-z0-9_-]
+//          after it);
+//        - a PUT method (-X PUT, -XPUT, --method PUT, --method=PUT, any case) together with
+//          /pulls/;
+//        - a way to run a merge that is written somewhere else: an `eval` word, a `sh`/`bash`/`zsh`
+//          word together with a -c flag word (`-c`, `-lc`), or `gh alias` / `gh extension`.
+//      This is read from the raw text, and again from the text with quotes, backslashes and
+//      backslash-newlines removed (so `g'h' pr merge` is seen), by a few regular expressions that
+//      each make one pass. Read-only calls such as `gh pr view "$PR" --json mergeable,
+//      mergeStateStatus` are not candidates.
 //   2. decideMerge allows a candidate only when it is exactly the one command in CANONICAL_FORM
-//      (see acceptedFormProblem), and then only on the approval and head checks. Everything else
-//      that is a candidate is refused, with the canonical form in the reason.
+//      (see acceptedFormProblem: one line, one simple command, the run's PR named), and then only
+//      on the approval and head checks. Everything else that is a candidate is refused, with the
+//      canonical form in the reason.
 //
 // The cost of reading the text so loosely is that a command which only mentions a merge is
 // refused while a forge run is active: `gh pr create --title "merge fix"`, or `git merge main` in
@@ -63,7 +69,12 @@ const GATE_STAGES = new Set(['verify', 'watch', 'gate']);
 // command that has no `gh` word.
 //
 // Not caught, because they are not candidates: `gh` reached through a variable (`$GH pr merge`),
-// the GraphQL `mergePullRequest` mutation, and any other client of the GitHub API (`curl`).
+// the GraphQL `mergePullRequest` mutation, any other client of the GitHub API (`curl`), and a
+// `$(…)`, `${…}` or backtick expansion that yields the word `merge` (`gh pr "$(echo mer)ge"`). A
+// bare expansion is not a trigger on purpose: forge's own skills run `gh pr view "$PR_NUMBER"`
+// all the time, and building the word `merge` out of an expansion is deliberate obfuscation. This
+// guard is for the accidental merge before the gate, not for a determined one; GitHub branch
+// protection (required reviews and checks on the base branch) is the backstop for that.
 //
 // Every step is a single pass over the text, so the time is linear in its length and there is no
 // length cap.
@@ -71,11 +82,18 @@ const GH_WORD = /(?<![A-Za-z0-9_-])gh(?![A-Za-z0-9_-])/;
 const MERGE_WORD = /(?<![A-Za-z0-9_])merge(?![A-Za-z0-9_-])/;
 const PUT_METHOD = /(?:-X|--method)(?:\s+|=)?PUT(?![A-Za-z0-9_-])/i;
 const QUOTES_AND_ESCAPES = /\\\r?\n|['"\\]/g;
+const EVAL_WORD = /(?<![A-Za-z0-9_-])eval(?![A-Za-z0-9_-])/;
+const SHELL_WORD = /(?<![A-Za-z0-9_-])(?:sh|bash|zsh)(?![A-Za-z0-9_-])/;
+// A word that is -c or a bundle ending in it or holding it (-lc, -ec). Not `--…` flags.
+const SHELL_C_FLAG = /(?<![A-Za-z0-9_-])-[A-Za-z]*c/;
+const GH_ALIAS_OR_EXTENSION = /(?<![A-Za-z0-9_-])gh\s+(?:alias|ext|extensions?)(?![A-Za-z0-9_-])/;
 
 // The one command a forge run lets through, as shown to Claude when another one is refused.
 const CANONICAL_FORM = 'gh pr merge <PR> [--squash|--merge|--rebase] [--delete-branch] [--subject "…"] [--body "…"]';
 // Flags that stand alone, and flags that take one quoted value. No bundles (`-sd`), no `=`.
-const PLAIN_FLAGS = new Set(['--squash', '--merge', '--rebase', '--delete-branch', '--auto', '-s', '-m', '-r', '-d']);
+// `--auto` is not accepted: it merges later, when the checks pass, by which time the head may have
+// changed from the commit the user approved.
+const PLAIN_FLAGS = new Set(['--squash', '--merge', '--rebase', '--delete-branch', '-s', '-m', '-r', '-d']);
 const VALUE_FLAGS = new Set(['--subject', '--body', '-t', '-b']);
 // A target is the run's PR as a number or as its URL (owner and repo in the URL are compared with
 // the run's, ignoring case). The URL may end in /files, /commits, a slash, a ?query or a #fragment
@@ -85,8 +103,8 @@ const NUMBER_TARGET = /^(\d+)$/;
 const URL_TARGET = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/pull\/(\d+)(?:\/(?:files|commits))?\/?(?:[?#][A-Za-z0-9_.=%+:,@~#?/-]*)?$/;
 // Characters that make a second command, a redirection or a substitution when they are not in a
 // quoted value. `#` is handled where a word starts (a comment), and inside a word it is only
-// accepted in the fragment of a PR URL.
-const SHELL_SYNTAX = new Set([';', '&', '|', '<', '>', '$', '`', '(', ')', '{', '}', '\\', '\n', '\r']);
+// accepted in the fragment of a PR URL. A line break is refused before the words are read.
+const SHELL_SYNTAX = new Set([';', '&', '|', '<', '>', '$', '`', '(', ')', '{', '}', '\\']);
 
 function present(value) {
   return value !== undefined && value !== null && value !== '';
@@ -210,13 +228,22 @@ export function compareHead({ evidenceSha, prHeadSha } = {}) {
   return normSha(evidenceSha) === normSha(prHeadSha) ? 'match' : 'stale';
 }
 
-// A candidate in one reading of the text: a gh word, and a merge word or a PUT method with /pulls/.
+// A candidate in one reading of the text: a gh word, and a merge word, a PUT method with /pulls/,
+// or a way to run a merge written somewhere else (eval, sh -c, gh alias, gh extension).
 function isCandidate(text) {
-  return GH_WORD.test(text) && (MERGE_WORD.test(text) || (text.includes('/pulls/') && PUT_METHOD.test(text)));
+  if (!GH_WORD.test(text)) return false;
+  return (
+    MERGE_WORD.test(text) ||
+    (text.includes('/pulls/') && PUT_METHOD.test(text)) ||
+    EVAL_WORD.test(text) ||
+    (SHELL_WORD.test(text) && SHELL_C_FLAG.test(text)) ||
+    GH_ALIAS_OR_EXTENSION.test(text)
+  );
 }
 
-// True when the command could merge a PR: `gh pr merge`, or a gh call to the merge API. See the
-// notes on the merge gate above. It errs on the side of true; decideMerge decides what passes.
+// True when the command could merge a PR: `gh pr merge`, a gh call to the merge API, or a gh call
+// next to something that could run a merge written elsewhere. See the notes on the merge gate
+// above. It errs on the side of true; decideMerge decides what passes.
 export function isMergeCommand(command) {
   if (typeof command !== 'string') return false;
   return isCandidate(command) || isCandidate(command.replace(QUOTES_AND_ESCAPES, ''));
@@ -284,13 +311,21 @@ function targetProblem(target, activePr, run) {
       ? null
       : `it merges PR #${Number(url[3])}, but the active forge run is for PR #${activePr}`;
   }
-  return `the target ${JSON.stringify(target)} is not PR #${activePr}, #${activePr} or the URL of that PR`;
+  return `the target ${JSON.stringify(target)} is not PR #${activePr} or the URL of that PR`;
 }
 
-// Why a candidate is not the one accepted command (CANONICAL_FORM), or null when it is: one simple
-// command, the words gh pr merge in that order and nothing before them, at most one target (the
-// run's PR), only the plain flags and the quoted-value flags, and no GH_REPO or GH_HOST anywhere.
+// Why a candidate is not the one accepted command (CANONICAL_FORM), or null when it is: one line
+// (a line break is refused even inside a quoted value), one simple command, the words gh pr merge
+// in that order and nothing before them, the run's PR as the one target, only the plain flags and
+// the quoted-value flags, and no GH_REPO or GH_HOST anywhere.
+//
+// The target is required when the run records a PR number, because without one the shell merges the
+// PR of the current branch, which need not be the run's. A run can lack a number when its `active`
+// file was written before the PR existed, or by a skill that did not record it; then no target is
+// accepted and the command merges the current branch's PR, still only on the approval and head
+// checks (decideMerge).
 function acceptedFormProblem(command, run) {
+  if (/[\r\n]/.test(command)) return 'it has a line break, and the accepted command is one line';
   if (command.includes('GH_REPO') || command.includes('GH_HOST')) return 'it mentions GH_REPO or GH_HOST';
   const { words, problem } = splitWords(command.trim());
   if (problem) return problem;
@@ -313,8 +348,10 @@ function acceptedFormProblem(command, run) {
       target = text;
     }
   }
-  if (target === null) return null;
   const activePr = activePrOf(run);
+  if (target === null) {
+    return activePr === null ? null : `it names no PR, and the active forge run is for PR #${activePr}`;
+  }
   if (activePr === null) return 'the active forge run has no PR number, so the command must name no target';
   return targetProblem(target, activePr, run);
 }
@@ -386,8 +423,10 @@ export function decideMerge({ runs, command, prHeadSha } = {}) {
       deny: true,
       reason:
         `Merge blocked: ${problem}. While a forge run is active, the only merge command accepted is ` +
-        `one simple command in this form: ${CANONICAL_FORM}` +
-        (activePr === null ? '' : `, where <PR> is ${activePr} (or leave it out)`) +
+        `one simple command on one line, in this form: ${CANONICAL_FORM}` +
+        (activePr === null
+          ? ', with <PR> left out (this run records no PR number)'
+          : `, where <PR> is ${activePr} and is required`) +
         '. Put no other command, comment, variable or redirection on the line, and name no repository.',
     };
   }

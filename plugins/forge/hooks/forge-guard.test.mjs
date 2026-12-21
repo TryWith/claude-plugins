@@ -201,6 +201,30 @@ test('isMergeCommand: the read-only gh calls that watch and verify make are not 
     'gh pr list --search "is:merged"',
     'gh pr checks 12 --watch',
     'gh pr create --title "x" --body-file body.md',
+    // an expansion is not a trigger: forge's own skills run these all the time
+    'gh pr view "$PR_NUMBER" --json headRefOid -q .headRefOid',
+    'gh pr view $(git branch --show-current) --json headRefOid',
+    'gh pr view `echo 12` --json headRefOid',
+    'gh pr view "${PR}" --json mergeable',
+    'PR=$(gh pr view --json number -q .number); gh pr checks "$PR" --watch',
+    // sh without -c, and eval, evaluate, alias, extension as parts of other words
+    'gh pr view 12; bash script.sh',
+    'gh pr view 12 && sh build.sh --check',
+    'gh pr view 12 --json evaluate',
+    'gh pr view 12; evaluate',
+    'gh pr view aliases',
+    // words that end with, or start with, eval or sh
+    'gh pr view 12; echo retrieval',
+    'gh pr view 12; shfmt -c file',
+    'gh pr view 12; refresh -c x',
+    'gh pr view 12; bash-completion -c x',
+    // a -c flag without a shell
+    'gh pr view 12 --json number; tar -czf out.tgz dir',
+    'gh pr view 12; git commit -c HEAD',
+    'gh extract x',
+    'gh aliased x',
+    'gh pr view 12 --json extension',
+    'gh pr view 12; echo bash -x',
     'gh api repos/o/r/pulls/5',
     'gh api repos/o/r/pulls/5/comments',
     'gh api repos/o/r/pulls/5/merge-base',
@@ -211,6 +235,39 @@ test('isMergeCommand: the read-only gh calls that watch and verify make are not 
     'gh api -X POST repos/o/r/pulls/5/comments',
     'gh api repos/o/r/statuses/abc -f state=success -f context=forge/verify',
   ])
+    assert.equal(isMergeCommand(c), false, c);
+});
+
+test('isMergeCommand: eval, sh -c, gh alias and gh extension next to a gh word are candidates', () => {
+  for (const c of [
+    'gh pr view 12; eval "$CMD"',
+    'eval "gh pr view $X"',
+    'eval $(echo gh pr view)',
+    'gh pr view 12 && bash -c "$CMD"',
+    'gh pr view 12; sh -c "$CMD"',
+    'zsh -c "$X"; gh pr view',
+    'bash -lc "$CMD"; gh pr view 12',
+    'bash -ec "$CMD"; gh pr view 12',
+    'gh pr view 12; bash --norc -c "$CMD"',
+    'gh pr view 12; bash -o pipefail -c "$CMD"',
+    "gh alias set m 'pr view'",
+    'gh alias list',
+    'gh   alias set x y',
+    'gh\talias set x y',
+    'gh extension install o/x',
+    'gh extensions list',
+    'gh ext list',
+    '/usr/bin/gh alias list',
+    // read through the quote-stripped copy
+    "g'h' alias list",
+    'gh pr view 12; ev"a"l "$X"',
+    'gh pr view 12; ba"sh" -c "$X"',
+  ])
+    assert.equal(isMergeCommand(c), true, c);
+});
+
+test('isMergeCommand: eval, sh -c and gh alias without a gh word are not candidates', () => {
+  for (const c of ['eval "$CMD"', 'bash -c "echo hi"', 'sh -c "$X"', 'alias gh=x', 'git alias list', 'echo extension'])
     assert.equal(isMergeCommand(c), false, c);
 });
 
@@ -248,6 +305,16 @@ const SHAPES = {
   'spaces after -X': { head: 'gh api /pulls/ -X', unit: ' ' },
   'gh words': { unit: 'gh ' },
   'ghs': { unit: 'g' },
+  'eval words': { head: 'gh ', unit: 'eval ' },
+  'sh words': { head: 'gh ', unit: 'sh ' },
+  'sh then flags': { head: 'gh sh', unit: ' -a' },
+  'sh with long flag words': { head: 'gh sh ', unit: '-aaaaaaaa ' },
+  'one long dash word': { head: 'gh bash -', unit: 'a' },
+  'one long dash word with c': { head: 'gh bash -', unit: 'c' },
+  'many dashes': { head: 'gh bash ', unit: '-' },
+  'gh with spaces': { unit: 'gh   ' },
+  'gh alias spaces': { head: 'gh alias', unit: ' x' },
+  'gh then spaces': { head: 'gh', unit: ' ' },
 };
 
 const TIMING_SCRIPT = `
@@ -502,15 +569,13 @@ test('decideMerge leaves the reason out when it allows', () => {
 
 test('decideMerge allows the canonical merge command when the approval matches the head', () => {
   for (const command of [
-    'gh pr merge',
     'gh pr merge 12',
     'gh pr merge 12 --squash',
     'gh pr merge --squash 12',
     'gh pr merge 12 --squash --delete-branch',
-    'gh pr merge --delete-branch --squash',
+    'gh pr merge --delete-branch --squash 12',
     'gh pr merge 12 --merge',
     'gh pr merge 12 --rebase',
-    'gh pr merge 12 --auto',
     'gh pr merge 12 -s -d',
     'gh pr merge 12 -m',
     'gh pr merge 12 -r',
@@ -526,9 +591,7 @@ test('decideMerge allows the canonical merge command when the approval matches t
     "gh pr merge 12 -b 'costs $5 and `x` and \\n'",
     'gh pr merge 12 --subject "S" --body "B" --squash --delete-branch',
     'gh pr merge --body "" 12',
-    'gh pr merge 12 --body "line one\nline two"',
     '  gh pr merge 12  ',
-    'gh pr merge 12\n',
     'gh\tpr\tmerge\t12',
     'gh pr merge 12 --body "a"\t--squash',
   ])
@@ -617,7 +680,29 @@ const BYPASSES = [
   'gh api -X PUT repos/o/r/pulls/12/merge',
   'gh api repos/o/r/pulls/12/merge -f merge_method=squash',
   'gh api -X PUT repos/o/r/pulls/12/update-branch',
+  // a line break anywhere, even inside a quoted value: the accepted command is one line
+  'gh pr merge 12\n',
+  '\ngh pr merge 12',
+  'gh pr merge 12\r',
+  'gh pr merge 12\r\n',
+  'gh pr merge 12 --body "a\nb"',
+  "gh pr merge 12 --body 'a\r\nb'",
+  'gh pr merge 12 --subject "s"\n',
+  // a way to run a merge that is written somewhere else, next to a gh word
+  'gh pr view 12; eval "$CMD"',
+  'eval "gh pr view $X"',
+  'gh pr view 12 && bash -c "$CMD"',
+  'gh pr view 12; sh -c "$CMD"',
+  'gh pr view 12; zsh -c "$CMD"',
+  'bash -lc "$CMD"; gh pr view 12',
+  'gh pr view 12; bash --norc -c "$CMD"',
+  'gh pr view 12; bash -o pipefail -c "$CMD"',
+  "gh alias set m 'pr view'",
+  'gh extension install o/x',
+  'gh ext list',
   // flags that are not accepted
+  'gh pr merge 12 --auto',
+  'gh pr merge --auto 12',
   'gh pr merge 12 --admin',
   'gh pr merge 12 --match-head-commit abc',
   'gh pr merge 12 -A a@b.c',
@@ -651,8 +736,11 @@ test('decideMerge denies a candidate that is not a gh pr merge, however short', 
 test('decideMerge: the canonical form in the reason names the run\'s PR number', () => {
   const d = verdict('gh pr merge 12; echo hi');
   assert.match(d.reason, /<PR> is 12/);
+  assert.match(d.reason, /is required/);
+  assert.doesNotMatch(d.reason, /leave it out/);
   const none = verdict('gh pr merge 12; echo hi', { active: { skill: 'develop' } });
   assert.doesNotMatch(none.reason, /<PR> is/);
+  assert.match(none.reason, /<PR> left out/);
 });
 
 test('decideMerge says what is wrong with the command', () => {
@@ -673,6 +761,11 @@ test('decideMerge says what is wrong with the command', () => {
   says('gh pr merge 12 13', /more than one target/);
   says('gh pr merge 12 --body "a"b', /right after a closing quote/);
   says('gh pr merge 12 GH_REPO=x', /GH_REPO or GH_HOST/);
+  says('gh pr merge', /names no PR/);
+  says('gh pr merge --squash', /names no PR/);
+  says('gh pr merge 12\n', /line break/);
+  says('gh pr merge 12 --body "a\nb"', /line break/);
+  says('gh pr merge 12 --body "a\rb"', /line break/);
   says('gh pr merge #12', /starts with "#"/);
   says('gh pr merge 12 #now', /starts with "#"/);
   says('gh pr merge 12"x"', /quote inside a word/);
@@ -681,7 +774,7 @@ test('decideMerge says what is wrong with the command', () => {
 });
 
 test('decideMerge names the shell character that makes the command more than one simple command', () => {
-  for (const ch of [';', '&', '|', '<', '>', '$', '`', '(', ')', '{', '}', '\\', '\n', '\r']) {
+  for (const ch of [';', '&', '|', '<', '>', '$', '`', '(', ')', '{', '}', '\\']) {
     const d = verdict(`gh pr merge 12 a${ch}b`);
     assert.equal(d.deny, true, JSON.stringify(ch));
     assert.match(d.reason, /outside a quoted value/, JSON.stringify(ch));
@@ -692,9 +785,9 @@ test('decideMerge names the shell character that makes the command more than one
 // ---- decideMerge: flags and values ----
 
 test('decideMerge accepts only the listed flags, one at a time', () => {
-  for (const flag of ['--squash', '--merge', '--rebase', '--delete-branch', '--auto', '-s', '-m', '-r', '-d'])
+  for (const flag of ['--squash', '--merge', '--rebase', '--delete-branch', '-s', '-m', '-r', '-d'])
     assert.equal(verdict(`gh pr merge 12 ${flag}`).deny, false, flag);
-  for (const flag of ['-sd', '-ms', '-sr', '-sm', '-ds', '--Squash', '--squash=false', '-x', '--help', '-h', '--admin', '-A', '-F', '-R', '--repo'])
+  for (const flag of ['--auto', '-sd', '-ms', '-sr', '-sm', '-ds', '--Squash', '--squash=false', '-x', '--help', '-h', '--admin', '-A', '-F', '-R', '--repo'])
     assert.equal(verdict(`gh pr merge 12 ${flag}`).deny, true, flag);
 });
 
@@ -795,6 +888,16 @@ test('decideMerge: only one target', () => {
   assert.equal(verdict('gh pr merge 12 12').deny, true);
   assert.equal(verdict('gh pr merge 12 #12').deny, true);
   assert.equal(verdict('gh pr merge 12 --squash 12').deny, true);
+});
+
+test('decideMerge: when the run records a PR number, the command must name it', () => {
+  for (const command of ['gh pr merge', 'gh pr merge --squash', 'gh pr merge --delete-branch --subject "S"']) {
+    const d = verdict(command);
+    assert.equal(d.deny, true, command);
+    assert.match(d.reason, /names no PR/, command);
+    assert.match(d.reason, /#12/, command);
+  }
+  for (const pr of [12, '12']) assert.equal(verdict('gh pr merge 12', { active: { pr } }).deny, false, String(pr));
 });
 
 test('decideMerge: with no PR number in the run, a target is refused and no target is checked by the approval alone', () => {
