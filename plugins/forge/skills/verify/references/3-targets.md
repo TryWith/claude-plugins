@@ -89,7 +89,8 @@ any `adb`, `xcrun` or Appium command, and give it to `adb` as `-s '<id>'`.
   that the app raises (a permission prompt) is answered only when a trace row is about that
   permission; otherwise the state that needs it is `unverified` and says why.
 - **A real device only when its id is listed, and only when the app's screens changed.**
-  Read `<top>/.forge/devices` with the Read tool: one device id per line (the `adb` serial,
+  Read `<top>/.forge/devices` with the Read tool (`/forge:review-pr` reads it by the same
+  rules): one device id per line (the `adb` serial,
   or the `identifier` of `devicectl`), written by the person who owns the test devices.
   Ignore a blank line and a line that is not `[A-Za-z0-9._:-]+`. This holds alone and in the
   chain: the list is that person's decision to give those devices to this skill. A device

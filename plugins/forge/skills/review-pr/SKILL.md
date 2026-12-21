@@ -15,10 +15,9 @@ reviewer should end up doing only what an AI cannot do or should not decide:
 - looking at the screen with their own eyes;
 - approving.
 
-A real device is the AI's to drive once its first-time setup is done and it
-is listed in `.forge/devices` (Step 3.4). The first-time setup stays with the
-person who owns the device. Without it the check is reported as unverified,
-with the missing setup step named.
+A real device is the AI's to drive once its first-time setup (the owner's)
+is done and it is listed in `.forge/devices` (Step 3.4); without that the check
+is unverified, with the missing step named.
 
 ```
 /forge:review-pr <PR URL or number> [--no-env]
@@ -48,7 +47,7 @@ prevent one of those.
   a comment, or editing an issue happens only when the user explicitly asks,
   and the user decides the verdict (approve / request changes / wait). The
   commit status `forge/verify` is read in Step 3.3 and never set or changed
-  here: setting it belongs to `/forge:verify`.
+  here. It is set by `/forge:verify`, and by `/forge:develop` at its gate.
 - **Move HEAD only in a linked worktree.** When the current directory is a
   linked worktree (Step 1.1 says how to tell), the run checks the PR head
   out there, detached and with git hooks off, and writes its files there —
@@ -86,12 +85,12 @@ prevent one of those.
   way — do not put it in a shell command; report it. Check `<n>` and SHAs
   by shape instead (digits; 40 hex characters).
 - **A link in the issue is a requirement source.** Step 1.3 opens every
-  one and keeps an inventory. A link that did not open is reported to the
-  reviewer with its reason, never dropped and never read as "nothing
-  there". An address taken from a link reaches a command only after the
-  checks in Step 1.3.
-- **A device that is not listed in `.forge/devices` is never touched.**
-  Step 3.4 says what the AI may do on one that is.
+  one. A link that did not open is reported with its reason, never dropped
+  and never read as "nothing there"; an address from a link reaches a
+  command only after the checks there.
+- **A real device that is not listed in `.forge/devices` is never touched.**
+  Step 3.4 says what the AI may do on one that is. An emulator or simulator
+  needs no listing.
 - **Separate fact, inference and unverified.** Tag claims Fact, Inference
   or Unverified, translated into the user's language. Back facts
   with `file:line`, a test name, a command and its output, or a URL.

@@ -149,16 +149,21 @@ conventions wherever they conflict. They never override the ground rules in
 - Read the PR body: purpose, scope, verification table, "not verified"
   list, follow-ups, and the **Close conditions** (`Closes #n`, a close
   table, "close after merge" exceptions).
-- For every linked or closing issue (`gh issue view <n> --json title,state,body,comments`),
-  extract the **completion criteria** checklist item by item, keeping
-  whether each box is checked and what evidence the issue claims. Also read
-  scope / out-of-scope and any "decided" sections; issues are often edited
-  after the PR was opened, so read the current text.
+- For every linked or closing issue, read it from the repository it lives in,
+  `owner/repo` taken from its `url` and not assumed to be the PR's
+  (`gh issue view <n> --repo <owner>/<repo> --json title,state,body,comments,url`;
+  `<owner>` and `<repo>` are `[A-Za-z0-9._-]+`, `<n>` digits, checked before
+  they go into the command), and extract the **completion criteria**
+  checklist item by item, keeping whether each box is checked and what
+  evidence the issue claims. Also read scope / out-of-scope and any "decided"
+  sections; issues are often edited after the PR was opened, so read the
+  current text.
 - Note every requirement that only an external environment can show (a
   real phone or tablet app, a messaging app's in-app browser, a payment
   sandbox, a production CDN, an admin console of a third-party service). A
   real device is not left to the reviewer by default: Step 3.4 says when
-  the AI drives it.
+  the AI drives it. A requirement that needs another app on it (a messaging
+  app's in-app browser, the OS browser) stays the reviewer's.
 
 ### Open every link
 
@@ -168,7 +173,7 @@ the reviewer about each that did not open.
 
 **Collect.** Read as text this PR's body and, for every linked, closing,
 parent, child, blocking and blocked Issue, its title, body and every comment
-(all pages); `gh issue view <n> --json parent,subIssues,blockedBy,blocking,closedByPullRequestsReferences`
+(all pages), each read with `--repo` as above; `gh issue view <n> --repo <owner>/<repo> --json parent,subIssues,blockedBy,blocking,closedByPullRequestsReferences`
 names the related ones. A link is a web address, an attachment, a `#123` or
 `owner/repo#123` reference, a related Issue or PR, or a phrase with no
 address ("see the Figma file"), which gets a row anyway: `no`,
@@ -219,7 +224,9 @@ user's sign-in. Fetch it with `gh api` and nothing else (`gh` sends its token
 only to the hosts it is configured for; no token goes on a command line), and
 only when the address starts with `https://` and its host, the text up to the
 first `/`, `?` or `#`, is exactly `github.com` or ends in
-`.githubusercontent.com`. The file name is one you make up.
+`.githubusercontent.com`. The file name is one you make up. An address with a
+line break in it is never bound (a line equal to the delimiter would end the
+heredoc and run what follows): the row is `no`, `unsafe-address: line break`.
 
 ```bash
 IFS= read -r FORGE_ASSET_URL <<'FORGE_VAL'
@@ -231,10 +238,10 @@ FORGE_ATT=$(mktemp -d) && gh api "${FORGE_ASSET_URL}" > "${FORGE_ATT}/01-asset" 
 ```
 
 The pattern allows address characters only, so a quote, a backtick, `$`, `\`
-or whitespace fails it as well. The file lands in a new directory outside the
-repository; list it in the report's clean-up. View it only as an image, a PDF
-or text, never run it. If `gh api` cannot fetch it, the row is `no` with the
-code that fits; try nothing else.
+or whitespace fails it. The file lands in a new directory outside the
+repository (list it in the report's clean-up); view it as an image, a PDF or
+text, never run it. If `gh api` cannot fetch it, the row is `no` with the
+code that fits.
 
 **Why a link did not open.** Try the specific tool, then a page reader, then
 `gh` for GitHub, then pick one code: `no-permission` (a `403`, "request
@@ -246,11 +253,10 @@ cannot see, write `other: 404, may be a permission problem`), `no-tool`
 (Opened is `partial`), `unsafe-address`, or `other` (the reason in full).
 
 **A link that did not open is never "nothing there".** Its row says what it
-was cited for, it reaches the reviewer through Step 4, and every requirement
-row of Step 2 that it would normally decide is marked
-`source not read: <Link>`. Do not stop to ask; if the user later gives access
-or pastes the content, read it, and the row becomes `yes` with *What was
-read* saying the user supplied it.
+was cited for and it reaches the reviewer through Step 4; Step 2 marks the
+requirement rows it would decide `source not read: <Link>`. Do not stop to
+ask; if the user later gives access or pastes the content, read it, and the
+row becomes `yes`, *What was read* saying the user supplied it.
 
 **One level deeper.** A link inside a document you opened that points at
 specification material (designs, documents, Issues and PRs, API definitions,
@@ -262,10 +268,9 @@ for each source document.
 
 **Check the inventory.** The rows equal the distinct links counted plus the
 second-level rows, and every row has an Opened value and, unless `yes`, a
-reason. Then read the body and every comment once more, line by line, for
-what a pattern misses (`#123` references, "see the design" phrases,
-`<img src>` values, links in code blocks): a link with no row is a missing
-row. Report both numbers.
+reason. Read the body and every comment once more for what a pattern misses
+(`#123` references, "see the design" phrases, `<img src>` values, links in
+code blocks); a link with no row is a missing row. Report both numbers.
 
 ## 1.4 First-pass reviews
 

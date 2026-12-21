@@ -62,24 +62,23 @@ rest.
 
 `/forge:verify` records what it checked as a commit status named
 `forge/verify` (`/forge:develop` sets `success` at its gate when a person
-accepted what was unverified). Machines read that name, GitHub's branch
-protection among them, so it stays as written in every language. This step
-only reads it; it never sets or changes it.
+accepted what was unverified). Machines read that name, so it stays as
+written in every language. This step only reads it.
 
 A status belongs to one commit, so it counts only on the PR's newest commit:
 read that commit from the GitHub API, read the status on it, compare the two
 full 40-character SHAs (never a prefix), and read the head again at the end.
-If the head has none, look at the commits just before it (the `commits` list
-of Step 1.1, at most five, newest first, each checked as 40 hex characters
-before it goes into the command): a status there is a stale result.
+If the head has none, the block reads the status on the five commits before it
+(the PR's own `commits` list, newest first): a status there is a stale result.
+The block takes every SHA from the API and checks its shape; paste none into it.
 
 ```bash
 FORGE_REPO='repos/<owner>/<repo>'; FORGE_PR='<n>'
 HEAD_SHA=$(gh api "${FORGE_REPO}/pulls/${FORGE_PR}" --jq .head.sha)
 printf '%s\n' "${HEAD_SHA}" | grep -Eq '^[0-9a-f]{40}$' || { echo "head unknown"; exit 1; }
-for SHA in "${HEAD_SHA}" <up to five SHAs before the head, newest first>; do
-  printf '%s\n' "${SHA}" | grep -Eq '^[0-9a-f]{40}$' || continue
-  LINE=$(gh api "${FORGE_REPO}/commits/${SHA}/status?per_page=100" --jq '.sha + " " + (([.statuses[] | select(.context == "forge/verify")][0] // {state: "absent", description: ""}) | .state + " " + .description)') || { echo "${SHA} unreadable"; continue; }
+COMMITS=$(gh api --paginate "${FORGE_REPO}/pulls/${FORGE_PR}/commits?per_page=100" --jq '.[].sha') || echo "commit list unreadable: only the head is read"
+{ echo "${HEAD_SHA}"; printf '%s\n' "${COMMITS}" | grep -E '^[0-9a-f]{40}$' | grep -vxF "${HEAD_SHA}" | tail -5 | sed '1!G;h;$!d'; } | while read -r SHA; do
+  LINE=$(gh api "${FORGE_REPO}/commits/${SHA}/status?per_page=100" --jq '.sha + " " + (([.statuses[] | select(.context == "forge/verify")][0] // {state: "absent", description: ""}) | .state + " " + .description)' </dev/null) || { echo "${SHA} unreadable"; continue; }
   [ "${LINE%% *}" = "${SHA}" ] || { echo "${SHA} mismatch: answered for ${LINE%% *}"; continue; }
   echo "${LINE}"
   REST=${LINE#* }
@@ -98,11 +97,16 @@ that commit.
 - `absent` on the head and a state on an earlier commit: **stale**, true of
   that commit only. Name the commit (short SHA), do not use it, verify as in
   3.5. `absent` everywhere: no result, verify as in 3.5.
-- A state on the head, head unchanged: a current result. Read the verification
-  part of the PR body (what `/forge:verify` writes: a `verified commit` line
-  with a 40-character SHA, tables of checks and screens, lists of limits and
-  of unverified items, in the author's language). Use it only when that SHA
-  equals the head.
+- A state on the head, head unchanged: only `success`, `pending` and `failure`
+  are used. Any other state (`error`, for one) is not: say what it was and
+  verify as in 3.5. Then read the verification part of the PR body that Step
+  1.1 read: the text between `<!-- forge:verify:start -->` and
+  `<!-- forge:verify:end -->` (machine-read markers, kept as written), or, with
+  no markers, the bullet that gives the verified commit. It holds a 40-character
+  SHA, tables of checks and screens, lists of limits and of unverified items,
+  in the author's language. If that SHA is not the head, or there is no such
+  part, the body does not say what the status covers: the state alone names no
+  items, so verify as in 3.5 and cite the state only as a claim.
   - `success`: what it lists as passed is the evidence for the items it
     covers (Status `[sha] forge/verify success → <row>`), not repeated and
     spot-checked where risky. What it lists as unverified stays an open item,
@@ -121,9 +125,9 @@ the iOS Simulator tool). A real device is driven only when all three hold.
 When the second or third fails, the check is **unverified** and its item names
 the missing step.
 
-1. **It is needed**: an item can be shown only on a device, or the PR changes
-   a mobile app's screens (views, layouts, navigation, strings, assets,
-   styles). A backend-only change needs none: write "not needed", which is
+1. **It is needed**: the PR changes a mobile app's screens (views, layouts,
+   navigation, strings, assets, styles; read from the diff), or a criterion
+   names testing the app on a device. Otherwise write "not needed", which is
    not "unverified".
 2. **The first-time setup is done**, by the person who owns the device.
    Android: USB debugging is on and this computer is allowed on the device.
@@ -146,17 +150,22 @@ While you operate:
   only. Give an id to `adb` as `-s '<id>'`, only from a line of
   `adb devices` in state `device` and not starting with `-`. Launch the app
   by its package or bundle id from the project's own files; open no other app
-  and no Settings.
+  and no Settings. With several listed devices connected, use the first one in
+  the file and name the others by model.
+- **Dialogs, and items that need another app.** A system dialog the app raises
+  (a permission prompt) is answered only for the item that tests that
+  permission; any other dialog leaves its item unverified. An item that needs
+  another app (a messaging app's in-app browser, the OS browser) is not
+  driven: it stays the reviewer's (C).
 - **Install the PR head's build over the app, and nothing else.** Never
   uninstall it, clear its data, change a device setting or sign in with a
-  person's own account; use the test accounts of the repository's seed or
-  fixtures. The build talks to a local server only (`adb reverse` on Android);
-  one that points at a shared API, or needs signing that is not set up, is not
-  driven: unverified, with that reason. Building and installing run the
-  author's code, so this is environment work: part of the 3.1 plan, skipped
-  under `--no-env`.
-- **Record and put back.** Note the model (not the name its owner gave it) and
-  the OS version with each result. Afterwards remove what you set up (`adb -s
+  person's own account; use the seed's or fixtures' test accounts. The build
+  talks to a local server only (`adb reverse` on Android); one that points at
+  a shared API, or needs signing that is not set up, is not driven:
+  unverified, with that reason. Building and installing run the author's code:
+  part of the 3.1 plan, skipped under `--no-env`.
+- **Record and put back.** Note the model (not its owner's name for it) and the
+  OS version with each result. Afterwards remove what you set up (`adb -s
   '<id>' reverse --remove-all`); the app stays installed, and the report's
   clean-up says so.
 

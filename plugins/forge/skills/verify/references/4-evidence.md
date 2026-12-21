@@ -226,7 +226,9 @@ Coverage of the changed lines: <x of y, by which tool>, or `cannot measure here:
 - <each unverified entry, the reason, and the preparation that is missing>
 ```
 
-The `verified commit` line is for the person who reviews: nothing parses it. The section
+The `verified commit` line is for the person who reviews, and `/forge:review-pr` reads the SHA on
+it (40 hex characters in backticks) to see which commit the section is about; nothing else of
+the section is parsed. The section
 always describes exactly one commit, because a new run replaces the whole section. A screen
 row links its Figma node by URL (from `figma.md`). List every row when there are 40 or fewer;
 with more, list the failed and the unverified ones, and give the counts of the rest. Keep the

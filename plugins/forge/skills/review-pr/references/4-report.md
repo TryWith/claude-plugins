@@ -99,8 +99,7 @@ recorded or carried over, written on every run even when this run did not
 move HEAD, so the next re-review can still put it back; the verification
 environment and how it was built (or "none" with the reason: `--no-env`, the user declined,
 or no question tool was available); the link counts of Step 1.3 (found, opened, not opened);
-what `forge/verify` showed on the head and whether it was used, stale or absent (Step 3.3);
-the date of this run.
+what `forge/verify` showed on the head and whether it was used (Step 3.3); the date of this run.
 
 ### 2. Your to-do list (this is everything)
 
@@ -111,10 +110,9 @@ item numbers it settles (`→ No.4, 12`) and an estimate when useful:
 
 1. **Decide** (owner B) — for each: the question, the facts, the options,
    the recommended option and why. Every link that did not open is a task
-   here, never left out: the link, why it did not open, what the Issue cited
-   it for, and the options (open it or give the AI access, or paste the
-   content so the next run reads it, or accept the gap). Second-level links
-   not followed are one task for each source document, with the count.
+   here: the link, why, what the Issue cited it for, and the options (give
+   the AI access, paste the content for the next run, or accept the gap).
+   Second-level links not followed are one task for each source document.
 2. **Check by hand** (owner C, visual checks, and real-device checks the AI
    could not drive) — for each: numbered steps
    the reviewer can follow without reading code: URL or command, action,
@@ -158,12 +156,13 @@ Start with that sentence, then:
   confirms purpose/spec → AI shows key code, human reads → human judges →
   author fixes/answers and the AI re-reviews the new head → human
   decides). Mark what the AI has done and what the human has not.
-- **C. Not seen**: everything not read or not run, and why — including a
-  device that was not driven and the setup step it waits for, and a
-  `forge/verify` result that was stale or could not be read.
-- **D. Clean-up**: commands to remove what Step 3 created and, in a linked
-  worktree, the command that puts HEAD back where Step 1.1 found it; mark
-  the ones that need the human (admin rights).
+- **C. Not seen**: everything not read or not run, and why — a device not
+  driven and the setup step it waits for, a `forge/verify` result that was
+  stale, unusable or unreadable.
+- **D. Clean-up**: commands to remove what Step 3 created and what Step 1.3
+  downloaded (its temporary directory) and, in a linked worktree, the command
+  that puts HEAD back where Step 1.1 found it; mark the ones that need the
+  human (admin rights).
 - **E. Glossary**: short definitions of terms the reader may not know.
 - **F. Link inventory**: the whole table of Step 1.3, every row, opened or
   not, with the reasons.

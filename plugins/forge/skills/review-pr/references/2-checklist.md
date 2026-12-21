@@ -57,7 +57,9 @@ An item may be `A/B` (AI gathers the facts, a human decides) or `A/C`
 items as A even when they are tedious: the purpose of this skill is that the
 AI does them. Decide a real-device item by whether the setup exists now: set
 up and listed, it is A; otherwise C, and it turns into A when the person
-finishes the setup and asks for a re-run.
+finishes the setup and asks for a re-run. Step 3.4 decides again once it has
+seen the device and the diff. An item that needs another app on the device (a
+messaging app's in-app browser, the OS browser) is C: it is not driven.
 
 ## 2.4 Severity
 

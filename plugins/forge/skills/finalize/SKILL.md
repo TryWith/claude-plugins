@@ -415,7 +415,7 @@ Each is defined where it is used, with what reads it. They stay as written, in e
 | String | Defined in | Read by |
 |---|---|---|
 | `<!-- forge:finalize:start -->`, `<!-- forge:finalize:end -->` | `references/3-body.md` (3.2, 3.4) | finalize, on a later call (finds its part of the body) |
-| `<!-- forge:verify:start -->`, `<!-- forge:verify:end -->` | `references/3-body.md` (3.2, 3.4); `verify-tools.mjs` in the verify skill defines it | `/forge:verify` (its `splice` command) |
+| `<!-- forge:verify:start -->`, `<!-- forge:verify:end -->` | `references/3-body.md` (3.2, 3.4); `verify-tools.mjs` in the verify skill defines it | `/forge:verify` (its `splice` command), `/forge:review-pr` (finds the verification section, reads its verified commit), `/forge:retro` (a body with the pair was made by forge) |
 | the headings `Summary`, `Trace table`, `Shared code touched`, `Differences from the design`, `Not touched by this PR`, `Unopened links`, and the line `Closes #<n>` | `references/3-body.md` (3.2, 3.4) | `/forge:review-pr`, `/forge:retro`, GitHub; the table there names which reads which |
 | `<!-- forge:deferred-findings -->` | `references/4-code-review.md` (3.8) | finalize, on a later call (finds its own comment and edits it) |
 | `active` (the key `pr`), `stage` (the word `finalize`) | the guard (`hooks/forge-guard.mjs`) | the Stop hook, the merge guard, and the forge skills |

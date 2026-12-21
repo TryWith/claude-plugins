@@ -21,8 +21,7 @@ the last run — the author's replies may close questions.
   changed contracts (status codes, accepted values), and claims in the old
   package or draft that are now false.
 - Read the PR body, the Issues and their comments again for new or changed
-  links (Step 1.3): keep the old inventory rows, add the new ones, and try
-  the rows that did not open once more.
+  links (Step 1.3): keep the old rows, add the new, retry the unopened.
 - Add items for new behaviour; keep old numbers.
 
 ## 5.3 Re-verify

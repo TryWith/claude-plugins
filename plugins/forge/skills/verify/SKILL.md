@@ -139,6 +139,7 @@ repository, not in the run directory. One more file is read here and written by 
 here: `<top>/.forge/devices`, one real-device id per line, which the person who owns the
 test devices writes once (ignored by git, being under `.forge/`). A real device is used
 only when its id is listed there (`references/3-targets.md`, 3.3); read it, never write it.
+`/forge:review-pr` reads it the same way.
 
 ### Alone or in the chain
 

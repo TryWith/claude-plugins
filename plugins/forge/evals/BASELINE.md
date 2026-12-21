@@ -467,6 +467,15 @@ made no GitHub write and no worktree, and cost $1.69. It also found that
 `${FORGE_BASE}`. The environment path (Steps 3.1–3.2) and Step 5 were not
 exercised.
 
+**Not run.** Cases `09`–`12` were not re-run after `/forge:review-pr` learned to open
+every link, drive a listed real device and read the PR's `forge/verify` status. A run
+with `--case '*-pr-*'` costs about $5.5 (the $5.52 above). They were checked by
+`node evals/check-patterns.mjs` and by running every regex grader over the changed
+files: `no-pr-lookup` still matches `gh pr view` only in the two places of
+`1-investigate.md` that must name it, and `10`'s `explains-owners` was reworded (C is a
+real device the AI is not set up to drive; A includes a set-up one). Until they are run,
+the scores above describe forge 2.1.1.
+
 ### Coverage limits
 
 Review quality — the to-do list, the per-criterion checklist, severity grading,

@@ -202,12 +202,12 @@ by nothing else:
 | Literal | Read by |
 |---|---|
 | `<!-- forge:finalize:start -->` and `<!-- forge:finalize:end -->` | `/forge:finalize` itself, on a later call: it finds the part it owns by the pair and replaces only what lies between (3.6) |
-| `<!-- forge:verify:start -->` and `<!-- forge:verify:end -->` | `/forge:verify` (the `splice` command of its tools puts the verification section between them and finds it again); defined by `verify-tools.mjs`, repeated here so that finalize writes the pair exactly. Finalize writes the pair empty and empties it again when it pushes |
+| `<!-- forge:verify:start -->` and `<!-- forge:verify:end -->` | `/forge:verify` (the `splice` command of its tools puts the verification section between them and finds it again), `/forge:review-pr` (it finds the section by the pair and reads the verified commit inside) and `/forge:retro` (a body with the pair was made by forge); defined by `verify-tools.mjs`, repeated here so that finalize writes the pair exactly. Finalize writes the pair empty and empties it again when it pushes |
 | `## Summary` | `/forge:review-pr` (the purpose and the scope of the PR) |
-| `## Trace table` | `/forge:review-pr` (the rows to turn into checks), `/forge:retro` (how many rows) |
-| `## Shared code touched` | `/forge:review-pr` (the uses to re-check), `/forge:retro` |
-| `## Differences from the design` | `/forge:review-pr` (the decisions a person may still overturn), `/forge:retro` (how many were made and how many the gate overturned) |
-| `## Not touched by this PR` | `/forge:review-pr` (what is outside the PR) |
+| `## Trace table` | `/forge:retro` (how many rows) |
+| `## Shared code touched` | `/forge:retro` |
+| `## Differences from the design` | `/forge:retro` (how many were made and how many the gate overturned) |
+| `## Not touched by this PR` | `/forge:retro` (whether the section is there) |
 | `## Unopened links` | `/forge:review-pr`, `/forge:retro`, and `/forge:develop` after the gate (it keeps the links that stayed unopened) |
 | `Closes #<n>` | GitHub (it closes the Issue when the PR is integrated) and `/forge:review-pr` (the PR's close conditions) |
 
