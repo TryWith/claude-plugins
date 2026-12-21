@@ -203,9 +203,10 @@ Notes that go with the table:
   from the target on: design needs one after `back design`, plan after `back design` or `back plan`. A
   design that a `back plan` left alone is done by its old commit, since design does not read `PL-`
   answers. The older commit of a step that is redone proves nothing, so a skill that returns with no
-  new commit applied nothing: it stopped, or the answer matched no row (design), or it was one the plan
-  had already applied (plan). `gate.md` says which (`design: answers.md`, `plan: answers.md`, a
-  `[blocked]` line). Not done: stop, and name those lines.
+  new commit applied nothing: it stopped, or the answer matched no row (design), or every `PL-` answer
+  was word for word what the plan already held (plan; a changed answer to a `PL-` row that an earlier
+  gate settled is applied again and committed). `gate.md` says which (`design: answers.md`,
+  `plan: answers.md`, a `[blocked]` line). Not done: stop, and name those lines.
 - A row of `progress.md` that is `blocked`, or `pending` because it takes from a blocked one, is not a
   stop. implement already wrote its `[blocked]` lines; the gate shows them. Say how many there are in
   the progress report.

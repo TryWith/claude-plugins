@@ -207,7 +207,7 @@ item is known.
       read it). Alone, write nothing:
 
       ```bash
-      printf 'plan\n' > "<run>/stage"
+      printf 'plan\n' > '<run>/stage'
       ```
 
    Shell variables do not survive from one command to the next: write the literal
@@ -271,6 +271,7 @@ skill never writes `[waiting]`. It writes:
 | the repository's own checks already fail before any change, and the plan treats the failure as the baseline | `[decide]` | the command and what fails; `plan: Global Constraints` |
 | a review finding left open after the last round, or judged wrong and left unapplied | `[decide]` | the finding in plain words; `plan: review 2/3 <section>` (the run number, then the section it is about) |
 | a `PL-` answer in `answers.md` that matches no row of Plan decisions | `[decide]` | the ID and the answer in plain words, and that the person is asked again; `plan: answers.md` |
+| an update in which every `PL-` answer was already in the plan and no design row changed, so nothing was committed (1.3) | `[decide]` | that the answers were already applied and nothing changed; `plan: answers.md` |
 | a check that cannot run here, because a tool, a service or access is missing | `[unverified]` | the check, why, and what preparation is missing; `plan: Task <n> check <name>` |
 | the whole test suite cannot run, so there is no baseline | `[unverified]` | the command, why, and what preparation is missing; `plan: Global Constraints` |
 | an assumption of design section 10 that no check of the plan can show | `[unverified]` | the assumption and why no check shows it; `plan: Review Focus` |

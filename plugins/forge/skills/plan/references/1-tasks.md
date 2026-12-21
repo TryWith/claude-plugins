@@ -244,11 +244,20 @@ headings is the order of work.
 **When a plan already exists.** (Found in 1.1, sub-step 7.) Update it in place and
 rebuild only the tasks that touch a changed row.
 1. **Apply the `PL-` answers** of `answers.md` (when it exists) to the plan's own
-   table. In the row, `Chosen` becomes the answer in plain words, the old choice is
-   added to `Over`, and `Basis` becomes `user decision <date>` (the date on the
-   answer's line). Remove that row's `[decide]` line (`plan: PL-<n>`, a line this
-   skill wrote). The tasks in the row's `Tasks` column are rebuilt. A row whose
-   Basis already starts with `user decision` is not applied twice.
+   table. Compare the answer's decision text with the row's `Chosen`, word for word:
+   - **The same:** the answer was applied by an earlier call. Leave the row as it is.
+   - **Different:** apply it, also when `Basis` already starts with `user decision`
+     (the person changed an earlier answer at a later gate, and the newer answer
+     replaces it). `Chosen` becomes the decision text as it stands on the answer's
+     line, word for word (so that a later call can compare it), the old choice is
+     added to `Over`, and `Basis` becomes `user decision <date>` (the date on the
+     answer's line). Remove that row's `[decide]` line (`plan: PL-<n>`, a line this
+     skill wrote). The tasks in the row's `Tasks` column are rebuilt, and the plan
+     file changes, so 4.2 commits it again.
+   When every `PL-` answer was the same and step 2 finds no changed design row, the
+   plan does not change and there is nothing to commit. In the chain, write a
+   `[decide]` line then (`plan: answers.md`: every answer was already in the plan,
+   and nothing changed), so that the caller can tell why no commit was made.
 2. **Find the design rows that changed:** the `T-`, `P-` and `D-` IDs on the lines
    of `answers.md`, and the rows of the design that differ from the version the plan
    was built from. Read the version from the plan's `**Spec at:**` line: if it is
