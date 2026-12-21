@@ -8,8 +8,17 @@ argument-hint: "<PR URL or number> [--no-env]"
 
 Turn a pull request into a final-review package for a human reviewer. The
 reviewer should end up doing only what an AI cannot do or should not decide:
-judging specifications, checking things on real devices or in external
-consoles, looking at the screen with their own eyes, and approving.
+
+- judging specifications and accepting risks;
+- checking things in external consoles, in production, and on a real device
+  the AI is not set up to drive;
+- looking at the screen with their own eyes;
+- approving.
+
+A real device is the AI's to drive once its first-time setup is done and it
+is listed in `.forge/devices` (Step 3.4). The first-time setup stays with the
+person who owns the device. Without it the check is reported as unverified,
+with the missing setup step named.
 
 ```
 /forge:review-pr <PR URL or number> [--no-env]
@@ -37,7 +46,9 @@ prevent one of those.
 
 - **Do not change the PR's code, branch or GitHub state.** Posting a review,
   a comment, or editing an issue happens only when the user explicitly asks,
-  and the user decides the verdict (approve / request changes / wait).
+  and the user decides the verdict (approve / request changes / wait). The
+  commit status `forge/verify` is read in Step 3.3 and never set or changed
+  here: setting it belongs to `/forge:verify`.
 - **Move HEAD only in a linked worktree.** When the current directory is a
   linked worktree (Step 1.1 says how to tell), the run checks the PR head
   out there, detached and with git hooks off, and writes its files there —
@@ -74,6 +85,13 @@ prevent one of those.
   with a newline, or a line equal to the delimiter, cannot be bound this
   way — do not put it in a shell command; report it. Check `<n>` and SHAs
   by shape instead (digits; 40 hex characters).
+- **A link in the issue is a requirement source.** Step 1.3 opens every
+  one and keeps an inventory. A link that did not open is reported to the
+  reviewer with its reason, never dropped and never read as "nothing
+  there". An address taken from a link reaches a command only after the
+  checks in Step 1.3.
+- **A device that is not listed in `.forge/devices` is never touched.**
+  Step 3.4 says what the AI may do on one that is.
 - **Separate fact, inference and unverified.** Tag claims Fact, Inference
   or Unverified, translated into the user's language. Back facts
   with `file:line`, a test name, a command and its output, or a URL.
@@ -96,13 +114,15 @@ full before acting on it.
 
 1. **Investigate.** Read `references/1-investigate.md`. Resolve the PR and
    its head commit, read the repository's own rules, the linked issues'
-   completion criteria, and every first-pass review.
+   completion criteria, every link in them, and every first-pass review.
 2. **Build the checklist.** Read `references/2-checklist.md`. Map every
    requirement to one check, classify who can verify it, and grade
    findings with the repository's severity rules.
 3. **Verify what an AI can verify.** Read `references/3-verify.md`. Present
-   one execution plan, get one confirmation, then run the checks and answer
-   the open questions you can answer from issues, code or the running app.
+   one execution plan, get one confirmation, then run the checks — using the
+   PR's `forge/verify` result when it is for the newest commit, and a real
+   device when it is set up — and answer the open questions you can answer
+   from issues, code or the running app.
 4. **Report.** Read `references/4-report.md`. Write the files — the
    package opens with the reviewer's complete to-do list — print the short
    summary, and stop. The user decides what happens next.
