@@ -130,7 +130,8 @@ The person's words say what to change; the run goes back to the earliest step th
    - A `<file>:<line>` (a deferred review finding, a Medium security item, a watch item): find the plan
      task that owns the file, that is, the task whose `- Files:` lines (`Create:`, `Modify:`,
      `Delete:`) name that path (search the plan with the Grep tool, the path as a fixed string), and
-     treat it as that `Task <n>` below. No task owns the file: no trace row (last item).
+     treat it as that `Task <n>` below. When several tasks name the file, take the tasks' trace rows
+     together. No task owns the file: no trace row (last item).
    - A ruling `R-<n>`, a `Task <n>`, or a failed or differing check or screen: use the trace row it
      concerns (a `T-<n>` in the line, or the `- Trace rows:` of that task in the plan; every id of
      the line when it has several) and treat it as a `T-` ID: **design**. A task whose
@@ -145,19 +146,22 @@ The person's words say what to change; the run goes back to the earliest step th
    finalize, verify and watch. The skills read `answers.md` themselves, rebuild from the changed rows
    only, and implement keeps the tasks whose text did not change as done. Give the progress report after
    each step as usual; do not ask the person anything on the way.
-5. **Check that the code changed.** Design always records an answer in the design document, so a new
-   commit alone proves nothing. When implement returns, ask git whether anything outside `docs/forge/`
-   differs from the commit of the last `gate` line of the log (`<gate sha>`):
+5. **Check that the code changed.** design and plan commit their documents when they apply an answer, so
+   a new commit alone does not show that code changed. When implement returns, ask git whether anything
+   outside `docs/forge/` differs from the commit of the last `gate` line of the log (`<gate sha>`). The
+   pathspec `.` is relative to where the command runs, so it runs from the top-level directory:
 
    ```bash
-   git diff --quiet '<gate sha>' HEAD -- . ':(exclude)docs/forge/'
+   git -C "$(git rev-parse --show-toplevel)" diff --quiet '<gate sha>' HEAD -- . ':(exclude)docs/forge/'
    ```
 
-   Exit 1: code, tests or other files changed: go on. Exit 0: no skill changed anything but the design
-   and the plan, so implement redid no task. Do not go on to finalize and verify for the commit that was
-   already shown. Write `[blocked]` (`-- develop: fix <ID>`) saying that the answer is recorded in
-   `answers.md` and the documents were updated, and that no code changed, so nothing was rebuilt; show
-   the gate again with that line first, saying what you did and that it changed nothing.
+   Exit 1: code, tests or other files changed: go on. Exit 128: git does not know `<gate sha>` (for
+   example after a rebase): **stop**, and say that the comparison could not be made. Exit 0: no skill
+   changed anything but the design and the plan, so implement redid no task. Do not go on to finalize
+   and verify for the commit that was already shown. Write `[blocked]` (`-- develop: fix <ID>`) saying
+   that the answer is recorded in `answers.md`, that the design and the plan were committed locally and
+   not pushed, and that no code changed, so nothing was rebuilt; show the gate again with that line first,
+   saying what you did and that it changed nothing.
 6. Reach the gate again (2.1, 2.2). The report says what changed since the last gate.
 
 ## 2.5 Approval, and the order of what follows (Step 9)

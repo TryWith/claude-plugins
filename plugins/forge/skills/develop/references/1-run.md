@@ -188,8 +188,8 @@ printf '<stage>\n' > '<run>/stage'
 | Step | `stage` | Call | Done when (read it yourself) |
 |---|---|---|---|
 | 1 trace | `trace` | `/forge:trace <n>` (the address, for an Issue of another repository) | `<run>/trace.md` exists and has the line `## Trace table` |
-| 2 design | `design` | `/forge:design <n>` | a file under `docs/forge/specs/` ending `-design.md`, whose `- Issue:` line holds the address of the `- Issue:` line of `trace.md` (search with the Grep tool, the address as a fixed string; several files: the latest date in the name), is committed: `git log -1 --format=%h -- '<path>'` prints a hash; after a `back` (3.1 of `references/3-resume.md`), also a commit of that file after the last gate: `git log '<gate sha>..HEAD' --format=%h -- '<path>'` prints a hash |
-| 3 plan | `plan` | `/forge:plan <n>` | a file under `docs/forge/plans/` with the line ``**Spec:** `<that design's path>` `` is committed, checked the same way (also after a `back`) |
+| 2 design | `design` | `/forge:design <n>` | a file under `docs/forge/specs/` ending `-design.md`, whose `- Issue:` line holds the address of the `- Issue:` line of `trace.md` (search with the Grep tool, the address as a fixed string; several files: the latest date in the name), is committed: `git log -1 --format=%h -- '<path>'` prints a hash; in a fix pass after `back design`, also a commit of that file after the last gate: `git log '<gate sha>..HEAD' --format=%h -- '<path>'` prints a hash (the first note below) |
+| 3 plan | `plan` | `/forge:plan <n>` | a file under `docs/forge/plans/` with the line ``**Spec:** `<that design's path>` `` is committed, checked the same way; in a fix pass after `back design` or `back plan`, also a commit of that file after the last gate (the first note below) |
 | 4 implement | `implement` | `/forge:implement <n>` | `<run>/progress.md` has the line `- Final review: done at <short SHA>`, and that commit is on the work branch (`git branch --contains '<short SHA>' --format '%(refname:short)'` lists it); no row of its table is `implementing`, `reviewing` or `fixing <k>` |
 | 5 finalize | `finalize` | `/forge:finalize <n>` | see 1.6 |
 | 6 verify | `verify` | `/forge:verify <pr>`, only when 1.6 says so | the head check says verified (`SKILL.md`) |
@@ -197,11 +197,15 @@ printf '<stage>\n' > '<run>/stage'
 
 Notes that go with the table:
 
-- `<gate sha>` is the SHA of the last `gate` line of `<run>/develop/log.md`. After a fix request, the
-  design and the plan are not done because an older version of the file is committed: design always
-  records the answer in its decisions, and plan follows the design in its `**Spec at:**` header, so a
-  skill that returned without a new commit of its file did not apply the answer (it stopped, and said
-  why in `gate.md`). Not done: stop.
+- `<gate sha>` is the SHA of the last `gate` line of `<run>/develop/log.md`. A **fix pass** is the stretch
+  after a `back` line and before the next `gate` line; the **target** is the step named by the last
+  `back` line (3.1 of `references/3-resume.md`). Only in a fix pass is a new commit required, and only
+  from the target on: design needs one after `back design`, plan after `back design` or `back plan`. A
+  design that a `back plan` left alone is done by its old commit, since design does not read `PL-`
+  answers. The older commit of a step that is redone proves nothing, so a skill that returns with no
+  new commit applied nothing: it stopped, or the answer matched no row (design), or it was one the plan
+  had already applied (plan). `gate.md` says which (`design: answers.md`, `plan: answers.md`, a
+  `[blocked]` line). Not done: stop, and name those lines.
 - A row of `progress.md` that is `blocked`, or `pending` because it takes from a blocked one, is not a
   stop. implement already wrote its `[blocked]` lines; the gate shows them. Say how many there are in
   the progress report.
@@ -232,7 +236,10 @@ this order:
 
    Any line printed (`finalize: Step 0`, `Step 1` with or without a check name, `Step 2`, or
    `security <file>:<line>`) is a stop of finalize: **stop**, and name those lines. The lines
-   `finalize: Step 3` and `Step 4` ("not available") are not stops.
+   `finalize: Step 3` and `Step 4` ("not available") are not matched, although finalize also writes
+   `Step 3` for a push that its review loop could not make (refused: it stops). The two cannot be told
+   apart by their words, which are in the conversation's language; check 3 catches the second without
+   reading words: a refused push leaves the work committed locally and the PR on the older head.
 3. **The checkout and the PR.** Run the head check (`SKILL.md`) and compare `localHead` (or
    `git rev-parse HEAD`) with `prHeadSha`. A PR head that cannot be read: **stop**. They differ:
    finalize did not push what the checkout holds, or someone pushed to the PR since. **Stop**, even

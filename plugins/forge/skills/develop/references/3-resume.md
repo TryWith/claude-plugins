@@ -35,9 +35,10 @@ A step counts as done only when both hold: the last `done <step>` line comes aft
 that names that step or an earlier one, and the step's durable result is there now (the table of
 `references/1-run.md`, 1.5). A `back <step>` line voids the `done` lines of that step and of every
 later one. The log alone never makes a step done: a `done` line with no result behind it (a commit that
-was reset, evidence for another head) is not done. For design and plan after a `back`, the result is a
-commit of the document after the last `gate` line (the table of 1.5): the older committed version proves
-nothing.
+was reset, evidence for another head) is not done. In a fix pass (after a `back` line, before the next
+`gate` line) design after `back design`, and plan after `back design` or `back plan`, also need a
+commit of their document after the last `gate` line (the first note under the table of 1.5): the older
+committed version proves nothing. A design that a `back plan` left alone needs no new commit.
 
 ## 3.2 When this applies
 
