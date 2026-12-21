@@ -27,7 +27,7 @@ const REPO_ROOT = path.resolve(HERE, '..', '..', '..');
 const PLUGIN_DIR = path.join(REPO_ROOT, 'plugins', 'forge');
 
 // Blocks that intend a merge: the one command /forge:develop runs when the person asks for a merge.
-const INTENDED_MERGE = [{ file: 'plugins/forge/skills/develop/references/2-gate.md', text: 'gh pr merge <PR> --squash' }];
+const INTENDED_MERGE = [{ file: 'plugins/forge/skills/develop/references/2-gate.md', text: 'gh pr merge <PR> --squash --match-head-commit <approved sha>' }];
 
 const SHELL_LANGUAGES = new Set(['bash', 'sh', 'zsh', 'shell']);
 

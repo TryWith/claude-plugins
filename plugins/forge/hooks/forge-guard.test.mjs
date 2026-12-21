@@ -308,8 +308,36 @@ test('isMergeCommand: sh -c is still a candidate when sh is a word of its own or
 });
 
 test('isMergeCommand: no gh word, no candidate', () => {
-  for (const c of ['git merge main', 'git pr merge', 'ghpr merge', 'xgh pr merge', '-gh pr merge', 'gh-x pr merge', 'echo gh pr', 'curl -X PUT https://api.github.com/repos/o/r/pulls/5/merge', '$GH pr merge 12', '', undefined, null])
+  for (const c of ['git merge main', 'git pr merge', 'ghpr merge', 'xgh pr merge', '-gh pr merge', 'gh-x pr merge', 'echo gh pr', 'curl -X PUT https://api.github.com/repos/o/r/pulls/5/merge', '$CLI pr merge 12', 'GH_TOKEN=x git merge main', '', undefined, null])
     assert.equal(isMergeCommand(c), false, String(c));
+});
+
+test('isMergeCommand: the gh word in any case is a candidate (GH runs gh on a case-insensitive file system)', () => {
+  for (const c of ['GH pr merge 12 --squash', 'Gh pr merge 12', 'gH pr merge 12', '$GH pr merge 12', 'cd x && GH pr merge 12'])
+    assert.equal(isMergeCommand(c), true, c);
+});
+
+test('decideMerge refuses GH pr merge even with a matching approval, since only the lowercase form is accepted', () => {
+  for (const c of ['GH pr merge 12 --squash', 'Gh pr merge 12'])
+    assert.equal(verdict(c).deny, true, c);
+});
+
+test('decideMerge accepts --match-head-commit only with the approved full SHA, unquoted, once', () => {
+  assert.equal(verdict(`gh pr merge 12 --squash --match-head-commit ${A}`).deny, false);
+  assert.equal(verdict(`gh pr merge 12 --match-head-commit ${A.toUpperCase()} --squash`).deny, false);
+  const other = verdict(`gh pr merge 12 --squash --match-head-commit ${B}`);
+  assert.equal(other.deny, true);
+  assert.match(other.reason, /--match-head-commit names/);
+  for (const c of [
+    `gh pr merge 12 --squash --match-head-commit ${A.slice(0, 12)}`,
+    `gh pr merge 12 --squash --match-head-commit '${A}'`,
+    `gh pr merge 12 --squash --match-head-commit`,
+    `gh pr merge 12 --squash --match-head-commit=${A}`,
+    `gh pr merge 12 --match-head-commit ${A} --match-head-commit ${A}`,
+  ])
+    assert.equal(verdict(c).deny, true, c);
+  // the head still has to be the approved commit
+  assert.equal(verdict(`gh pr merge 12 --squash --match-head-commit ${A}`, {}, B).deny, true);
 });
 
 test('isMergeCommand: a gh word and a merge word anywhere make a candidate, even when they are unrelated', () => {
@@ -545,7 +573,7 @@ test('decideStop leaves the reason out when it does not block', () => {
 // ---- decideMerge ----
 
 const MERGE = 'gh pr merge --squash';
-const CANONICAL = 'gh pr merge <PR> [--squash|--merge|--rebase] [--delete-branch] [--subject "…"] [--body "…"]';
+const CANONICAL = 'gh pr merge <PR> [--squash|--merge|--rebase] [--delete-branch] [--match-head-commit <approved sha>] [--subject "…"] [--body "…"]';
 
 // A run for Acme/Shop, PR 12, whose approval is for A.
 const ownRun = (fields = {}) => run({ owner: 'Acme', repo: 'Shop', active: { skill: 'develop', pr: 12 }, approval: { sha: A, at: 't' }, ...fields });
@@ -976,7 +1004,7 @@ test('decideMerge: the form is checked before the approval, so a non-canonical c
 });
 
 test('decideMerge does not look at a command that is not a candidate', () => {
-  for (const command of ['gh pr view 12 --json mergeable,mergeStateStatus', 'git merge main', 'echo hello', 'gh pr checks 12 --watch', '$GH pr merge 12', 'curl -X PUT https://api.github.com/repos/o/r/pulls/12/merge'])
+  for (const command of ['gh pr view 12 --json mergeable,mergeStateStatus', 'git merge main', 'echo hello', 'gh pr checks 12 --watch', '$CLI pr merge 12', 'curl -X PUT https://api.github.com/repos/o/r/pulls/12/merge'])
     assert.equal(verdict(command, { approval: null }).deny, false, command);
 });
 

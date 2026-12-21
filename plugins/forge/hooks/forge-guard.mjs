@@ -66,7 +66,7 @@ const GATE_STAGES = new Set(['verify', 'watch', 'gate']);
 //      each make one pass. Read-only calls such as `gh pr view "$PR" --json mergeable,
 //      mergeStateStatus` are not candidates.
 //   2. decideMerge allows a candidate only when it is exactly the one command in CANONICAL_FORM
-//      (see acceptedFormProblem: one line, one simple command, the run's PR named), and then only
+//      (see acceptedForm: one line, one simple command, the run's PR named), and then only
 //      on the approval and head checks. Everything else that is a candidate is refused, with the
 //      canonical form in the reason.
 //
@@ -75,8 +75,10 @@ const GATE_STAGES = new Set(['verify', 'watch', 'gate']);
 // the same command line as a `gh` call. Put such text in a file (`--body-file`) or in a separate
 // command that has no `gh` word.
 //
-// Not caught, because they are not candidates: `gh` reached through a variable (`$GH pr merge`),
-// the GraphQL `mergePullRequest` mutation, any other client of the GitHub API (`curl`), and a
+// Not caught, because they are not candidates: `gh` reached through a variable of another name
+// (`$CLI pr merge`; `$GH pr merge` is caught, since GH_WORD ignores case),
+// the GraphQL `mergePullRequest` mutation, any other client of the GitHub API (`curl`), a push
+// straight to the base branch (`git push <remote> HEAD:<default branch>`: it has no `gh` word), and a
 // `$(…)`, `${…}` or backtick expansion that yields the word `merge` (`gh pr "$(echo mer)ge"`). A
 // bare expansion is not a trigger on purpose: forge's own skills run `gh pr view "$PR_NUMBER"`
 // all the time, and building the word `merge` out of an expansion is deliberate obfuscation. This
@@ -88,7 +90,8 @@ const GATE_STAGES = new Set(['verify', 'watch', 'gate']);
 //
 // Every step is a single pass over the text, so the time is linear in its length and there is no
 // length cap.
-const GH_WORD = /(?<![A-Za-z0-9_-])gh(?![A-Za-z0-9_-])/;
+// Any case: on a case-insensitive file system (macOS by default) `GH` and `Gh` run gh too.
+const GH_WORD = /(?<![A-Za-z0-9_-])gh(?![A-Za-z0-9_-])/i;
 const MERGE_WORD = /(?<![A-Za-z0-9_])merge(?![A-Za-z0-9_-])/;
 const PUT_METHOD = /(?:-X|--method)(?:\s+|=)?PUT(?![A-Za-z0-9_-])/i;
 const QUOTES_AND_ESCAPES = /\\\r?\n|['"\\]/g;
@@ -100,12 +103,17 @@ const SHELL_C_FLAG = /(?<![A-Za-z0-9_-])-[A-Za-z]*c/;
 const GH_ALIAS_OR_EXTENSION = /(?<![A-Za-z0-9_-])gh\s+(?:alias|ext|extensions?)(?![A-Za-z0-9_-])/;
 
 // The one command a forge run lets through, as shown to Claude when another one is refused.
-const CANONICAL_FORM = 'gh pr merge <PR> [--squash|--merge|--rebase] [--delete-branch] [--subject "…"] [--body "…"]';
+const CANONICAL_FORM = 'gh pr merge <PR> [--squash|--merge|--rebase] [--delete-branch] [--match-head-commit <approved sha>] [--subject "…"] [--body "…"]';
 // Flags that stand alone, and flags that take one quoted value. No bundles (`-sd`), no `=`.
 // `--auto` is not accepted: it merges later, when the checks pass, by which time the head may have
 // changed from the commit the user approved.
 const PLAIN_FLAGS = new Set(['--squash', '--merge', '--rebase', '--delete-branch', '-s', '-m', '-r', '-d']);
 const VALUE_FLAGS = new Set(['--subject', '--body', '-t', '-b']);
+// Makes GitHub refuse the merge when the PR head is not that commit, so a push that lands between
+// this hook's read of the head and the merge cannot slip in. Its value is an unquoted full SHA, and
+// decideMerge requires it to be the approved one.
+const MATCH_HEAD_FLAG = '--match-head-commit';
+const FULL_SHA = /^[0-9a-fA-F]{40}$/;
 // A target is the run's PR as a number or as its URL (owner and repo in the URL are compared with
 // the run's, ignoring case). The URL may end in /files, /commits, a slash, a ?query or a #fragment
 // made of plain characters. `#12` is not a target: an unquoted word that starts with `#` is a
@@ -328,43 +336,54 @@ function targetProblem(target, activePr, run) {
 // Why a candidate is not the one accepted command (CANONICAL_FORM), or null when it is: one line
 // (a line break is refused even inside a quoted value), one simple command, the words gh pr merge
 // in that order and nothing before them, the run's PR as the one target, only the plain flags and
-// the quoted-value flags, and no GH_REPO or GH_HOST anywhere.
+// the quoted-value flags (and --match-head-commit with a full SHA), and no GH_REPO or GH_HOST anywhere.
 //
 // The target is required when the run records a PR number, because without one the shell merges the
 // PR of the current branch, which need not be the run's. A run can lack a number when its `active`
 // file was written before the PR existed, or by a skill that did not record it; then no target is
 // accepted and the command merges the current branch's PR, still only on the approval and head
 // checks (decideMerge).
-function acceptedFormProblem(command, run) {
-  if (/[\r\n]/.test(command)) return 'it has a line break, and the accepted command is one line';
-  if (command.includes('GH_REPO') || command.includes('GH_HOST')) return 'it mentions GH_REPO or GH_HOST';
+//
+// Returns { problem, matchHead }: problem is null when the command is accepted; matchHead is the
+// value of --match-head-commit, or null when the flag is not there.
+function acceptedForm(command, run) {
+  const fail = (problem) => ({ problem, matchHead: null });
+  if (/[\r\n]/.test(command)) return fail('it has a line break, and the accepted command is one line');
+  if (command.includes('GH_REPO') || command.includes('GH_HOST')) return fail('it mentions GH_REPO or GH_HOST');
   const { words, problem } = splitWords(command.trim());
-  if (problem) return problem;
+  if (problem) return fail(problem);
   if (words[0]?.text !== 'gh' || words[1]?.text !== 'pr' || words[2]?.text !== 'merge') {
-    return 'it does not start with exactly: gh pr merge';
+    return fail('it does not start with exactly: gh pr merge');
   }
   let target = null;
+  let matchHead = null;
   for (let k = 3; k < words.length; k++) {
     const { text } = words[k];
-    if (VALUE_FLAGS.has(text)) {
-      if (!words[k + 1]?.quoted) return `${text} needs a value in quotes`;
+    if (text === MATCH_HEAD_FLAG) {
+      const value = words[k + 1];
+      if (matchHead !== null) return fail(`${MATCH_HEAD_FLAG} is given more than once`);
+      if (!value || value.quoted || !FULL_SHA.test(value.text)) return fail(`${MATCH_HEAD_FLAG} needs a full 40-character SHA, unquoted`);
+      matchHead = value.text;
+      k++;
+    } else if (VALUE_FLAGS.has(text)) {
+      if (!words[k + 1]?.quoted) return fail(`${text} needs a value in quotes`);
       k++;
     } else if (PLAIN_FLAGS.has(text)) {
       // accepted
     } else if (text.startsWith('-')) {
-      return `the flag ${text} is not accepted`;
+      return fail(`the flag ${text} is not accepted`);
     } else if (target !== null) {
-      return 'it names more than one target';
+      return fail('it names more than one target');
     } else {
       target = text;
     }
   }
   const activePr = activePrOf(run);
   if (target === null) {
-    return activePr === null ? null : `it names no PR, and the active forge run is for PR #${activePr}`;
+    return { problem: activePr === null ? null : `it names no PR, and the active forge run is for PR #${activePr}`, matchHead };
   }
-  if (activePr === null) return 'the active forge run has no PR number, so the command must name no target';
-  return targetProblem(target, activePr, run);
+  if (activePr === null) return fail('the active forge run has no PR number, so the command must name no target');
+  return { problem: targetProblem(target, activePr, run), matchHead };
 }
 
 // The Stop hook: should Claude be stopped from ending its turn?
@@ -409,10 +428,11 @@ function activePrOf(run) {
 // Claude stop, since refusing to stop is the thing that traps a session.)
 //
 // With exactly one run, a candidate is refused unless it is the one accepted command (see
-// acceptedFormProblem and CANONICAL_FORM), and then it is refused when
+// acceptedForm and CANONICAL_FORM), and then it is refused when
 //   - the run has no approval;
 //   - the PR head could not be read (prHeadSha null): the hook does not guess;
-//   - the approved sha is not the PR head: the PR moved after the user approved.
+//   - the approved sha is not the PR head: the PR moved after the user approved;
+//   - --match-head-commit names another commit than the approved one.
 export function decideMerge({ runs, command, prHeadSha } = {}) {
   if (!isMergeCommand(command)) return { deny: false };
   if (!Array.isArray(runs) || runs.length === 0) return { deny: false };
@@ -427,7 +447,7 @@ export function decideMerge({ runs, command, prHeadSha } = {}) {
   }
   const [run] = runs;
 
-  const problem = acceptedFormProblem(command, run);
+  const { problem, matchHead } = acceptedForm(command, run);
   if (problem) {
     const activePr = activePrOf(run);
     return {
@@ -464,6 +484,14 @@ export function decideMerge({ runs, command, prHeadSha } = {}) {
       reason:
         `Merge blocked: the user approved ${run.approval.sha}, but the PR head is now ${prHeadSha}. ` +
         'Verify the new head with /forge:verify and ask the user to approve again.',
+    };
+  }
+  if (matchHead !== null && normSha(matchHead) !== normSha(run.approval.sha)) {
+    return {
+      deny: true,
+      reason:
+        `Merge blocked: ${MATCH_HEAD_FLAG} names ${matchHead}, but the user approved ${run.approval.sha}. ` +
+        `Pass the approved SHA to ${MATCH_HEAD_FLAG}.`,
     };
   }
   return { deny: false };
