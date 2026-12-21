@@ -504,7 +504,6 @@ test('decideMerge allows the canonical merge command when the approval matches t
   for (const command of [
     'gh pr merge',
     'gh pr merge 12',
-    'gh pr merge #12',
     'gh pr merge 12 --squash',
     'gh pr merge --squash 12',
     'gh pr merge 12 --squash --delete-branch',
@@ -578,6 +577,13 @@ const BYPASSES = [
   'gh pr merge 12 2>&1',
   'gh pr merge 12 < in.txt',
   'gh pr merge 12 # now',
+  // an unquoted # starts a shell comment: the shell would merge the current branch's PR
+  'gh pr merge #12',
+  'gh pr merge #99',
+  'gh pr merge --squash #12',
+  'gh pr merge 12 #12',
+  'gh pr merge #',
+  'gh pr merge 12 --body "x" #c',
   'gh pr merge $PR',
   'gh pr merge "$PR"',
   'gh pr merge ${PR}',
@@ -667,6 +673,8 @@ test('decideMerge says what is wrong with the command', () => {
   says('gh pr merge 12 13', /more than one target/);
   says('gh pr merge 12 --body "a"b', /right after a closing quote/);
   says('gh pr merge 12 GH_REPO=x', /GH_REPO or GH_HOST/);
+  says('gh pr merge #12', /starts with "#"/);
+  says('gh pr merge 12 #now', /starts with "#"/);
   says('gh pr merge 12"x"', /quote inside a word/);
   says("gh pr merge 1'2'", /quote inside a word/);
   says('gh pr merge 12 --body "x" "y"', /not the value of/);
@@ -726,11 +734,12 @@ test('decideMerge: a quoted string is accepted only as a value, never as the tar
 
 // ---- decideMerge: the target ----
 
-test('decideMerge: the target must be the run\'s PR number, #number, or that PR\'s URL', () => {
-  for (const target of ['12', '012', '#12', 'https://github.com/acme/shop/pull/12', 'https://github.com/ACME/SHOP/pull/12', 'https://github.com/acme/shop/pull/12/files', 'https://github.com/acme/shop/pull/12/commits', 'https://github.com/acme/shop/pull/12/', 'https://github.com/acme/shop/pull/12?x=1', 'https://github.com/acme/shop/pull/12#x'])
+test('decideMerge: the target must be the run\'s PR number or that PR\'s URL', () => {
+  for (const target of ['12', '012', 'https://github.com/acme/shop/pull/12', 'https://github.com/ACME/SHOP/pull/12', 'https://github.com/acme/shop/pull/12/files', 'https://github.com/acme/shop/pull/12/commits', 'https://github.com/acme/shop/pull/12/', 'https://github.com/acme/shop/pull/12?x=1', 'https://github.com/acme/shop/pull/12#x'])
     assert.equal(verdict(`gh pr merge ${target}`).deny, false, target);
   for (const target of [
     '99',
+    '#12',
     '#99',
     '1',
     '120',
@@ -765,7 +774,7 @@ test('decideMerge: the target must be the run\'s PR number, #number, or that PR\
 });
 
 test('decideMerge: a target that is another PR is refused with both numbers', () => {
-  for (const command of ['gh pr merge 99', 'gh pr merge #99', 'gh pr merge --squash 99', 'gh pr merge https://github.com/acme/shop/pull/99/files']) {
+  for (const command of ['gh pr merge 99', 'gh pr merge --squash 99', 'gh pr merge https://github.com/acme/shop/pull/99/files']) {
     const d = verdict(command);
     assert.equal(d.deny, true, command);
     assert.match(d.reason, /#99/, command);

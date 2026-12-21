@@ -77,13 +77,15 @@ const CANONICAL_FORM = 'gh pr merge <PR> [--squash|--merge|--rebase] [--delete-b
 // Flags that stand alone, and flags that take one quoted value. No bundles (`-sd`), no `=`.
 const PLAIN_FLAGS = new Set(['--squash', '--merge', '--rebase', '--delete-branch', '--auto', '-s', '-m', '-r', '-d']);
 const VALUE_FLAGS = new Set(['--subject', '--body', '-t', '-b']);
-// A target is the run's PR as a number, as #number, or as its URL (owner and repo in the URL are
-// compared with the run's, ignoring case). The URL may end in /files, /commits, a slash, a
-// ?query or a #fragment made of plain characters.
-const NUMBER_TARGET = /^#?(\d+)$/;
+// A target is the run's PR as a number or as its URL (owner and repo in the URL are compared with
+// the run's, ignoring case). The URL may end in /files, /commits, a slash, a ?query or a #fragment
+// made of plain characters. `#12` is not a target: an unquoted word that starts with `#` is a
+// shell comment, so the shell would run a merge with no target (the current branch's PR).
+const NUMBER_TARGET = /^(\d+)$/;
 const URL_TARGET = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/pull\/(\d+)(?:\/(?:files|commits))?\/?(?:[?#][A-Za-z0-9_.=%+:,@~#?/-]*)?$/;
 // Characters that make a second command, a redirection or a substitution when they are not in a
-// quoted value. `#` is not here: a word that starts with it is only accepted as `#<pr>`.
+// quoted value. `#` is handled where a word starts (a comment), and inside a word it is only
+// accepted in the fragment of a PR URL.
 const SHELL_SYNTAX = new Set([';', '&', '|', '<', '>', '$', '`', '(', ')', '{', '}', '\\', '\n', '\r']);
 
 function present(value) {
@@ -224,7 +226,7 @@ export function isMergeCommand(command) {
 // Only a value of --subject, --body, -t or -b may be quoted, and only as a whole word: one '...'
 // string (it ends at the next '), or one "..." string (it ends at the next ", and holds no $,
 // backtick or backslash, which would make a substitution or an escape). An unquoted word holds no
-// shell syntax and no quote. Returns { words } or { problem }. One pass.
+// shell syntax and no quote, and does not start with `#`. Returns { words } or { problem }. One pass.
 function splitWords(text) {
   const words = [];
   let i = 0;
@@ -249,6 +251,7 @@ function splitWords(text) {
       words.push({ text: value, quoted: true });
       i = end + 1;
     } else {
+      if (c === '#') return { problem: 'it has a word that starts with "#", which the shell reads as a comment' };
       let j = i;
       while (j < text.length && text[j] !== ' ' && text[j] !== '\t') {
         const ch = text[j];
