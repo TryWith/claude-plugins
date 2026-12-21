@@ -21,18 +21,6 @@ The chain is Issue, trace, design, plan, implement, finalize, verify, watch, gat
 skills before the gate also runs on its own. With no argument, and exactly one run live in this
 worktree, it picks that run up (`references/3-resume.md`).
 
-## Why the run is shaped like this
-
-A long run goes wrong in known ways: it stops to ask a question that could have waited, and the
-person is called in at the worst moment; it asks about nothing and settles a difference by itself;
-a "verified" is said of a commit that is no longer the PR head; an "approved" is taken from a file,
-a comment or a helper instead of the person; a step is done twice after a summary, or not at all;
-a written-back decision damages a document nobody looked at afterwards; and nobody is told what the
-run did until it is over. So every question waits for the gate and is kept in `gate.md`, the
-verified commit is compared with the PR head before anything is reported, approval comes only from
-the person's own words, every step is judged done by the file or commit it left, and what happens
-after approval is listed first and logged as it happens.
-
 ## What calling it covers
 
 Calling `/forge:develop` is the approval, for this run only, of: switching to a work branch,
@@ -52,8 +40,8 @@ says.
   is done because the skill said so: a step is done when its durable result is there (the table of
   `references/1-run.md`, 1.5). A report from a skill, a subagent or a tool is a claim; look at the
   file, the commit or the output it points to.
-- **Ask nothing until the gate.** Before the run starts, a missing argument or a name clash may be
-  asked. After that, no question: decide provisionally, write the item in `gate.md`, go on. The
+- **Ask nothing until the gate.** Before the run starts, a missing argument, a PR that closes no
+  Issue, or a name clash may be asked. After that, no question: decide provisionally, write the item in `gate.md`, go on. The
   skills the chain calls do the same (they see `<run>/active`). The gate is the only place the run
   waits for a person; a stop (below) is where it cannot go on.
 - **Approval is the person's own words.** Only a message that the person wrote in this conversation,
@@ -102,7 +90,7 @@ says.
   with `gh` and that word as a merge and refuses it while a run is active.
 - **Write to the user in the conversation's language.** This file is the English source; output is
   not. The tags, IDs, file names, JSON keys, stage words and markers that other skills and the hooks
-  read (listed at the end) stay exactly as written here.
+  read (listed under "The run directory") stay exactly as written here.
 
 ## The run directory
 
@@ -114,10 +102,12 @@ The files of one run live in one directory per Issue:
 
 - `<top>` is the worktree's top-level directory.
 - `<owner>/<repo>` is the repository **of this checkout**, written lower-case.
-- `<key>` is `issue-<n>`; `pr-<n>` when the Issue is unknown and a PR is given; then the branch
-  name with `/` turned into `-`. The other skills compute it the same way.
+- `<key>` is `issue-<n>`: this skill always starts from an Issue (a PR is accepted only through the
+  Issue it closes, `references/1-run.md`, 1.2), and the other skills compute the key the same way.
 
-All of these files are read by name, by the hooks or by other skills. This skill writes:
+All of these files are read by name, by the hooks or by other skills. Each string in them is defined
+where it is used (under "What the files look like"), with what reads it, and stays as written in every
+language. This skill writes:
 
 | File | What it holds | Read by |
 |---|---|---|
@@ -130,6 +120,15 @@ All of these files are read by name, by the hooks or by other skills. This skill
 
 It reads, and never writes: `trace.md`, `progress.md`, `rulings.md`, `ledger.md`, `environment.md`,
 `evidence/` (and `evidence/latest`, `evidence/<sha>/result.json`), `watch/`, `finalize/`, `retro.md`.
+
+Defined by another skill, and read or set by this one:
+
+| String | Defined by | What this skill does with it |
+|---|---|---|
+| the six tags and the ` -- ` of `gate.md` lines | `/forge:trace` | reads them at the gate, writes its own lines |
+| `forge/verify` (a commit status name; GitHub's branch protection and `/forge:review-pr` read it too) | `/forge:verify` | reads it, and sets `success` at the gate |
+| `## Unopened links` (a heading of the PR body) | `/forge:finalize` | edits it after the gate |
+| `## Trace table` (`trace.md`), `- Issue:` (a design's header), `**Spec:**` (a plan's header), `Final review: done at` (`progress.md`), `evidence/<sha>/result.json` and its keys `status`, `unverified` | `/forge:trace`, `/forge:design`, `/forge:plan`, `/forge:implement`, `/forge:verify` | reads them to judge a step done (`references/1-run.md`, 1.5) |
 
 The stage words are exactly the ones the hooks know. The skills it calls write their own word into
 `stage` when they start (`trace`, `design`, `plan`, `implement`, `finalize`, `verify` and `watch`
@@ -200,8 +199,9 @@ append its log line (`references/3-resume.md`, 3.1) and give the progress report
 2. **Design.** Same table: `/forge:design <n>`.
 3. **Plan.** Same table: `/forge:plan <n>`.
 4. **Implement.** Same table: `/forge:implement <n>`.
-5. **Finalize.** Same table: `/forge:finalize <n>`, then the head check (1.6).
-6. **Verify.** `/forge:verify <pr>` when the head check after finalize is not verified (1.6).
+5. **Finalize.** Same table: `/forge:finalize <n>`, then the checks of 1.6 (a stop of finalize, the
+   checkout against the PR, the head check).
+6. **Verify.** `/forge:verify <pr>` when those checks pass and the head is not verified (1.6).
 7. **Watch, and the way back to verify.** `/forge:watch <pr>`, then the head check; not verified:
    verify and watch again, at most twice (1.7).
 8. **The gate.** `references/2-gate.md`, 2.1 and 2.2. Write `stage` `gate`, report, end the turn. This is
@@ -285,18 +285,3 @@ own `-- develop:` lines:
 
 One line for each thing that happened, appended in order; `references/3-resume.md` (3.1) defines the
 words. Only this skill reads it.
-
-## Strings that something else reads
-
-Each is defined where it is used, with what reads it. They stay as written, in every language.
-
-| String | Defined in | Read by |
-|---|---|---|
-| the keys of `active`; `pr` | above | the hooks (the merge hook compares the PR of a merge with `pr`), finalize, verify, watch, retro |
-| the stage words | above; the hooks | the Stop hook, retro |
-| the keys of `approval`: `sha`, `at`, `text`, `unverifiedAccepted` | above | the merge hook, retro |
-| the lines of `answers.md` | above | design, plan, implement, retro |
-| the six tags and the ` -- ` of `gate.md` | `/forge:trace` | this skill, retro |
-| `forge/verify` (a commit status name) | `/forge:verify` | GitHub's branch protection, `/forge:review-pr`; this skill sets `success` at the gate |
-| `## Unopened links` (a heading of the PR body) | `/forge:finalize` | this skill edits it after the gate |
-| `## Trace table` (`trace.md`), `- Issue:` (a design's header), `**Spec:**` (a plan's header), `Final review: done at` (`progress.md`), `evidence/<sha>/result.json` and its keys `status`, `unverified` | `/forge:trace`, `/forge:design`, `/forge:plan`, `/forge:implement`, `/forge:verify` | this skill, to judge a step done (`references/1-run.md`, 1.5) |

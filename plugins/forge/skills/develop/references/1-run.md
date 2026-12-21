@@ -48,10 +48,11 @@ The argument is optional: an Issue number (digits only), an Issue address
 (`https://github.com/<owner>/<repo>/issues/<digits>`), a PR number or a PR address
 (`.../pull/<digits>`), each part in the shape of 1.1. Anything else: stop.
 
-1. **With an argument, find the Issue.** A number is looked up in this checkout's repository. An
-   address names its repository: an Issue of another repository is allowed (trace writes a `[decide]`
-   line about it, and the key still uses its number); a PR of another repository is a stop. Tell an
-   Issue from a PR by the `url` field, which has `/issues/` or `/pull/` in it:
+1. **With an argument, find the Issue.** The run is always one Issue's: the other skills look the run
+   up by `issue-<n>`. A number is looked up in this checkout's repository. An address names its
+   repository: an Issue of another repository is allowed (trace writes a `[decide]` line about it, and
+   the key still uses its number); a PR of another repository is a stop. Tell an Issue from a PR by the
+   `url` field, which has `/issues/` or `/pull/` in it:
 
    ```bash
    gh issue view <n> -R '<owner>/<repo>' --json url --jq .url
@@ -66,13 +67,14 @@ The argument is optional: an Issue number (digits only), an Issue address
 
    One Issue: use it. Several: read each one's title with `gh issue view <number> -R '<owner>/<repo>'
    --json title --jq .title` and ask which, naming each by its title (nothing has started, so this may
-   be asked). None: the PR itself is the subject and the key is `pr-<pr>`. The PR must be open and
-   not from a fork (`gh pr view <pr> -R '<owner>/<repo>' --json state,isCrossRepository,headRefName`);
-   its branch is the work branch (1.3).
+   be asked). None: **stop before the run starts** and ask for the Issue's number; do not make a run
+   for a PR alone. A PR must be open and not from a fork
+   (`gh pr view <pr> -R '<owner>/<repo>' --json state,isCrossRepository,headRefName`); its branch is the
+   work branch (1.3).
 2. **With no argument.** Exactly one live run: it is the one to pick up. None: ask for an Issue
    number (nothing has started). Several: go to 3.
-3. **Decide.** Compare the live runs of 1.1 with the key of this Issue (`issue-<n>`, or `pr-<pr>`) and
-   the repository of 1.1:
+3. **Decide.** Compare the live runs of 1.1 with the key of this Issue (`issue-<n>`) and the repository
+   of 1.1:
    - none live: a **new run**, go on to 1.3;
    - exactly one, and it is this key in this repository: that run is live and is the one to **pick
      up**: `references/3-resume.md`;
@@ -149,10 +151,19 @@ or on a detached HEAD, so the work branch exists before the first of them runs.
    if [ -f '<run>/approval' ]; then mv '<run>/approval' '<run>/approval.<YYYYMMDD-HHMMSS from date>'; fi
    ```
 
-3. **`active`**, with the file tools: the JSON of `SKILL.md` (`skill` `develop`, `started` from
+3. **The lines of the earlier pass.** The same pass-ended reasoning holds for the `gate.md` lines of
+   this skill and of retro: they describe the earlier pass, and nothing would remove them (a skill
+   rewrites only its own lines when it runs, and retro has not run yet in this one). Drop the lines
+   whose last ` -- ` part starts `develop:` or `retro:`, and keep every other line:
+
+   ```bash
+   if [ -f '<run>/gate.md' ]; then awk '{ n = split($0, p, " -- "); if (n > 1 && p[n] ~ /^(develop|retro): /) next; print }' '<run>/gate.md' > '<run>/gate.md.new' && mv '<run>/gate.md.new' '<run>/gate.md'; fi
+   ```
+
+4. **`active`**, with the file tools: the JSON of `SKILL.md` (`skill` `develop`, `started` from
    `date -u +%Y-%m-%dT%H:%M:%SZ`, the work branch, `pr` as 1.3 found it). Writing it is what makes
    the other skills and the hooks treat this as a run. Write the `[decide]` line of 1.3 now.
-4. **`stage` and the log.** The first word is `trace`. The log's first line says that a pass
+5. **`stage` and the log.** The first word is `trace`. The log's first line says that a pass
    started; `references/3-resume.md` (3.1) defines the lines.
 
    ```bash
@@ -160,7 +171,7 @@ or on a detached HEAD, so the work branch exists before the first of them runs.
    printf '%s start\n' "- $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> '<run>/develop/log.md'
    ```
 
-5. Say, in two lines, that the run started: the key, the branch, and that it will not stop until the
+6. Say, in two lines, that the run started: the key, the branch, and that it will not stop until the
    gate.
 
 ## 1.5 The steps, and what makes each one done (Steps 1 to 4)
@@ -176,9 +187,9 @@ printf '<stage>\n' > '<run>/stage'
 
 | Step | `stage` | Call | Done when (read it yourself) |
 |---|---|---|---|
-| 1 trace | `trace` | `/forge:trace <n>` (the address, for an Issue of another repository; with no Issue, `<pr>`) | `<run>/trace.md` exists and has the line `## Trace table` |
-| 2 design | `design` | `/forge:design <n>` | a file under `docs/forge/specs/` ending `-design.md`, whose `- Issue:` line holds the address of the `- Issue:` line of `trace.md` (search with the Grep tool, the address as a fixed string; several files: the latest date in the name), is committed: `git log -1 --format=%h -- '<path>'` prints a hash |
-| 3 plan | `plan` | `/forge:plan <n>` | a file under `docs/forge/plans/` with the line ``**Spec:** `<that design's path>` `` is committed, checked the same way |
+| 1 trace | `trace` | `/forge:trace <n>` (the address, for an Issue of another repository) | `<run>/trace.md` exists and has the line `## Trace table` |
+| 2 design | `design` | `/forge:design <n>` | a file under `docs/forge/specs/` ending `-design.md`, whose `- Issue:` line holds the address of the `- Issue:` line of `trace.md` (search with the Grep tool, the address as a fixed string; several files: the latest date in the name), is committed: `git log -1 --format=%h -- '<path>'` prints a hash; after a `back` (3.1 of `references/3-resume.md`), also a commit of that file after the last gate: `git log '<gate sha>..HEAD' --format=%h -- '<path>'` prints a hash |
+| 3 plan | `plan` | `/forge:plan <n>` | a file under `docs/forge/plans/` with the line ``**Spec:** `<that design's path>` `` is committed, checked the same way (also after a `back`) |
 | 4 implement | `implement` | `/forge:implement <n>` | `<run>/progress.md` has the line `- Final review: done at <short SHA>`, and that commit is on the work branch (`git branch --contains '<short SHA>' --format '%(refname:short)'` lists it); no row of its table is `implementing`, `reviewing` or `fixing <k>` |
 | 5 finalize | `finalize` | `/forge:finalize <n>` | see 1.6 |
 | 6 verify | `verify` | `/forge:verify <pr>`, only when 1.6 says so | the head check says verified (`SKILL.md`) |
@@ -186,6 +197,11 @@ printf '<stage>\n' > '<run>/stage'
 
 Notes that go with the table:
 
+- `<gate sha>` is the SHA of the last `gate` line of `<run>/develop/log.md`. After a fix request, the
+  design and the plan are not done because an older version of the file is committed: design always
+  records the answer in its decisions, and plan follows the design in its `**Spec at:**` header, so a
+  skill that returned without a new commit of its file did not apply the answer (it stopped, and said
+  why in `gate.md`). Not done: stop.
 - A row of `progress.md` that is `blocked`, or `pending` because it takes from a blocked one, is not a
   stop. implement already wrote its `[blocked]` lines; the gate shows them. Say how many there are in
   the progress report.
@@ -201,25 +217,34 @@ Notes that go with the table:
 
 finalize pushes the work branch, opens or updates the draft PR, sets `pr` in `active`, and, unless it
 stopped, hands the pushed commit to `/forge:verify` and returns. It does not call watch in the chain.
+A finalize that stopped before its push leaves the PR head and the evidence exactly where they were, so
+on a second pass the head can look verified when nothing new was pushed. These checks come first, in
+this order:
 
-1. Read `active`. `pr` is not a number: finalize made no PR. **Stop**, and name its `[blocked]`
+1. **`pr` in `active` is not a number:** finalize made no PR. **Stop**, and name its `[blocked]`
    `finalize:` lines; if it left none, write yours (`-- develop: finalize`).
-2. Run the head check (`SKILL.md`).
-   - **verified**: finalize handed the pushed commit to verify and verify finished. Log `done finalize`
-     and `done verify`; go to 1.7.
-   - **unknown**: stop (the head cannot be known).
-   - **stale** or **none**: verify did not finish on the PR head. Read `gate.md` for a `[blocked]` line
-     that ends `-- finalize: Step 5`: it is what finalize writes when it reached its hand-over and could
-     not complete it (the PR head moved while it worked, or verify could not be started).
-     - There is one: log `done finalize`, write `stage` `verify`, call `/forge:verify <pr>`, and run
-       the head check again. Verified: log `done verify` and go to 1.7 (the line stays in `gate.md`: it
-       is finalize's, and the gate shows it with a note that verify ran after it). Otherwise stop.
-     - There is none: finalize did not reach its hand-over. It stopped (its table names the lines
-       `finalize: Step 0` to `Step 4`), or it ended without saying why. Stop. Name the `[blocked]` lines
-       it left; if it left none, there is neither a verify result nor a gate line: write yours
-       (`-- develop: finalize`). Do not call verify on a commit that finalize stopped before it
-       handed over: finalize leaves a PR as a draft after a stop on purpose, and verify marks a PR
-       ready when it succeeds.
+2. **A stop of finalize.** Finalize writes a `[blocked]` line when it stops, and rewrites all its own
+   lines on every call, so a line left now is from this call:
+
+   ```bash
+   grep -E '^- \[blocked\] .* -- finalize: (Step [012]|security )' '<run>/gate.md' 2>/dev/null
+   ```
+
+   Any line printed (`finalize: Step 0`, `Step 1` with or without a check name, `Step 2`, or
+   `security <file>:<line>`) is a stop of finalize: **stop**, and name those lines. The lines
+   `finalize: Step 3` and `Step 4` ("not available") are not stops.
+3. **The checkout and the PR.** Run the head check (`SKILL.md`) and compare `localHead` (or
+   `git rev-parse HEAD`) with `prHeadSha`. A PR head that cannot be read: **stop**. They differ:
+   finalize did not push what the checkout holds, or someone pushed to the PR since. **Stop**, even
+   when a `finalize: Step 5` line is there, and say which of the two it looks like (`git log
+   '<prHeadSha>..HEAD' --oneline` lists the commits that were not pushed). Where a stop in 1 to 3 has no
+   `[blocked]` line yet, write yours (`-- develop: finalize`).
+4. **Verified or not.** The head check says verified: finalize handed the pushed commit to verify and
+   verify finished. Log `done finalize` and `done verify`; go to 1.7. It does not: verify did not finish
+   on the PR head (finalize wrote its `finalize: Step 5` line, or ended without saying why). Log
+   `done finalize`, write `stage` `verify`, call `/forge:verify <pr>`, and run the head check again.
+   Verified: log `done verify` and go to 1.7 (a `finalize: Step 5` line stays in `gate.md`: it is
+   finalize's, and the gate shows it with a note that verify ran after it). Otherwise stop.
 
 ## 1.7 Watch, and the way back to verify (Step 7)
 
@@ -232,11 +257,14 @@ and, if the head is not verified, verify and watch again.
 2. Run the head check.
    - **verified**: log `done watch`. Go to the gate (`references/2-gate.md`).
    - **unknown**: stop.
-   - **stale** or **none**: the head moved after watch's last verification. This is a **return**. At the
-     third return, **stop**: write `[blocked]` (`-- develop: head`) naming `evidenceSha` and `prHeadSha`
-     and saying that the PR head keeps moving, so something else is pushing to it; do not verify a
-     fourth time. Otherwise write `stage` `verify`, call `/forge:verify <pr>`, log `done verify`, and go
-     back to 1 (watch looks at the new commit's CI and threads).
+   - **stale** or **none**: the head moved after watch's last verification. This is a **return**. Let
+     `n` be the number of `return` lines in the log after its last `start` or `gate` line, plus this one
+     (the log keeps the count across a resume). At `n` = 3, **stop**: write `[blocked]`
+     (`-- develop: head`) naming `evidenceSha` and `prHeadSha` and saying that the PR head keeps moving,
+     so something else is pushing to it; do not verify a fourth time. Otherwise log `return <n>`
+     (`printf '%s return <n>\n' "- $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> '<run>/develop/log.md'`), write
+     `stage` `verify`, call `/forge:verify <pr>`, log `done verify`, and go back to 1 (watch looks at the
+     new commit's CI and threads).
 3. Two returns at most, so three watch runs at most in a pass. A `failure` or `pending` status in
    `result.json` is not a stop and not a return: it is the person's to read at the gate. A watch that
    stopped has said why in `gate.md`; the gate shows it.

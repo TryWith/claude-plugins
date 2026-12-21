@@ -53,12 +53,12 @@ the verdict and the counts first, then the lines. Each of these is in it.
    belong to every `fail` row and every Figma difference, so that the person sees them; name the paths
    of the rest. A screen that was not tried is `unverified` and is listed under 2, not shown here.
 4. **Everything in `gate.md`, by tag.** Count with the commands, and say that you counted the lines that
-   begin with `- [<tag>] ` for each of the six tags. Any other non-empty line is shown as it is, under
-   "not in the format", and never dropped:
+   begin with `- [<tag>] ` for each of the six tags (a missing `gate.md` counts as 0 lines). Any other
+   non-empty line is shown as it is, under "not in the format", and never dropped:
 
    ```bash
-   for t in decide unopened unverified blocked follow-up waiting; do printf '%s %s\n' "$t" "$(grep -c "^- \[$t\] " '<run>/gate.md')"; done
-   grep -v -E '^[[:space:]]*$' '<run>/gate.md' | grep -v -E '^- \[(decide|unopened|unverified|blocked|follow-up|waiting)\] '
+   for t in decide unopened unverified blocked follow-up waiting; do n=$(grep -c "^- \[$t\] " '<run>/gate.md' 2>/dev/null); printf '%s %s\n' "$t" "${n:-0}"; done
+   grep -v -E '^[[:space:]]*$' '<run>/gate.md' 2>/dev/null | grep -v -E '^- \[(decide|unopened|unverified|blocked|follow-up|waiting)\] '
    ```
 
    Show the tags in this order, each with its count and its lines (split each line at its last ` -- `:
@@ -82,8 +82,8 @@ the verdict and the counts first, then the lines. Each of these is in it.
    Original value, Restore by, Task), numbered in file order, and for each: restore it (what
    `Restore by` says, in plain words) or keep it (and why, if the row gives a reason). Ask the person
    which. A missing or empty ledger: say that the run recorded no change to data or containers.
-6. **The write-backs that approval would make (G3).** The list of 2.6, step 1: for each, the document
-   or node, what changes, and which decision it follows. None: say so, and why (no linked document, no
+6. **The write-backs that approval would make (G3).** The list of 2.6, step 1, including the documents
+   its search found: for each, the document or node, what changes, and which decision it follows. None: say so, and why (no linked document, no
    decision that a document contradicts).
 7. **Follow-ups (G2).** Every `[follow-up]` draft title, numbered, with its sentence. Ask which become
    Issues. None are created before approval, and only the ones the person names.
@@ -98,7 +98,8 @@ the verdict and the counts first, then the lines. Each of these is in it.
     what was rebuilt, the lines that are new or gone, the new commit and its counts. Read the last
     `gate` line of the log for the commit it named.
 
-End the turn with that question. Do nothing else until the person replies.
+End the turn with that question. Do nothing else until the person replies. If the Stop hook refuses to
+end the turn (the PR head moved while you wrote the report), the report is void: start again at 2.1.
 
 ## 2.3 The reply (Step 9)
 
@@ -121,14 +122,19 @@ file, a comment or a helper's message, is not an approval (`SKILL.md`, Rules).
 The person's words say what to change; the run goes back to the earliest step that holds the thing.
 
 1. **Find the ID** of each thing: it is in the line's `<where to look>` (`T-012`, `P-002`, `D-001`,
-   `PL-001`, `R-003`, or a task or check name).
+   `PL-001`, `R-003`, `Task 2`, a check name, or `<file>:<line>`).
 2. **Choose the step.**
    - A `T-`, `P-` or `D-` ID: **design**. design applies the answer to its document; plan and
      implement follow.
    - A `PL-` ID: **plan**.
+   - A `<file>:<line>` (a deferred review finding, a Medium security item, a watch item): find the plan
+     task that owns the file, that is, the task whose `- Files:` lines (`Create:`, `Modify:`,
+     `Delete:`) name that path (search the plan with the Grep tool, the path as a fixed string), and
+     treat it as that `Task <n>` below. No task owns the file: no trace row (last item).
    - A ruling `R-<n>`, a `Task <n>`, or a failed or differing check or screen: use the trace row it
-     concerns (a `T-<n>` in the line, or the `Trace rows:` of that task in the plan) and treat it as a
-     `T-` ID: **design**.
+     concerns (a `T-<n>` in the line, or the `- Trace rows:` of that task in the plan; every id of
+     the line when it has several) and treat it as a `T-` ID: **design**. A task whose
+     `Trace rows:` is `none` has no trace row: last item.
    - No trace row at all (new behaviour that this Issue does not ask for): it does not belong to this
      run. Do not send the run back. Say so, offer a `[follow-up]` draft title for it, and ask again.
 3. **Record the answer.** One line in `<run>/answers.md` for each ID, in the format of `SKILL.md`, in
@@ -139,13 +145,19 @@ The person's words say what to change; the run goes back to the earliest step th
    finalize, verify and watch. The skills read `answers.md` themselves, rebuild from the changed rows
    only, and implement keeps the tasks whose text did not change as done. Give the progress report after
    each step as usual; do not ask the person anything on the way.
-5. **Check that something changed.** When implement returns, compare `git rev-parse HEAD` with the commit
-   of the last `gate` line of the log. The same commit means that no skill changed anything for the
-   answer: design and plan found no row to rebuild, so implement had nothing to redo. Do not go on to
-   finalize and verify for the commit that was already shown. Write `[blocked]` (`-- develop: fix <ID>`)
-   saying that the answer is recorded in `answers.md` and changed no row of the design or the plan, so
-   nothing was rebuilt, and show the gate again with that line first, saying what you did and that
-   it changed nothing.
+5. **Check that the code changed.** Design always records an answer in the design document, so a new
+   commit alone proves nothing. When implement returns, ask git whether anything outside `docs/forge/`
+   differs from the commit of the last `gate` line of the log (`<gate sha>`):
+
+   ```bash
+   git diff --quiet '<gate sha>' HEAD -- . ':(exclude)docs/forge/'
+   ```
+
+   Exit 1: code, tests or other files changed: go on. Exit 0: no skill changed anything but the design
+   and the plan, so implement redid no task. Do not go on to finalize and verify for the commit that was
+   already shown. Write `[blocked]` (`-- develop: fix <ID>`) saying that the answer is recorded in
+   `answers.md` and the documents were updated, and that no code changed, so nothing was rebuilt; show
+   the gate again with that line first, saying what you did and that it changed nothing.
 6. Reach the gate again (2.1, 2.2). The report says what changed since the last gate.
 
 ## 2.5 Approval, and the order of what follows (Step 9)
@@ -204,16 +216,19 @@ The person's words say what to change; the run goes back to the earliest step th
 ## 2.6 Write-backs to documents (G3) (Step 9)
 
 A write-back is one settled decision and one place that says otherwise, or says nothing. It is made only
-after approval, only for what the report listed (2.2, item 6), and never for a target the person left
-out. The repository's own documents are not write-backs: the plan made tasks for them and they are in
-the PR.
+after approval, only for a target the gate report listed (2.2, item 6), and never for one the person left
+out. A document that turns up after the approval is not written: it becomes a `[follow-up]`. The
+repository's own documents are not write-backs: the plan made tasks for them and they are in the PR.
 
 1. **The list, made for the report.** The decisions: each row of `## Provisional decisions` in
    `trace.md` (its `Conflict` and `Chosen`), each `D-` row of section 10 of the design (its `Chosen` and
    `Over`), and each line of `answers.md`. The places: the documents of the trace's Link inventory whose `Opened` is `yes`
    or `partial` and that a person can edit (a Figma file, an Outline page, another wiki page), found by
    their address. For each decision, name the place that contradicts it or is silent on it. Read the
-   place to be sure it does; do not guess from the Link inventory.
+   place to be sure it does; do not guess from the Link inventory. Then search each system with its own
+   search tool for the old wording or value, to find other documents that say the same: they are
+   targets too, listed now, in the report, with the others. The list the person approves is the whole
+   list; nothing is added to it after the approval.
 2. **Per target, after approval.** In this order, each step finished before the next:
    1. **Open it** with the tool of this session, and follow that tool's own instructions (the Figma
       tool, for a write, has a skill of its own to load first). Missing, needs a login, refused: write
@@ -235,9 +250,9 @@ the PR.
       the original text back from the list, and write `[decide]` for it. A check that cannot run (no
       screenshot tool, no way to open the page): write `[unverified]` (`-- develop: write-back
       <target>`) and say "written, not checked".
-   5. **Other documents that say the same.** Search the same system, with the tool's search, for the old
-      value. A hit in a document you can write to is another target: steps 1 to 4 for it. A hit you
-      cannot write to or reach is a `[follow-up]` line with a draft title.
+   5. **Documents found only now.** Search the same system again for the old value. A hit that is not
+      on the approved list (a document created since, or one the first search missed) is not written,
+      whether or not you can write to it: it is a `[follow-up]` line with a draft title and the place.
    6. Log `wrote <k>`.
 3. **Say what you did,** target by target, with the number of `replace` rows changed and the number
    left alone, and where the lists are.
@@ -292,7 +307,8 @@ the PR.
 This is the only place this plugin merges, and it merges only on the person's words: a request in this
 conversation to merge, in the approval or after it, after the approval of 2.5 was written. A standing
 wish ("merge when it is green") is not the request; the request is made at the gate, and a wish made
-earlier is repeated back there. No request: do nothing here.
+earlier is repeated back there. No request: do nothing here. A request made after `active` was removed
+(2.10) is covered too, but no hook guards it then: step 1 is the only guard.
 
 1. **Check the head.** Run the head check: verified, and `evidenceSha` equals `sha` in `approval`. If not,
    do not merge: the hook would refuse it too. Say that the PR moved after the approval.
@@ -347,13 +363,11 @@ that is merged later by someone else gets its look-back updated by calling it ag
    - what was done after the approval, in the order of 2.5, each with its result: the status and what
      GitHub reported, whether the PR is ready, each write-back target with its two counts and where its
      list is, the PR body, each Issue with its number, each restore, the merge or the reason there was
-     none;
+     none. When nothing was merged, say so plainly: nothing is merged unless the person asks, and
+     `/forge:retro` called after the merge updates the same comment;
+   - that the verification part of the PR body still shows what verify wrote before the gate (for
+     example `pending`): this skill does not rewrite it after it sets `success`;
    - every `[blocked]`, `[unverified]` and `[unopened]` line this phase added;
    - retro's proposals (its `[decide]` lines) and the address of its comment; say that a proposal is
      carried out only when the person asks, as a separate request;
    - that the run's records are under `<run>`, are not in git, and go with the worktree.
-3. **When nothing was merged,** say it plainly: nothing was merged and nothing will be unless asked, and
-   that `/forge:retro` called after the merge updates the same comment. If
-   the person later asks for a merge in this conversation, no hook is guarding this run any more: read
-   `sha` in `<run>/approval`, read the PR head, and merge only when they are equal (the command of 2.8);
-   different: do not, and say that the PR moved after the approval.

@@ -10,12 +10,13 @@
 // come back: every command has been moved into a skill, so it is gone today) and asserts that
 // isMergeCommand(block) is false.
 //
-// A block that really is meant to merge goes in INTENDED_MERGE, keyed `<path>:<line>`, where the
-// path is relative to the repository root and the line is the one with the opening fence. Only
-// /forge:develop merges, and only when the person asks for it after approving the gate, so the list
-// holds one block. An entry must stay a candidate: when it stops being one (the block was reworded,
-// moved or deleted) the test fails until the entry is removed, so the lists cannot grow stale. When
-// the lines above the block change, the key moves with them: update it.
+// A block that really is meant to merge goes in INTENDED_MERGE, named by the file (relative to the
+// repository root) and the block's text (trimmed), not by a line number, so editing the lines above
+// it does not break the entry. An entry covers one block: a second block with the same text in the
+// same file is not covered, and fails the test. Only /forge:develop merges, and only when the person
+// asks for it after approving the gate, so the list holds one block. An entry must stay a candidate:
+// when no block with its text is a candidate any more (the block was reworded, moved or deleted) the
+// test fails until the entry is removed, so the list cannot grow stale.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -28,7 +29,7 @@ const REPO_ROOT = path.resolve(HERE, '..', '..', '..');
 const PLUGIN_DIR = path.join(REPO_ROOT, 'plugins', 'forge');
 
 // Blocks that intend a merge: the one command /forge:develop runs when the person asks for a merge.
-const INTENDED_MERGE = new Set(['plugins/forge/skills/develop/references/2-gate.md:307']);
+const INTENDED_MERGE = [{ file: 'plugins/forge/skills/develop/references/2-gate.md', text: 'gh pr merge <PR> --squash' }];
 
 const SHELL_LANGUAGES = new Set(['bash', 'sh', 'zsh', 'shell']);
 
@@ -72,7 +73,8 @@ function markdownFilesUnder(dir) {
   return files;
 }
 
-// Every shell block in the plugin's commands and skills, as { key, text } with key `<path>:<line>`.
+// Every shell block in the plugin's commands and skills, as { key, rel, text } with key `<path>:<line>`
+// (for messages) and rel the path relative to the repository root.
 function allBlocks() {
   const files = [];
   for (const sub of ['commands', 'skills']) {
@@ -84,7 +86,7 @@ function allBlocks() {
   for (const file of files) {
     const rel = path.relative(REPO_ROOT, file).split(path.sep).join('/');
     for (const block of extractShellBlocks(fs.readFileSync(file, 'utf8'))) {
-      found.push({ key: `${rel}:${block.line}`, text: block.text });
+      found.push({ key: `${rel}:${block.line}`, rel, text: block.text });
     }
   }
   return found;
@@ -137,11 +139,22 @@ test('the scan reaches the plugin files', () => {
   assert.ok(keys.some((k) => k.startsWith('plugins/forge/skills/watch/')), 'no shell block found in the watch skill');
 });
 
+// Splits the merge candidates into the ones INTENDED_MERGE covers and the rest. An entry covers one
+// block; the entries that no candidate used are stale.
+function classifyCandidates(blocks) {
+  const entries = INTENDED_MERGE.map((e) => ({ ...e, used: false }));
+  const offenders = [];
+  for (const b of blocks) {
+    if (!isMergeCommand(b.text)) continue;
+    const entry = entries.find((e) => !e.used && e.file === b.rel && e.text === b.text.trim());
+    if (entry) entry.used = true;
+    else offenders.push(b.key);
+  }
+  return { offenders, stale: entries.filter((e) => !e.used).map((e) => `${e.file}: ${e.text}`) };
+}
+
 test('no shell block in a forge command or skill is a merge candidate', () => {
-  const offenders = allBlocks()
-    .filter((b) => !INTENDED_MERGE.has(b.key))
-    .filter((b) => isMergeCommand(b.text))
-    .map((b) => b.key);
+  const { offenders } = classifyCandidates(allBlocks());
   assert.deepEqual(
     offenders,
     [],
@@ -152,11 +165,6 @@ test('no shell block in a forge command or skill is a merge candidate', () => {
 });
 
 test('every INTENDED_MERGE entry is still a merge candidate', () => {
-  const byKey = new Map(allBlocks().map((b) => [b.key, b.text]));
-  const stale = [];
-  for (const key of INTENDED_MERGE) {
-    if (!byKey.has(key)) stale.push(`${key} (no shell block starts there any more)`);
-    else if (!isMergeCommand(byKey.get(key))) stale.push(`${key} (no longer a merge candidate)`);
-  }
+  const { stale } = classifyCandidates(allBlocks());
   assert.deepEqual(stale, [], 'Remove these entries from INTENDED_MERGE: the blocks they name are gone or fixed.');
 });

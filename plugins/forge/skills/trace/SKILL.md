@@ -143,7 +143,8 @@ summarised conversation), and append to `gate.md` the moment an item is known.
 0. **Set up the run.** In this order:
    1. **Resolve the argument.** In the chain, `/forge:develop` passes the Issue
       number it used for `<key>`, so there is nothing to resolve: go to
-      sub-step 2. Alone: `<n>` is digits only, and `<issue-owner>` and
+      sub-step 2. In the chain an Issue URL still sets
+      `<issue-owner>/<issue-repo>`. Alone: `<n>` is digits only, and `<issue-owner>` and
       `<issue-repo>` are letters, digits, `.`, `_` and `-` only; stop if the
       argument is neither digits nor the URL of an Issue or a PR. A URL names its
       repository (`<issue-owner>/<issue-repo>`); for a bare number leave `--repo`

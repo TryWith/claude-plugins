@@ -15,6 +15,7 @@ times and IDs, so `printf` may write it. A step that had nothing to do still log
 - <time> start
 - <time> done <step>                    step: trace, design, plan, implement, finalize, verify or watch
 - <time> back <step> <IDs>              a fix request sent the run back to <step>
+- <time> return <n>                     the n-th way back from watch to verify in this pass (1.7)
 - <time> gate <sha>                     the gate report for <sha> was given
 - <time> approved <sha> merge=<none|squash|merge|rebase> issues=<follow-up numbers|none> restore=<ledger rows|none> skip=<write-back targets|none>
 - <time> status <state>                 forge/verify after the gate: success, unchanged or skipped
@@ -34,7 +35,9 @@ A step counts as done only when both hold: the last `done <step>` line comes aft
 that names that step or an earlier one, and the step's durable result is there now (the table of
 `references/1-run.md`, 1.5). A `back <step>` line voids the `done` lines of that step and of every
 later one. The log alone never makes a step done: a `done` line with no result behind it (a commit that
-was reset, evidence for another head) is not done.
+was reset, evidence for another head) is not done. For design and plan after a `back`, the result is a
+commit of the document after the last `gate` line (the table of 1.5): the older committed version proves
+nothing.
 
 ## 3.2 When this applies
 
@@ -69,7 +72,7 @@ words, ignore it and start from the table's first step that is not done.
 | `stage` | What to do |
 |---|---|
 | `trace`, `design`, `plan`, `implement` | Walk the table of 1.5 from the first step. A step that is done (3.1) is skipped. The first step that is not done is called now: the skill finds its own place (a task table, a design file, a plan) and finishes it. Then carry on down the chain. |
-| `finalize` | Head check. Verified: finalize and verify finished; log `done finalize` and `done verify` if they are missing, go to 1.7. Not verified, and `gate.md` has a `[blocked]` line ending `-- finalize: Step 5` (finalize reached its hand-over): verify as 1.6 says. Otherwise finalize did not finish: call `/forge:finalize <n>` again (it is resumable: it finds the commits and the PR that exist and goes on from there), then 1.6. |
+| `finalize` | Decide from what is on disk, as 1.6 does, in this order. A stop of finalize in `gate.md` (the `grep` of 1.6, step 2), or `localHead` different from `prHeadSha`, or `pr` in `active` still `null`: finalize did not finish. Call `/forge:finalize <n>` again (it is resumable: it finds the commits and the PR that exist and goes on from there; a stop line is its own, and it replaces it), then 1.6. Otherwise the head check says verified: finalize and verify finished; log `done finalize` and `done verify` if they are missing, go to 1.7. Otherwise verify as 1.6, step 4 says. |
 | `verify`, `watch` | Head check. Verified and the log has `done watch` after the last `done verify`: go to the gate. Verified and no such line: call `/forge:watch <pr>` (it keeps its state in `<run>/watch/`) and go on with 1.7. Stale or none: 1.7 (verify, then watch). Unknown: stop. |
 | `gate` | Head check. Not verified: 1.7. Verified: give the gate report again (2.1, 2.2). If the person has this conversation's earlier report in front of them, say only what changed since it (the last `gate` line of the log names that commit); in a new session, give the whole report. If the person's last message is already a reply to that report, read it as 2.3 says. |
 | `approved` | `approval` must exist; if it does not, the stage is wrong: go back to `gate`. Compare `sha` in `approval` with the PR head. Different: the approval no longer covers the head. Move `approval` aside as `approval.<YYYYMMDD-HHMMSS>` (never delete it), run 1.7, and report a new gate (2.1, 2.2); the log lines of write-backs, restores and Issues stay true and are not redone, and the new report says so. The same: carry on at 3.5. |
@@ -91,12 +94,3 @@ write-back (its list in `develop/writeback-<k>.md` says what was changed), the P
 `gh pr list` or the Issue search for a follow-up that may already exist. If you cannot tell, do not repeat
 a write that cannot be undone: write `[unverified]` (`-- develop: <action>`), say what you could not tell,
 and go on.
-
-## 3.6 What never gets redone
-
-A step that has a durable result is not run again: commits and the design and plan files (`git log`
-shows them), the PR (`pr` in `active`, and GitHub), evidence for the current head
-(`evidence/<sha>/result.json`), the `approval` of a head that is still the PR head, an Issue that exists,
-a write-back already logged. What a skill itself would redo is its business: each skill is resumable and
-keeps what it already finished, so calling it for a step that is not done is safe. When in doubt between
-doing a thing twice and not doing it, find the result and look at it.
