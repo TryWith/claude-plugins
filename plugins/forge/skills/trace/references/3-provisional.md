@@ -1,0 +1,124 @@
+# Step 6: Settle differences, record the gaps, finish
+
+Goal: every difference between sources has a stand-in decision with its reason,
+every gap is on the list a person sees at the gate, and nothing was decided
+quietly.
+
+A **provisional decision** is a stand-in that lets the work go on. It is not a
+ruling. It is recorded so a person can overturn it, and it is never presented
+as settled.
+
+## 3.1 What counts as a difference
+
+A difference is any place where two sources state something observable and the
+two do not match: a limit, a message, a label, an order, a state, a permission,
+a number format, a flow. It can be Issue against Figma, Figma against a
+document, a document against another document, or a source's statement about
+the current system against what the code does (a document says the API returns
+one thing; the code returns another).
+
+Not a difference: the Issue asks to change what the code does today. That is the
+work (record `code today: ...` in Notes).
+
+When you are not sure whether something is a difference, it is one. Do not
+decide it is too small to matter.
+
+## 3.2 The order rule
+
+Take the source that ranks highest among those that speak to the point:
+
+| Rank | Source | What it is |
+|---|---|---|
+| 1 | an Issue decision | something the Issue text states as decided: a "decided" section, a maintainer's comment that says what will be done, an accepted completion criterion. A proposal still being discussed is not a decision |
+| 2 | Figma | the design file |
+| 3 | documents | wiki and Outline pages, API and schema documents, other written specifications |
+| 4 | the current code | what the system does today |
+
+Inside one rank, take the source with the later date (its own last-edited or
+comment date). In Figma, a frame marked final or ready for development beats
+one that is not. If the dates are missing or equal, take the choice that
+changes the current code least, and say in the Reason that it was a tie-break.
+Never apply the order rule to something that is only missing: that is a gap
+(`unspecified`, or an unopened link), not a difference.
+
+## 3.3 What to do for each difference
+
+**In the chain** (`<run>/active` exists): apply the order rule, record the
+decision (3.4), append a `[decide]` line (3.5), and go on. Do not ask.
+
+**Alone**: ask the user on the spot. Give each option by what it does: for
+example "Use 30 characters (the Figma frame)" and "Use 20 characters (the
+Issue's decision, which ranks first)", not "A" and "B". Put the option the
+order rule picks first and say why. When the user answers, record the answer as
+Chosen, write `user decision` as the rule applied, and give the user's words and
+the date (from `date`) as the Reason. If you cannot ask, treat it as in the
+chain and say so in the report. Anything the user leaves open still gets its
+`gate.md` line.
+
+## 3.4 Provisional decisions
+
+One row per difference:
+
+| ID | Conflict | Chosen | Order rule applied | Reason |
+|---|---|---|---|---|
+
+- **ID**: `P-001`, `P-002`, ...
+- **Conflict**: what the sources say, each with its link row and place ("Issue
+  comment 3 (2026-12-01): max 20 characters; Figma 12:9: max 30").
+- **Chosen**: the value or behaviour taken.
+- **Order rule applied**: the rank and name of the source taken (`1 Issue
+  decision`), `tie-break`, or `user decision`.
+- **Reason**: one or two plain sentences, and the dates when dates decided it.
+
+In each Trace table row the difference touches, put `see P-001` in Notes. The
+row itself states the chosen behaviour.
+
+## 3.5 `gate.md`
+
+`gate.md` is in the run directory next to `trace.md`; create it when the first
+line is needed. Its format and the five tags are defined in `SKILL.md` (section
+"`gate.md`"); `/forge:develop` reads those tags. Add each line the moment the
+item is known, with the file tools (read the file, write it back with the new
+line added) and not with a shell command built from the text: the text comes
+from the Issue. Write one line per item, in the conversation's language after
+the tag.
+
+This skill writes:
+
+| When | Tag | What goes on the line |
+|---|---|---|
+| every provisional decision (3.4), in the chain or when the user could not be asked | `[decide]` | what was chosen and what it was chosen over; where: `trace: Provisional decisions P-001` |
+| every Link inventory row whose Opened is not `yes`, one line per row | `[unopened]` | the link, the code and detail of the reason, and what it was cited for; where: `trace: Link inventory <the link>` |
+| a statement about current behaviour you could not check, or a shared-code search you could not finish | `[unverified]` | what could not be verified, why, and what preparation is missing; where: `trace: Trace table T-012` or `Shared code touched <component>` |
+| an action a permission check or a failing tool stopped (for example a declined call to open a link) | `[blocked]` | what was stopped and by what; it was recorded, not worked around; where: the row or step |
+| something you noticed that lies outside this Issue's scope | `[follow-up]` | a draft title for a new Issue and one sentence why. Do not create the Issue |
+
+Examples of the shape:
+
+```
+- [unopened] Figma file "Order flow v3" not opened (no-tool: no Figma connector in this session); cited as the design of the order screens -- trace: Link inventory row 4
+- [decide] Name field limit: used 20 characters (Issue decision) over 30 (Figma 12:9) -- trace: Provisional decisions P-002
+```
+
+## 3.6 Finish
+
+1. **Check the file once more** and try to prove yourself wrong: re-collect the
+   links with a second method (1.6); re-read the source of three rows you wrote
+   and confirm each cell says what the source says; pick one state you ruled out
+   and search again for evidence it exists; check each `gate.md` line has a
+   matching row, and each unopened or partial row has a line.
+2. **Leave `stage` and `active` as they are.** In the chain, `stage` was written
+   at the start and the next skill changes it. Alone, neither file is written.
+3. **Report to the user** in the conversation's language, briefly, and say what
+   you counted and how:
+   - links: how many were found, and how many rows are `yes`, `partial` and `no`
+     (the unopened ones by reason);
+   - Trace table rows (the `T-` IDs counted in the table), and how many have
+     `Source: none`;
+   - shared components listed, and how many uses are `not covered`;
+   - provisional decisions, and, in the chain, that each is on the gate list;
+   - the `gate.md` lines by tag;
+   - the path of `trace.md` and `gate.md`.
+   When you report again (after an update), say only what changed.
+4. **Stop.** Alone, tell the user the next step (`/forge:design`, which reads
+   `trace.md`) and do not start it. In the chain, return to `/forge:develop`.
