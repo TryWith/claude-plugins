@@ -1,67 +1,67 @@
-# forge develop スキル群 実装計画
+# forge develop Skills Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** forge に、Issue の照合から PR・指摘への対応・振り返りまでを受け持つスキルを足す。各スキルは単独でも動き、`forge:develop` でつなぐと、マージの前の 1 か所以外で止まらずに進む。
+**Goal:** Add skills to forge that take work from checking the Issue through to the PR, handling review comments and the retrospective. Each skill also works alone. When chained with `forge:develop`, work proceeds without stopping anywhere except 1 place before the merge.
 
-**Architecture:** スキルは Markdown の指示文（英語で書き、会話の言語で出力する）。工程の間の受け渡しは `.forge/develop/…/<key>/` のファイルと `docs/forge/` の設計書・計画書で行う。歯止めは 3 段にする。指示文、GitHub の状態表示 `forge/verify`、Claude Code のフックの 3 つで、フックと各スキルは同じ node スクリプト `forge-guard.mjs` を使う。
+**Architecture:** The skills are Markdown instructions (written in English, output in the conversation's language). Hand-offs between steps go through files under `.forge/develop/…/<key>/` and the design and plan documents in `docs/forge/`. The safeguards have 3 layers. The 3 are the instructions, GitHub's commit status `forge/verify`, and Claude Code hooks. The hooks and each skill use the same node script, `forge-guard.mjs`.
 
-**Tech Stack:** Markdown のスキル、Node.js（依存なし、`node:test`）、`gh` CLI、Claude Code プラグインのフック。
+**Tech Stack:** Markdown skills, Node.js (no dependencies, `node:test`), the `gh` CLI, Claude Code plugin hooks.
 
-**Spec:** [docs/forge/specs/2026-12-21-forge-develop-design.md](../specs/2026-12-21-forge-develop-design.md)（流れ図：[forge-develop-flow.drawio](../specs/forge-develop-flow.drawio)）
+**Spec:** [docs/forge/specs/2026-12-21-forge-develop-design.md](../specs/2026-12-21-forge-develop-design.md) (flow diagram: [forge-develop-flow.drawio](../specs/forge-develop-flow.drawio))
 
 ## Global Constraints
 
-- スキルの文章は英語で書く。ユーザーへの出力は会話の言語で行う。スキルのファイルに日本語の文字列を書かない（日本語は `README.ja.md` だけ）。
-- 機械が読む文字列は、定義する場所に「何が読むか」を書く。対象は `forge/verify`、`<!-- forge:retro -->`、`<!-- forge:deferred-findings -->`（既存）、run の各ファイル名（`active`・`stage`・`approval`・`evidence/latest`）。
-- `SKILL.md` の frontmatter の `name` はディレクトリ名と同じにし、`description` を必ず書く。`references/` はそのスキル専用にする。`plugins/forge/skills/` の下に共有のディレクトリは作らない。
-- 3 つの manifest（`.claude-plugin`・`.codex-plugin`・`.cursor-plugin`）の `name`・`version`・`description`・`license`・`author`・`repository`・`keywords` を同じにする。`license` は `Apache-2.0` のまま。
-- Codex の manifest に `"hooks": {}` を書く（Codex がフックを自動で読み込まないようにする。設計書 12 章：Codex のフックは確かめてから足す）。
-- SuperPowers の文章は写さない。README に出典「SuperPowers v7.1.0（obra/superpowers、MIT）」を書く。
-- run の置き場所：`.forge/develop/<owner>/<repo>/<key>/`。`<key>` は `issue-<n>`、それが無ければ `pr-<n>`、それも無ければブランチ名（`/` は `-` に置き換える）。1 つの worktree で同時に動く run は 1 つまで。
-- `.forge/.gitignore` の中身は `*` の 1 行にする（`review-pr` と同じ）。
-- 確認の基準は、GitHub 上の PR のいちばん新しいコミット（`headRefOid`）。PR が無い時は、push 済みのリモートのブランチ。
-- `forge/verify` の値：全部確かめた → `success`、失敗がある → `failure`、失敗は無いが未確認が残る → `pending`（説明に未確認の件数）、関門で未確認を承知で承認された → `success`（説明に「承認済みの未確認 N 件」）。
-- 仮に決める順は、Issue の決定事項 → Figma → 資料 → 今のコード。
-- スキルにマージの手順を書かない。`git add .` を使わず、ファイルを名指しで加える。
-- `forge:develop` から呼ばれた時は、関門（マージの前）以外では止まらない。聞くべきことは `gate.md` に積む。
-- `version` は、実際に呼んで試す直前（Task 15）に 1 回だけ上げる。
-- 設計書 16 章の G2・G8・G12 は、全部のスキルの冒頭の「決まり」の節に、そのスキルの言葉で書く（共有ファイルは作らない）。
-  - G2：差や違和感を自分で片付けず、`gate.md` に積む。
-  - G8：言い切る前の確かめ（検査の列挙と実行の突き合わせ、時刻は `date`、原因は再現してから、子エージェントの報告は確かめてから伝える、道具が無くても飛ばさず未確認、決まりを先に読む、反証の見直し）。
-  - G12：選択肢は中身を書く、方針を変える時は前の提案を取り下げる。
-- run に `ledger.md`（G7：作った・変えた・消したデータとコンテナ、変える前の値、戻すか残すか）を持つ。
+- Write skill text in English. Output to the user in the conversation's language. Do not write Japanese strings in the skill files (Japanese goes only in `README.ja.md`).
+- For a string that a machine reads, say where it is defined what reads it. These are `forge/verify`, `<!-- forge:retro -->`, `<!-- forge:deferred-findings -->` (existing), and the run's file names (`active`, `stage`, `approval`, `evidence/latest`).
+- Make the `name` in the `SKILL.md` frontmatter equal to the directory name, and always write a `description`. `references/` belongs to that skill alone. Do not create a shared directory under `plugins/forge/skills/`.
+- Keep `name`, `version`, `description`, `license`, `author`, `repository` and `keywords` the same in the 3 manifests (`.claude-plugin`, `.codex-plugin`, `.cursor-plugin`). Keep `license` as `Apache-2.0`.
+- Write `"hooks": {}` in the Codex manifest (so that Codex does not load hooks automatically. Design chapter 12: Codex hooks are added after they are checked).
+- Do not copy SuperPowers' text. Write the source in the README: "SuperPowers v7.1.0 (obra/superpowers, MIT)".
+- Where a run lives: `.forge/develop/<owner>/<repo>/<key>/`. `<key>` is `issue-<n>`, or `pr-<n>` if there is none, or the branch name if there is none of those either (with `/` replaced by `-`). In 1 worktree, at most 1 run can be active at a time.
+- The content of `.forge/.gitignore` is 1 line: `*` (the same as `review-pr`).
+- The baseline for verification is the latest commit of the PR on GitHub (`headRefOid`). When there is no PR, it is the pushed remote branch.
+- Values of `forge/verify`: everything verified → `success`; there is a failure → `failure`; no failure but unverified items remain → `pending` (the description has the number of unverified items); approved at the gate knowing there are unverified items → `success` (the description has "N unverified items approved").
+- The order for provisional decisions: decisions in the Issue → Figma → documents → current code.
+- Do not write merge steps in a skill. Do not use `git add .`; add files by name.
+- When called from `forge:develop`, do not stop anywhere except the gate (before merge). Add what would be asked to `gate.md`.
+- Raise `version` only once, right before calling the skills for real to try them (Task 15).
+- Write G2, G8 and G12 of design chapter 16 in the "Rules" section at the start of every skill, in that skill's own words (do not create a shared file).
+  - G2: do not dismiss a difference or a doubt yourself; add it to `gate.md`.
+  - G8: check before asserting (compare the list of checks with what was run, get the time with `date`, say the cause only after reproducing it, check a subagent's report before passing it on, do not skip with "no tool" but mark it unverified, read the rules first, look over the conclusion with an eye to disproving it).
+  - G12: write out the content of the options, and withdraw the earlier proposal when changing course.
+- Keep `ledger.md` in the run (G7: the data and containers that were created, changed or deleted, the values before the change, and whether to restore them or keep them).
 
 ## Review Focus
 
-- **確認とマージの間に、PR の最新コミットが動く**（watch や人の push）：`check-head` は `stale` を返し、Stop フックは関門の報告を止め、PreToolUse フックはマージを拒む。→ Task 1 の `decideStop`・`decideMerge` の試験。
-- **`gh` が使えない・ログインしていない**：PR の最新コミットが取れない時、`check-head` は `match` ではなく `unknown` を返す。Stop フックは止めない（抜けられなくなるのを避ける）。PreToolUse フックはマージを拒む。→ Task 1・2 の試験。
-- **マージのコマンドの書き方の違い**：`gh pr merge 12 --squash`、空白が 2 つ以上ある `gh  pr  merge`、`cd x && gh pr merge`、`(gh pr merge)` は拒む。`gh pr view`、`echo "gh pr merge"` の中の文字列、`gh pr merged-list` のような別のコマンドは通す。→ Task 1 の `isMergeCommand` の試験。
-- **PR がまだ無い時期（照合〜実装）**：`stage` がそれらの工程なら、Stop フックは止めない。→ Task 1 の試験。
-- **run が 2 つ残っている・前の run の `active` が消えずに残っている**：`findActiveRuns` は全部を返す。フックは 2 つ以上なら何もしない（誤って止めない）。develop は始める前に知らせて止まる。→ Task 1 の試験、Task 11 の手順。
+- **The latest commit of the PR moves between verification and merge** (watch or a human push): `check-head` returns `stale`, the Stop hook blocks the report at the gate, and the PreToolUse hook refuses the merge. → The tests of `decideStop` and `decideMerge` in Task 1.
+- **`gh` is unavailable or not logged in**: when the latest commit of the PR cannot be read, `check-head` returns `unknown`, not `match`. The Stop hook does not block (this avoids stopping forever with no way out). The PreToolUse hook refuses the merge. → The tests in Tasks 1 and 2.
+- **Differences in how a merge command is written**: `gh pr merge 12 --squash`, `gh  pr  merge` with 2 or more spaces, `cd x && gh pr merge`, and `(gh pr merge)` are refused. `gh pr view`, a string inside `echo "gh pr merge"`, and a different command such as `gh pr merged-list` pass. → The tests of `isMergeCommand` in Task 1.
+- **The period before a PR exists (trace to implementation)**: when `stage` is one of those steps, the Stop hook does not block. → The tests in Task 1.
+- **2 runs remain, or the `active` of an earlier run was left behind**: `findActiveRuns` returns all of them. With 2 or more, the hooks do nothing (they do not block by mistake). develop tells the person and stops before it starts. → The tests in Task 1, the steps in Task 11.
 
 ---
 
-### Task 1: forge-guard の判定関数
+### Task 1: The decision functions of forge-guard
 
 **Files:**
 - Create: `plugins/forge/hooks/forge-guard.mjs`
 - Test: `plugins/forge/hooks/forge-guard.test.mjs`
 
 **Interfaces:**
-- Produces（ESM の named export。Task 2・7・8・9・11 が使う）:
+- Produces (ESM named exports. Tasks 2, 7, 8, 9 and 11 use them):
   - `runKey({ issue?: number, pr?: number, branch?: string }) -> string`
-  - `findActiveRuns(top: string) -> string[]`：`<top>/.forge/develop/*/*/*/active` がある run のディレクトリの一覧
+  - `findActiveRuns(top: string) -> string[]`: the list of directories of runs that have `<top>/.forge/develop/*/*/*/active`
   - `readRun(dir: string) -> { dir, active: object, stage: string|null, evidenceSha: string|null, approval: { sha: string, at: string }|null }`
-    - `stage`：`<dir>/stage` の 1 語。値は `trace|design|plan|implement|finalize|verify|watch|gate|approved` のどれか
-    - `evidenceSha`：`<dir>/evidence/latest` の中身（40 桁の SHA）
-    - `approval`：`<dir>/approval`（JSON）
+    - `stage`: 1 word in `<dir>/stage`. The value is one of `trace|design|plan|implement|finalize|verify|watch|gate|approved`
+    - `evidenceSha`: the content of `<dir>/evidence/latest` (a 40-character SHA)
+    - `approval`: `<dir>/approval` (JSON)
   - `compareHead({ evidenceSha, prHeadSha }) -> 'match'|'stale'|'unknown'|'none'`
   - `isMergeCommand(command: string) -> boolean`
   - `decideStop({ runs: Run[], prHeadSha: string|null, stopHookActive: boolean }) -> { block: boolean, reason?: string }`
   - `decideMerge({ runs: Run[], command: string, prHeadSha: string|null }) -> { deny: boolean, reason?: string }`
 
-- [ ] **Step 1: 落ちる試験を書く**（`node:test`、一時ディレクトリに run を作る）
+- [ ] **Step 1: Write the failing tests** (`node:test`; create runs in a temporary directory)
 
 ```js
 test('runKey prefers issue, then pr, then branch', () => {
@@ -91,31 +91,31 @@ test('decideMerge', () => {
 });
 ```
 
-`decideStop`・`decideMerge` の中の各行は、コメントに書いた場合ごとに `assert` を 1 つずつ書く。
+For each line inside `decideStop` and `decideMerge`, write 1 `assert` for each case named in the comment.
 
-- [ ] **Step 2: 落ちることを確かめる** — Run: `node --test plugins/forge/hooks/` / Expected: FAIL（`forge-guard.mjs` が無い）
-- [ ] **Step 3: 上の関数を `forge-guard.mjs` に書く。** 依存は Node の標準モジュールだけ。`isMergeCommand` は、引用符の中を取り除いてから、`(^|[\s;&|(])gh\s+pr\s+merge(\s|$|\))` で判定する。ファイルの冒頭に、run のファイル名と書式（`active` は JSON `{"skill","started","branch","pr"}`、`stage` は 1 語、`evidence/latest` は SHA、`approval` は JSON `{"sha","at","text","unverifiedAccepted"}`）と、それを読むもの（このスクリプトのフック・各スキル）を英語で書く。
-- [ ] **Step 4: 通ることを確かめる** — Run: `node --test plugins/forge/hooks/` / Expected: PASS
-- [ ] **Step 5: コミット** — `git add plugins/forge/hooks/forge-guard.mjs plugins/forge/hooks/forge-guard.test.mjs` → `git commit -m "feat(forge): add the forge-guard decision functions"`
+- [ ] **Step 2: Check that they fail** — Run: `node --test plugins/forge/hooks/` / Expected: FAIL (`forge-guard.mjs` does not exist)
+- [ ] **Step 3: Write the functions above in `forge-guard.mjs`.** The only dependencies are Node's standard modules. `isMergeCommand` removes what is inside quotation marks and then judges with `(^|[\s;&|(])gh\s+pr\s+merge(\s|$|\))`. At the top of the file, write in English the run's file names and formats (`active` is JSON `{"skill","started","branch","pr"}`, `stage` is 1 word, `evidence/latest` is a SHA, `approval` is JSON `{"sha","at","text","unverifiedAccepted"}`), and what reads them (this script's hooks and each skill).
+- [ ] **Step 4: Check that they pass** — Run: `node --test plugins/forge/hooks/` / Expected: PASS
+- [ ] **Step 5: Commit** — `git add plugins/forge/hooks/forge-guard.mjs plugins/forge/hooks/forge-guard.test.mjs` → `git commit -m "feat(forge): add the forge-guard decision functions"`
 
-### Task 2: forge-guard の CLI とフック
+### Task 2: The forge-guard CLI and the hooks
 
 **Files:**
-- Modify: `plugins/forge/hooks/forge-guard.mjs`（CLI の入口を足す）
+- Modify: `plugins/forge/hooks/forge-guard.mjs` (add the CLI entry point)
 - Create: `plugins/forge/hooks/hooks.json`
-- Modify: `plugins/forge/.codex-plugin/plugin.json`（`"hooks": {}`）
+- Modify: `plugins/forge/.codex-plugin/plugin.json` (`"hooks": {}`)
 - Test: `plugins/forge/hooks/forge-guard.test.mjs`
 
 **Interfaces:**
-- Consumes: Task 1 の関数
+- Consumes: the functions of Task 1
 - Produces: `node "${CLAUDE_PLUGIN_ROOT}/hooks/forge-guard.mjs" <stop|pre-tool-use|check-head>`
-  - `stop`：stdin の JSON（`cwd`・`stop_hook_active`）を読み、止める時は stdout に `{"decision":"block","reason":"…"}` を出して exit 0。止めない時は何も出さずに exit 0。
-  - `pre-tool-use`：stdin の JSON（`cwd`・`tool_input.command`）を読み、拒む時は stdout に `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"…"}}` を出して exit 0。それ以外は何も出さずに exit 0。
-  - `check-head [--run <dir>]`：stdout に JSON `{"evidenceSha","prHeadSha","localHead","status"}` を出す。終了コードは `match` → 0、`stale` → 1、`unknown`・`none` → 2。
-  - PR の最新コミットは `gh pr view --json headRefOid -q .headRefOid` で取る（`cwd` で実行し、失敗したら `null`）。試験では、環境変数 `FORGE_GUARD_PR_HEAD`（値は SHA か `offline`）で差し替える。
-- 書式の出典：https://code.claude.com/docs/en/hooks.md（Stop と PreToolUse の decision control）。実装する前に、この 2 つの書式を本文で確かめる。
+  - `stop`: reads JSON from stdin (`cwd`, `stop_hook_active`). To block, prints `{"decision":"block","reason":"…"}` to stdout and exits 0. When it does not block, prints nothing and exits 0.
+  - `pre-tool-use`: reads JSON from stdin (`cwd`, `tool_input.command`). To refuse, prints `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"…"}}` to stdout and exits 0. Otherwise prints nothing and exits 0.
+  - `check-head [--run <dir>]`: prints JSON `{"evidenceSha","prHeadSha","localHead","status"}` to stdout. The exit code is `match` → 0, `stale` → 1, `unknown` and `none` → 2.
+  - The latest commit of the PR is read with `gh pr view --json headRefOid -q .headRefOid` (run in `cwd`; `null` on failure). In tests, replace it with the environment variable `FORGE_GUARD_PR_HEAD` (the value is a SHA or `offline`).
+- Source of the formats: https://code.claude.com/docs/en/hooks.md (decision control for Stop and PreToolUse). Before implementing, check these 2 formats against the page text.
 
-- [ ] **Step 1: 落ちる試験を書く** — `child_process.spawnSync('node', [script, 'stop'], { input, env: { …, FORGE_GUARD_PR_HEAD } })` で 3 つの入口を呼ぶ。
+- [ ] **Step 1: Write the failing tests** — Call the 3 entry points with `child_process.spawnSync('node', [script, 'stop'], { input, env: { …, FORGE_GUARD_PR_HEAD } })`.
 
 ```js
 test('stop prints a block decision for a stale gate run', ...);      // stdout JSON .decision === 'block'
@@ -125,8 +125,8 @@ test('pre-tool-use allows other commands', ...);                     // stdout '
 test('check-head exits 1 on stale and 2 when offline', ...);
 ```
 
-- [ ] **Step 2: 落ちることを確かめる** — Run: `node --test plugins/forge/hooks/` / Expected: FAIL
-- [ ] **Step 3: CLI の入口を書く**（`import.meta.url` が実行されたファイルの時だけ動かす）。`hooks.json` を書く：
+- [ ] **Step 2: Check that they fail** — Run: `node --test plugins/forge/hooks/` / Expected: FAIL
+- [ ] **Step 3: Write the CLI entry point** (run it only when `import.meta.url` is the file that was executed). Write `hooks.json`:
 
 ```json
 {
@@ -138,244 +138,244 @@ test('check-head exits 1 on stale and 2 when offline', ...);
 }
 ```
 
-Codex の manifest に `"hooks": {}` を足す。
+Add `"hooks": {}` to the Codex manifest.
 
-- [ ] **Step 4: 通ることを確かめる** — Run: `node --test plugins/forge/hooks/ && node scripts/check-marketplace.mjs && claude plugin validate plugins/forge --strict` / Expected: すべて成功
-- [ ] **Step 5: コミット** — `git add plugins/forge/hooks plugins/forge/.codex-plugin/plugin.json` → `git commit -m "feat(forge): add Stop and PreToolUse guards"`
+- [ ] **Step 4: Check that they pass** — Run: `node --test plugins/forge/hooks/ && node scripts/check-marketplace.mjs && claude plugin validate plugins/forge --strict` / Expected: all succeed
+- [ ] **Step 5: Commit** — `git add plugins/forge/hooks plugins/forge/.codex-plugin/plugin.json` → `git commit -m "feat(forge): add Stop and PreToolUse guards"`
 
 ### Task 3: `forge:trace`
 
 **Files:**
 - Create: `plugins/forge/skills/trace/SKILL.md`
-- Create: `plugins/forge/skills/trace/references/1-links.md`、`2-table.md`、`3-provisional.md`
+- Create: `plugins/forge/skills/trace/references/1-links.md`, `2-table.md`, `3-provisional.md`
 
 **Interfaces:**
-- Produces: `<run>/trace.md`。節は「Link inventory」（列：Link / Kind / Opened / Why not opened / What was read）、「Sources found in the repository」、「Trace table」（列：ID / Screen / State / Action / Permission / Transition / Source / Notes。ID は `T-001` の形）、「Shared code touched」（列：Component / Used by / Covered by rows。G1）、「Provisional decisions」（列：ID / Conflict / Chosen / Order rule applied / Reason）、「Not found」。Task 4・5・7・10・11 がこの節の名前と ID の形を読む。
+- Produces: `<run>/trace.md`. Its sections are "Link inventory" (columns: Link / Kind / Opened / Why not opened / What was read), "Sources found in the repository", "Trace table" (columns: ID / Screen / State / Action / Permission / Transition / Source / Notes. The ID has the form `T-001`), "Shared code touched" (columns: Component / Used by / Covered by rows. G1), "Provisional decisions" (columns: ID / Conflict / Chosen / Order rule applied / Reason), and "Not found". Tasks 4, 5, 7, 10 and 11 read the names of these sections and the form of the ID.
 
-- [ ] **Step 1: `SKILL.md` を書く。** frontmatter は `name: trace`、`description`（Issue のリンクを全部開いて照合表を作る、と書く）、`argument-hint: "<issue number or URL>"`。本文に書くこと：
-  - 単独かどうかの見分け方（`<run>/active` があるか）と、単独の時はその場で聞き、develop の時は `gate.md` に積むこと。
-  - 手順 1〜6：設計書 9.1 のとおり。リンク先の資料の中のリンクは 1 段だけ辿る。Figma はファイル全体の全ページを見る。リンク先のページ 1 つしか見ていなければ `Opened` にしない。
-  - 状態の列には、少なくとも次を数える：空、読み込み中、成功、保存失敗、権限なし（403）、見つからない（404）、入力エラー（422）、回数制限（429）、結果不明（通信が切れた）、破棄の確認。
-  - 仮に決める順（Global Constraints）。
-  - 根拠を確かめずに「不具合」と書かない。
-  - 照合の前に、リポジトリの決まり（用語集、番号の数え方など）を読む（G8）。
-  - 変える見込みの共通部品は、使っている所を全部調べて「Shared code touched」に書く（G1）。
-- [ ] **Step 2: references を書く**（1：リンクの集め方と、開けなかった理由の分類／2：照合表の作り方と状態の一覧／3：仮に決める規則と `gate.md` への積み方）。
-- [ ] **Step 3: 確かめる** — Run: `node scripts/check-marketplace.mjs && claude plugin validate plugins/forge --strict && ! rg -n '[\p{Hiragana}\p{Katakana}\p{Han}]' plugins/forge/skills/trace` / Expected: すべて成功（日本語が 0 行）
-- [ ] **Step 4: コミット** — `git add plugins/forge/skills/trace` → `git commit -m "feat(forge): add the trace skill"`
+- [ ] **Step 1: Write `SKILL.md`.** The frontmatter has `name: trace`, a `description` (say that it opens every link in the Issue and builds the trace table), and `argument-hint: "<issue number or URL>"`. What to write in the body:
+  - How to tell whether it is called alone (whether `<run>/active` exists). When alone, ask on the spot. When called from develop, add it to `gate.md`.
+  - Steps 1–6: as in design 9.1. Follow links inside linked documents only 1 level. For Figma, look at every page of the whole file. If only 1 page, the one the link points to, was seen, do not mark `Opened`.
+  - In the state column, list at least these: empty, loading, success, save failure, no permission (403), not found (404), input error (422), rate limit (429), unknown result (the connection was cut), and discard confirmation.
+  - The order for provisional decisions (Global Constraints).
+  - Do not write "bug" without checking the basis.
+  - Before the cross-check, read the repository's rules (the glossary, how numbers are counted and so on) (G8).
+  - For a shared component that is likely to change, find every place that uses it and write them in "Shared code touched" (G1).
+- [ ] **Step 2: Write the references** (1: how to collect links, and the kinds of reasons a link could not be opened / 2: how to build the trace table, and the list of states / 3: the rules for provisional decisions, and how to add to `gate.md`).
+- [ ] **Step 3: Check** — Run: `node scripts/check-marketplace.mjs && claude plugin validate plugins/forge --strict && ! rg -n '[\p{Hiragana}\p{Katakana}\p{Han}]' plugins/forge/skills/trace` / Expected: all succeed (0 lines of Japanese)
+- [ ] **Step 4: Commit** — `git add plugins/forge/skills/trace` → `git commit -m "feat(forge): add the trace skill"`
 
 ### Task 4: `forge:design`
 
-**Files:** Create: `plugins/forge/skills/design/SKILL.md`、`references/1-questions.md`、`2-document.md`
+**Files:** Create: `plugins/forge/skills/design/SKILL.md`, `references/1-questions.md`, `2-document.md`
 
 **Interfaces:**
-- Consumes: `<run>/trace.md`（Task 3）。無ければ `forge:trace` から済ませる。
-- Produces: `docs/forge/specs/YYYY-MM-DD-<topic>-design.md`。必ず持つ節は Approaches / Trace coverage（照合表の全 ID → 設計のどこで扱うか）/ Input limits and error responses。
+- Consumes: `<run>/trace.md` (Task 3). If it is missing, do `forge:trace` first.
+- Produces: `docs/forge/specs/YYYY-MM-DD-<topic>-design.md`. The sections it must have are Approaches / Trace coverage (every ID of the trace table → where the design handles it) / Input limits and error responses.
 
-- [ ] **Step 1: `SKILL.md` と references を書く。**
-  - 照合表で決まらない所だけを扱う。
-  - 「どこに・どう残るか」まで書く。
-  - 変更の大きさで、設計書の長さを変える。
-  - データの状態の組み合わせ（公開状態 × 保存、削除 × 参照など）を、扱う表として書く（G10）。
-  - 書いた後に `/forge:review-design <path>` を呼ぶ。develop から呼ばれた時は `--report-only` で呼び、指摘は自分で直す。
-  - 設計書をコミットする。
-- [ ] **Step 2: 確かめる** — Task 3 Step 3 と同じコマンドを `skills/design` に向けて流す。
-- [ ] **Step 3: コミット** — `git commit -m "feat(forge): add the design skill"`
+- [ ] **Step 1: Write `SKILL.md` and the references.**
+  - Handle only what the trace table does not settle.
+  - Write down as far as "where and how it persists".
+  - Change the length of the design document by the size of the change.
+  - Write the combinations of data states (published state × save, delete × reference and so on) as a table that the design handles (G10).
+  - After writing, call `/forge:review-design <path>`. When called from develop, call it with `--report-only` and fix the findings yourself.
+  - Commit the design document.
+- [ ] **Step 2: Check** — Run the same command as Task 3 Step 3, pointed at `skills/design`.
+- [ ] **Step 3: Commit** — `git commit -m "feat(forge): add the design skill"`
 
 ### Task 5: `forge:plan`
 
-**Files:** Create: `plugins/forge/skills/plan/SKILL.md`、`references/1-tasks.md`
+**Files:** Create: `plugins/forge/skills/plan/SKILL.md`, `references/1-tasks.md`
 
 **Interfaces:**
-- Consumes: 設計書（Task 4）
-- Produces: `docs/forge/plans/YYYY-MM-DD-<topic>.md`。各タスクに `Trace rows: T-001, T-004` の行を持つ。冒頭に Global Constraints と Review Focus の節を持つ。
+- Consumes: the design document (Task 4)
+- Produces: `docs/forge/plans/YYYY-MM-DD-<topic>.md`. Each task has a line `Trace rows: T-001, T-004`. The top has the sections Global Constraints and Review Focus.
 
-- [ ] **Step 1: 書く。**
-  - 照合表の全部の ID が、どれかのタスクの `Trace rows` に入っているかを確かめる手順を書く。抜けていればタスクを足す。
-  - 動きを変えるなら、OpenAPI と資料の更新をタスクにする。
-  - ファイルはパスだけで示す。コミットの書き方はそのリポジトリに合わせる。
-  - 共通部品を変えるタスクには、使っている画面を確認の範囲として書く（G1）。
-  - 計画に書く確認の手順は、この環境で実行できるかを先に確かめる（G6）。
-  - 書いた後に `/forge:review-design` を呼ぶ。
-- [ ] **Step 2: 確かめる**（Task 3 Step 3 と同じ）
-- [ ] **Step 3: コミット** — `git commit -m "feat(forge): add the plan skill"`
+- [ ] **Step 1: Write.**
+  - Write the steps that check that every ID of the trace table is in the `Trace rows` of some task. If one is missing, add a task.
+  - If behavior changes, make the update of OpenAPI and the documents a task.
+  - Show files by path only. Write commit messages in the style of that repository.
+  - For a task that changes a shared component, write the screens that use it as the scope of verification (G1).
+  - Check first whether the verification steps written in the plan can be run in this environment (G6).
+  - After writing, call `/forge:review-design`.
+- [ ] **Step 2: Check** (the same as Task 3 Step 3)
+- [ ] **Step 3: Commit** — `git commit -m "feat(forge): add the plan skill"`
 
 ### Task 6: `forge:implement`
 
-**Files:** Create: `plugins/forge/skills/implement/SKILL.md`、`references/1-setup.md`、`2-implementer-prompt.md`、`3-reviewer-prompt.md`、`4-final-review.md`
+**Files:** Create: `plugins/forge/skills/implement/SKILL.md`, `references/1-setup.md`, `2-implementer-prompt.md`, `3-reviewer-prompt.md`, `4-final-review.md`
 
 **Interfaces:**
-- Consumes: 計画書（Task 5）
-- Produces: ブランチとコミット、`<run>/progress.md`（列：Task / Status / Commit / Trace rows）、`<run>/rulings.md`（列：ID / Decision / Reason / Task）
+- Consumes: the plan document (Task 5)
+- Produces: the branch and commits, `<run>/progress.md` (columns: Task / Status / Commit / Trace rows), `<run>/rulings.md` (columns: ID / Decision / Reason / Task)
 
-- [ ] **Step 1: 書く。**
-  - **1-setup**：`main`（既定のブランチ）の上なら新しいブランチを作る。worktree に手元のコミットが入っているかを確かめる。ローカル環境は setup の手順どおりに作る。DB を消す操作は、単独の時は聞く。develop の時は別の方法を採り、`gate.md` に積む。
-  - **2-implementer-prompt**：試験を先に書く。終わったら、試験を流したコミットの SHA を報告に書く。
-  - **3-reviewer-prompt**：照合表の該当する行と、Figma の値（寸法・色・文言）を受け取る。実装役の試験結果の SHA が今の HEAD と同じかを確かめる。その行に結びついた試験を自分で流す。差分の外も、その行に関わる所は読む。SuperPowers の「試験を流し直さない」には従わない。その理由（StoreBuddy で読むだけのレビューが全部通った）も英語で書く。
-  - **子エージェントへの説明**：渡す前に、ファイル・値・仕様と照らす。
-  - **4-final-review**：ブランチ全体を、いちばん能力の高いモデルでレビューし、直しは 1 回にまとめる。
-  - **G5**：実装役は、直す前のコードで試験が落ちることを記録する。守る仕組み（ロックなど）の試験は、仕組みを外すと落ちることを確かめる。レビュー役は、その記録があるかを見る。
-  - **G1**：レビュー役は、消した・変えた関数や部品を呼んでいる所を検索する。
-  - **G7**：データやコンテナを作ったり変えたりしたら、`ledger.md` に書く。
-  - **G11**：前のタスクのレビューで直された点を、次のタスクの指示書の「Lessons from earlier tasks」に入れる。指示書にないファイルを触る時は、`rulings.md` に理由を書く。
-  - **G8**：子エージェントの報告（試験の結果など）は、自分で流し直すか記録を見て確かめてから、事実として書く。
-  - 進み具合を `progress.md` に書き、そこから再開できるようにする。
-- [ ] **Step 2: 確かめる**（Task 3 Step 3 と同じ）
-- [ ] **Step 3: コミット** — `git commit -m "feat(forge): add the implement skill"`
+- [ ] **Step 1: Write.**
+  - **1-setup**: if on `main` (the default branch), create a new branch. Check that the local commits are in the worktree. Build the local environment exactly as the setup steps say. For an operation that deletes a DB, ask when alone. In develop, take another way and add it to `gate.md`.
+  - **2-implementer-prompt**: write the tests first. When done, write in the report the SHA of the commit on which the tests were run.
+  - **3-reviewer-prompt**: receive the matching trace table rows and the Figma values (sizes, colors, wording). Check that the SHA of the implementer's test results is the same as the current HEAD. Run the tests tied to those rows yourself. Also read outside the diff where it concerns those rows. Do not follow SuperPowers' "do not rerun the tests". Write the reason too, in English (in StoreBuddy, read-only reviews all passed).
+  - **Instructions to subagents**: before handing them over, check them against the files, values and spec.
+  - **4-final-review**: review the whole branch with the most capable model, and do the fixes in 1 batch.
+  - **G5**: the implementer records that the tests fail on the code before the fix. For a test of a protecting mechanism (a lock and so on), check that it fails when the mechanism is removed. The reviewer checks that this record exists.
+  - **G1**: the reviewer searches for the places that call the functions or components that were deleted or changed.
+  - **G7**: when data or containers are created or changed, write them in `ledger.md`.
+  - **G11**: put the points that the earlier task's review corrected into "Lessons from earlier tasks" in the next task's instructions. When touching a file that is not in the instructions, write the reason in `rulings.md`.
+  - **G8**: write a subagent's report (test results and so on) as fact only after rerunning it yourself or checking the record.
+  - Write progress in `progress.md`, so that work can resume from it.
+- [ ] **Step 2: Check** (the same as Task 3 Step 3)
+- [ ] **Step 3: Commit** — `git commit -m "feat(forge): add the implement skill"`
 
 ### Task 7: `forge:verify`
 
-**Files:** Create: `plugins/forge/skills/verify/SKILL.md`、`references/1-baseline.md`、`2-checks.md`、`3-targets.md`、`4-evidence.md`
+**Files:** Create: `plugins/forge/skills/verify/SKILL.md`, `references/1-baseline.md`, `2-checks.md`, `3-targets.md`, `4-evidence.md`
 
 **Interfaces:**
-- Consumes: `trace.md`、計画書、PR。`forge-guard.mjs check-head`（Task 2）
+- Consumes: `trace.md`, the plan document, the PR. `forge-guard.mjs check-head` (Task 2)
 - Produces:
-  - `<run>/evidence/<sha>/result.json`：`{"sha","status":"success|failure|pending","limits":[…],"checks":[…],"screens":[{"id":"T-001","target","device","os","result":"pass|fail|unverified","reason"}],"unverified":n}`
+  - `<run>/evidence/<sha>/result.json`: `{"sha","status":"success|failure|pending","limits":[…],"checks":[…],"screens":[{"id":"T-001","target","device","os","result":"pass|fail|unverified","reason"}],"unverified":n}`
   - `<run>/evidence/latest`
-  - 状態表示：`gh api repos/<o>/<r>/statuses/<sha> -f state=… -f context=forge/verify -f description=…`
-  - PR 本文の確認結果の欄（`<!-- forge:verify:start -->` と `<!-- forge:verify:end -->` の間を書き換える。マーカーは機械が読む）
+  - Commit status: `gh api repos/<o>/<r>/statuses/<sha> -f state=… -f context=forge/verify -f description=…`
+  - The verification results section of the PR body (rewrite what is between `<!-- forge:verify:start -->` and `<!-- forge:verify:end -->`. A machine reads the markers)
 
-- [ ] **Step 1: 書く。**
-  - **1-baseline**：基準のコミットを決める。`check-head` で手元の HEAD と PR の最新コミットを比べ、違えば取り込む。PR が無ければ、push 済みのリモートのブランチと比べる。push はしない。push されていなければ、状態表示を付けずに手元の記録だけを書き、そのことを報告する。
-  - **2-checks**：CI の定義と CLAUDE.md から、CI と同じ検査を組み立てて全部流す。変えた行のカバレッジを取る。試験件数の増減の理由を書く。落ちた試験は流し直すだけで済ませず、原因を調べる。
-  - **3-targets**：設計書 9.5 の表（Web／iOS シミュレーター／Android エミュレーター／Android 実機／iOS 実機）。毎回、端末と道具を探す（`adb devices`、`xcrun devicectl list devices`、Appium）。実機はアプリの画面が変わった時だけ使う。試しているアプリの外は操作しない。足りない準備は「未確認」の理由として書く。共有のブラウザの状態は元に戻す。
-  - **G6**：失敗や食い違いは、起きた環境（ブラウザの種類など）で再現を試す。確かめ方の限界を `result.json` の `limits` と PR 本文に書く。
-  - **G7**：main を取り込んでいたら、環境（マイグレーションなど）を作り直してから確かめる。
-  - **G4**：`success` になったら `gh pr ready` で PR を「レビュー可」にする（`pending` の時は関門の承認の後）。
-  - **4-evidence**：全画面 × 全状態を撮り、Figma と部品ごとに寸法を比べる。Figma のノードはリンクで示す。`forge/verify` の値は Global Constraints のとおり。最後に `check-head` をもう一度流し、`match` でなければ「未確認」として扱い、最初からやり直す。
-- [ ] **Step 2: 確かめる**（Task 3 Step 3 と同じ ＋ `grep -n 'forge/verify' plugins/forge/skills/verify/references/4-evidence.md` で、何が読むかの説明があること）
-- [ ] **Step 3: コミット** — `git commit -m "feat(forge): add the verify skill"`
+- [ ] **Step 1: Write.**
+  - **1-baseline**: decide the baseline commit. Compare the local HEAD with the latest commit of the PR using `check-head`, and pull in the new commits if they differ. If there is no PR, compare with the pushed remote branch. Do not push. If it is not pushed, write only the local record, without a commit status, and say so in the report.
+  - **2-checks**: build the CI-equivalent checks from the CI definition and CLAUDE.md, and run all of them. Get coverage for the changed lines. Write the reason for any increase or decrease in the number of tests. Do not just rerun a failed test; find the cause.
+  - **3-targets**: the table in design 9.5 (Web / iOS simulator / Android emulator / Android device / iOS device). At every run, look for devices and tools (`adb devices`, `xcrun devicectl list devices`, Appium). Use a real device only when the app's screen changed. Do not operate anything outside the app under test. Write the missing setup as the reason for "unverified". Put the state of any shared browser back as it was.
+  - **G6**: for a failure or a mismatch, try to reproduce it in the environment where it happened (the browser type and so on). Write the limits of how the check was done in the `limits` of `result.json` and in the PR body.
+  - **G7**: if main was merged in, rebuild the environment (migrations and so on) before checking.
+  - **G4**: when the status becomes `success`, make the PR "ready for review" with `gh pr ready` (when it is `pending`, after approval at the gate).
+  - **4-evidence**: take a screenshot of every screen × every state, and compare sizes with Figma part by part. Show the Figma nodes with links. The values of `forge/verify` are as in Global Constraints. At the end, run `check-head` once more, and if it is not `match`, treat the result as "unverified" and start over.
+- [ ] **Step 2: Check** (the same as Task 3 Step 3, plus: `grep -n 'forge/verify' plugins/forge/skills/verify/references/4-evidence.md` must show a note saying what reads it)
+- [ ] **Step 3: Commit** — `git commit -m "feat(forge): add the verify skill"`
 
-### Task 8: `finalize` をスキルに移して直す
+### Task 8: Move `finalize` into a skill and fix it
 
 **Files:**
-- Move: `plugins/forge/commands/finalize.md` → `plugins/forge/skills/finalize/SKILL.md`（`git mv`）。長い節は `references/` に分ける。
-- Modify: その中身
+- Move: `plugins/forge/commands/finalize.md` → `plugins/forge/skills/finalize/SKILL.md` (`git mv`). Split long sections into `references/`.
+- Modify: its contents
 
 **Interfaces:**
-- Consumes: `trace.md`・計画書（あれば）、`forge-guard.mjs`
-- Produces: push 済みのブランチと PR。本文の確認結果の欄は、Task 7 のマーカーを空のまま置く。
+- Consumes: `trace.md` and the plan document (if they exist), `forge-guard.mjs`
+- Produces: the pushed branch and the PR. The verification results section of the body gets Task 7's markers, left empty.
 
-- [ ] **Step 1: `git mv` して frontmatter に `name: finalize` を足す。** 呼び方 `/forge:finalize` が変わらないことを、`claude plugin validate plugins/forge --strict` で確かめる。
-- [ ] **Step 2: 直す**（設計書 10.3 の表のとおり）
-  - Step 0・1 の `/commit-commands:commit-push-pr` をやめる。forge 自身で、変えたファイルを名指しでコミットし、push して PR を作る。PR 本文は、`trace.md` があれば照合表から作る。無ければ差分から作る。
-  - **G4**：初めて push する前に、手元で CI と同じ検査を全部流す（CI の定義と CLAUDE.md から組み立てる。落ちたら直してから push）。PR は `gh pr create --draft` で作る。
-  - **G9**：PR 本文に「Differences from the design」（仮に決めたことを含む）と「Not touched by this PR」（マイグレーションなど）の節を持つ。
-  - **G1**：PR 本文の影響範囲は、`trace.md` の「Shared code touched」から書く。
-  - 3-3 の `git add .`（今の 711 行）を、ファイルを名指しする形にする。
-  - security-review の Medium/Low は、`<run>/active` がある時は `gate.md` に積み、止まらない。
-  - 直しを push した後、`<run>/active` があれば、`forge:verify` に戻すことを書く。
-  - 単独で呼ばれた時の今の流れ（code-review のループ、deferred のコメントなど）は残す。
-- [ ] **Step 3: 確かめる** — Run: `claude plugin validate plugins/forge --strict && node scripts/check-marketplace.mjs && ! grep -n 'git add \.' -r plugins/forge/skills/finalize` / Expected: 成功し、`git add .` が 0 行
-- [ ] **Step 4: コミット** — `git commit -m "refactor(forge): move finalize into a skill and drop the commit-commands dependency"`
+- [ ] **Step 1: Run `git mv` and add `name: finalize` to the frontmatter.** Check with `claude plugin validate plugins/forge --strict` that the way to call it, `/forge:finalize`, does not change.
+- [ ] **Step 2: Fix it** (as in the table of design 10.3)
+  - Drop `/commit-commands:commit-push-pr` in Step 0 and 1. forge itself commits the changed files by name, pushes, and creates the PR. Build the PR body from the trace table if `trace.md` exists. If not, build it from the diff.
+  - **G4**: before the first push, run every CI-equivalent check locally (build them from the CI definition and CLAUDE.md. If one fails, fix it before pushing). Create the PR with `gh pr create --draft`.
+  - **G9**: give the PR body the sections "Differences from the design" (including what was decided provisionally) and "Not touched by this PR" (migrations and so on).
+  - **G1**: write the impact section of the PR body from "Shared code touched" in `trace.md`.
+  - Change the `git add .` in 3-3 (now at line 711) to a form that names the files.
+  - For Medium/Low findings of security-review, when `<run>/active` exists, add them to `gate.md` and do not stop.
+  - After pushing a fix, if `<run>/active` exists, write that it goes back to `forge:verify`.
+  - Keep today's flow when called alone (the code-review loop, the deferred comment and so on).
+- [ ] **Step 3: Check** — Run: `claude plugin validate plugins/forge --strict && node scripts/check-marketplace.mjs && ! grep -n 'git add \.' -r plugins/forge/skills/finalize` / Expected: success, and 0 lines of `git add .`
+- [ ] **Step 4: Commit** — `git commit -m "refactor(forge): move finalize into a skill and drop the commit-commands dependency"`
 
-### Task 9: `watch` をスキルに移して直す
+### Task 9: Move `watch` into a skill and fix it
 
-**Files:** Move: `plugins/forge/commands/watch.md` → `plugins/forge/skills/watch/SKILL.md`（＋必要なら `references/`）
+**Files:** Move: `plugins/forge/commands/watch.md` → `plugins/forge/skills/watch/SKILL.md` (plus `references/` if needed)
 
-- [ ] **Step 1: `git mv` して `name: watch` を足す。**
-- [ ] **Step 2: 直す**（設計書 10.4 と 15 章 Q4 のとおり）
-  - `git add .`（今の 527・542 行）を、ファイルを名指しする形にする。
-  - push したら、`<run>/active` があれば `forge:verify` に戻す。
-  - 終わる前に `check-head` を流し、`match` でなければ「Ready to merge」と言わない。
-  - `<run>/active` がある時は、人を待つもの（承認待ちの CI、人のレビュー、どう直すか分からない指摘）を `gate.md` に積み、問題の数に入れない。どう直すか分からない指摘には、スレッドで質問を返したうえで積む。
-  - スレッドに返信してから解決にする今の流れは残す。
-  - **G12**：監視の時間切れや張り直しの報告は、前回から変わった所だけを書く。
-- [ ] **Step 3: 確かめる**（Task 8 Step 3 と同じものを `skills/watch` に向けて）
-- [ ] **Step 4: コミット** — `git commit -m "refactor(forge): move watch into a skill and re-verify after each push"`
+- [ ] **Step 1: Run `git mv` and add `name: watch`.**
+- [ ] **Step 2: Fix it** (as in design 10.4 and chapter 15 Q4)
+  - Change the `git add .` (now at lines 527 and 542) to a form that names the files.
+  - After a push, if `<run>/active` exists, go back to `forge:verify`.
+  - Before ending, run `check-head`, and if it is not `match`, do not say "Ready to merge".
+  - When `<run>/active` exists, add the things that wait for a person (CI waiting for approval, a human review, a review comment whose fix is unclear) to `gate.md`, and do not count them as problems. For a review comment whose fix is unclear, first reply in the thread with a question, and then add it.
+  - Keep today's flow that replies to the thread and then resolves it.
+  - **G12**: in the report when the watch times out or is set up again, write only what changed from last time.
+- [ ] **Step 3: Check** (the same as Task 8 Step 3, pointed at `skills/watch`)
+- [ ] **Step 4: Commit** — `git commit -m "refactor(forge): move watch into a skill and re-verify after each push"`
 
 ### Task 10: `forge:retro`
 
-**Files:** Create: `plugins/forge/skills/retro/SKILL.md`、`references/1-collect.md`、`2-analyze.md`、`3-report.md`
+**Files:** Create: `plugins/forge/skills/retro/SKILL.md`, `references/1-collect.md`, `2-analyze.md`, `3-report.md`
 
 **Interfaces:**
-- Consumes: run の記録一式、PR（コミット、レビュー、返信、`forge/verify` の履歴：`gh api repos/<o>/<r>/commits/<sha>/statuses`）、Claude Code の会話記録（あれば）
-- Produces: `<run>/retro.md`、PR のコメント（マーカー `<!-- forge:retro -->`。1 つを書き換える）
+- Consumes: all the records of the run, the PR (commits, reviews, replies, the history of `forge/verify`: `gh api repos/<o>/<r>/commits/<sha>/statuses`), and the Claude Code conversation log (if there is one)
+- Produces: `<run>/retro.md`, and a PR comment (marker `<!-- forge:retro -->`. Rewrite that 1 comment)
 
-- [ ] **Step 1: 書く。**
-  - 数えるものは設計書 9.6 のとおり。それぞれ何をどう数えたかを書く。
-  - 起きた問題ごとに、「どの工程で止められたか」「なぜ止まらなかったか」を書く。
-  - 直し案を出す（スキル、CLAUDE.md、記憶）。直すのは承認の後。
-  - PR のコメントには、数と、GitHub と記録から分かることだけを載せる。会話記録から拾ったことは件数だけにし、文面を引用しない。
-  - 単独で呼ばれた時は、コメントする前に聞く。
-  - 会話記録が読めない AI でも動く。
-  - **G12**：記録を全部読んでから数を出す。読めなかったもの（会話記録の要約しか無い部分など）は、そう書く。
-- [ ] **Step 2: 確かめる**（Task 3 Step 3 と同じ）
-- [ ] **Step 3: コミット** — `git commit -m "feat(forge): add the retro skill"`
+- [ ] **Step 1: Write.**
+  - What to count is as in design 9.6. For each one, write what was counted and how.
+  - For each problem that happened, write "in which step it could have been stopped" and "why it was not stopped".
+  - Propose fixes (skills, CLAUDE.md, memory). Fix only after approval.
+  - The PR comment holds only the numbers, and what can be learned from GitHub and the records. For what was picked up from the conversation log, give only the count, and do not quote the text.
+  - When called alone, ask before commenting.
+  - It works even on an AI that cannot read the conversation log.
+  - **G12**: give the numbers only after reading all the records. Say what could not be read (a part where only a summary of the conversation log exists, and so on).
+- [ ] **Step 2: Check** (the same as Task 3 Step 3)
+- [ ] **Step 3: Commit** — `git commit -m "feat(forge): add the retro skill"`
 
 ### Task 11: `forge:develop`
 
-**Files:** Create: `plugins/forge/skills/develop/SKILL.md`、`references/1-run.md`、`2-gate.md`、`3-resume.md`
+**Files:** Create: `plugins/forge/skills/develop/SKILL.md`, `references/1-run.md`, `2-gate.md`, `3-resume.md`
 
 **Interfaces:**
-- Consumes: Task 3〜10 のスキル、`forge-guard.mjs`
-- Produces: `<run>/active`・`stage`・`gate.md`・`approval` を書く。`gate.md` の節は Provisional decisions / Links not opened / Unverified / Rulings / Waiting on people / Blocked actions。
+- Consumes: the skills of Tasks 3 to 10, `forge-guard.mjs`
+- Produces: writes `<run>/active`, `stage`, `gate.md` and `approval`. The sections of `gate.md` are Provisional decisions / Links not opened / Unverified / Rulings / Waiting on people / Blocked actions.
 
-- [ ] **Step 1: 書く。**
-  - **冒頭**：このスキルを呼んだことを、commit・push・PR 作成・返信・`forge/verify` を付けることの承認として扱う。書き戻しとマージは含めない。
-  - **1-run**：`findActiveRuns` で、ほかに動いている run が無いかを見る（あれば知らせて止まる）。`.forge/.gitignore` と `active` を作る。trace → design → plan → implement → finalize → verify → watch を順に呼び、`stage` を書き換える。watch の後に `check-head` が `match` でなければ verify に戻る。
-  - **2-gate**：関門で渡すもの（確かめた SHA、`gate.md`、確認結果と画面）を報告し、ターンを終える。承認されたら `approval` を書き、`forge/verify` を必要なら `success` にする。そのうえで Figma・Outline に書き戻し、開けなかったリンクを PR 本文に足す。「マージの後に `/forge:retro` を呼ぶ」と伝え、`active` を消す。直しを頼まれたら、その行から作り直す（`stage` を design に戻す）。会話で「マージして」と言われた時だけマージし、続けて retro を流す。
-  - **3-resume**：要約の後や別のセッションでは、`progress.md`・`stage`・`gate.md` から再開する。
-  - 進み具合は、聞かれる前に報告する。自動モードで止められた作業は `gate.md` に積む。
-  - **G3**（2-gate の書き戻し）：書き換える前に、当たった所を「置き換える／同じ語だが別のもの／昔の文の引用」に分けた一覧を作る。書いた後に、表示を画面で確かめる（Figma は撮影、Outline は埋め込みが表示されるか）。同じことを書いているほかの文書も探す。
-  - **G2**（2-gate）：範囲の外の差や不具合は、追いかける先（Issue の下書き）を関門で出す。Issue を作るのは承認の後。
-  - **G7**（2-gate）：`ledger.md` の、作った・変えたデータとコンテナを関門で示し、戻すか残すかを聞く。
-- [ ] **Step 2: 確かめる**（Task 3 Step 3 と同じ）
-- [ ] **Step 3: コミット** — `git commit -m "feat(forge): add the develop skill"`
+- [ ] **Step 1: Write.**
+  - **Top of the file**: treat the call of this skill as approval for commit, push, PR creation, replies, and putting `forge/verify` on a commit. Write back and merging are not included.
+  - **1-run**: use `findActiveRuns` to see whether another run is active (if so, tell the person and stop). Create `.forge/.gitignore` and `active`. Call trace → design → plan → implement → finalize → verify → watch in order, and rewrite `stage`. If `check-head` after watch is not `match`, go back to verify.
+  - **2-gate**: report what is handed over at the gate (the verified SHA, `gate.md`, the verification results and the screens) and end the turn. When approved, write `approval`, and set `forge/verify` to `success` if needed. After that, write back to Figma and Outline, and add the links that could not be opened to the PR body. Say "call `/forge:retro` after the merge", and remove `active`. If fixes are requested, redo from that row (put `stage` back to design). Merge only when told "merge it" in the conversation, and run retro right after.
+  - **3-resume**: after a summary, or in another session, resume from `progress.md`, `stage` and `gate.md`.
+  - Report progress before being asked. Add work stopped in auto mode to `gate.md`.
+  - **G3** (the write back in 2-gate): before rewriting, make a list of the hits, split into "replace / same word but a different thing / quote of an old sentence". After writing, check the display on screen (a screenshot for Figma, and whether the embed is displayed for Outline). Also look for other documents that say the same thing.
+  - **G2** (2-gate): for a difference or a bug outside the scope, hand over at the gate where to follow it up (a draft Issue). The Issue is created after approval.
+  - **G7** (2-gate): show at the gate the data and containers that were created or changed in `ledger.md`, and ask whether to restore them or keep them.
+- [ ] **Step 2: Check** (the same as Task 3 Step 3)
+- [ ] **Step 3: Commit** — `git commit -m "feat(forge): add the develop skill"`
 
-### Task 12: `review-design` を直す
+### Task 12: Fix `review-design`
 
 **Files:**
-- Modify: `plugins/forge/skills/review-design/SKILL.md`（3・9・52 行の superpowers 前提）、`references/2-review.md`
-- Create: `plugins/forge/evals/13-forge-spec-trace/`（`case.yaml`・`fixture.sh`・`prompt.md`・`graders/`。01 の形をまねる）
+- Modify: `plugins/forge/skills/review-design/SKILL.md` (the SuperPowers assumption at lines 3, 9 and 52), `references/2-review.md`
+- Create: `plugins/forge/evals/13-forge-spec-trace/` (`case.yaml`, `fixture.sh`, `prompt.md`, `graders/`. Copy the shape of 01)
 
-- [ ] **Step 1: 評価のケースを書く。** fixture は `docs/forge/specs/` に、照合表の ID `T-002` が設計のどこにも出てこない設計書を置く。grader は「`T-002` が抜けていると指摘する」と「Ready と判定しない」。
-- [ ] **Step 2: 確かめる** — Run: `node plugins/forge/evals/check-patterns.mjs` / Expected: PASS
-- [ ] **Step 3: 直す。**
-  - 説明文と例を、forge と SuperPowers の両方の設計書を読めるように変える。
-  - 確かめる項目を足す：照合表の全 ID が設計・計画に入っているか、入力の上限とエラー応答、OpenAPI・資料の更新のタスク、データの状態の組み合わせ（G10）、共通部品の影響範囲（G1）。
-- [ ] **Step 4: 確かめる** — Run: `node plugins/forge/evals/check-patterns.mjs && claude plugin validate plugins/forge --strict` / Expected: PASS
-- [ ] **Step 5: コミット** — `git commit -m "feat(forge): review forge specs and check trace coverage"`
+- [ ] **Step 1: Write the eval case.** The fixture puts in `docs/forge/specs/` a design document in which the trace table ID `T-002` appears nowhere in the design. The graders are "points out that `T-002` is missing" and "does not judge it Ready".
+- [ ] **Step 2: Check** — Run: `node plugins/forge/evals/check-patterns.mjs` / Expected: PASS
+- [ ] **Step 3: Fix it.**
+  - Change the description and the examples so that it can read the design documents of both forge and SuperPowers.
+  - Add things to check: whether every ID of the trace table is in the design and plan, the input limits and error responses, the tasks for updating OpenAPI and the documents, the combinations of data states (G10), and the impact scope of shared components (G1).
+- [ ] **Step 4: Check** — Run: `node plugins/forge/evals/check-patterns.mjs && claude plugin validate plugins/forge --strict` / Expected: PASS
+- [ ] **Step 5: Commit** — `git commit -m "feat(forge): review forge specs and check trace coverage"`
 
-### Task 13: `review-pr` を直す
+### Task 13: Fix `review-pr`
 
-**Files:** Modify: `plugins/forge/skills/review-pr/SKILL.md`、`references/1-investigate.md`（1.3）、`references/3-verify.md`
+**Files:** Modify: `plugins/forge/skills/review-pr/SKILL.md`, `references/1-investigate.md` (1.3), `references/3-verify.md`
 
-- [ ] **Step 1: 直す。**
-  - 1.3 で、Issue の中のリンクを全部開き、リンク一覧を作る（`forge:trace` の 1-links と同じ規則を、このスキルの言葉で書く。共有ファイルは作らない）。
-  - 実機は、初回の準備ができていれば AI が操作する（`SKILL.md` の冒頭の、人に渡すものの一覧も直す）。
-  - PR に `forge/verify` があれば使う。ただし、付いている SHA が PR の最新コミットと同じかを先に確かめる。
-- [ ] **Step 2: 確かめる** — Run: `node plugins/forge/evals/check-patterns.mjs && claude plugin validate plugins/forge --strict`
-- [ ] **Step 3: コミット** — `git commit -m "feat(forge): open every issue link and drive real devices in review-pr"`
+- [ ] **Step 1: Fix it.**
+  - In 1.3, open every link in the Issue and build the link list (write the same rules as 1-links of `forge:trace` in this skill's own words. Do not create a shared file).
+  - A real device is operated by the AI if the first-time setup is done (also fix the list of what is handed to a person at the top of `SKILL.md`).
+  - If the PR has `forge/verify`, use it. But first check that the SHA it is attached to is the same as the latest commit of the PR.
+- [ ] **Step 2: Check** — Run: `node plugins/forge/evals/check-patterns.mjs && claude plugin validate plugins/forge --strict`
+- [ ] **Step 3: Commit** — `git commit -m "feat(forge): open every issue link and drive real devices in review-pr"`
 
-### Task 14: manifest と README
+### Task 14: The manifests and the READMEs
 
-**Files:** Modify: 3 つの manifest、`README.md`・`README.ja.md`・`README.zh-CN.md`（ルートと `plugins/forge/` の計 6 つ）
+**Files:** Modify: the 3 manifests, `README.md`, `README.ja.md` and `README.zh-CN.md` (6 in all: at the root and in `plugins/forge/`)
 
-- [ ] **Step 1: 直す。**
-  - manifest の `description` と `keywords`（`develop`・`trace`・`verify`・`retro` を足す）を、3 つとも同じに変える。
-  - README（6 つとも同じ内容）：
-    - スキルの一覧と、単独での呼び方・通しでの呼び方
-    - 止まるのはマージの前だけ、ということ
-    - 生成物の置き場所
-    - 実機の初回の準備（Android・iOS）と、試験用の端末を使う前提
-    - ブランチ保護の設定のしかた（`forge/verify` と人のレビュー）
-    - 出典：SuperPowers v7.1.0（MIT）
-    - 依存の表から `commit-commands` を外す
-  - ルートの README の「What works where」に、新しいスキルとフックの行を足す。確かめたものと未確認のものを分けて書く。
-- [ ] **Step 2: 確かめる** — Run: `node scripts/check-marketplace.mjs && node --test scripts/ && claude plugin validate . --strict` / Expected: すべて成功
-- [ ] **Step 3: コミット** — `git commit -m "docs(forge): document the develop skills in all three languages"`
+- [ ] **Step 1: Fix them.**
+  - Change the `description` and `keywords` of the manifests (add `develop`, `trace`, `verify` and `retro`) to the same values in all 3.
+  - The READMEs (the same content in all 6):
+    - The list of skills, how to call each alone, and how to call them chained
+    - That it stops only before the merge
+    - Where the outputs go
+    - The first-time setup of real devices (Android and iOS), and the assumption that test devices are used
+    - How to set up branch protection (`forge/verify` and a human review)
+    - Source: SuperPowers v7.1.0 (MIT)
+    - Remove `commit-commands` from the dependency table
+  - In the root README's "What works where", add rows for the new skills and the hooks. Separate what was confirmed from what is unverified.
+- [ ] **Step 2: Check** — Run: `node scripts/check-marketplace.mjs && node --test scripts/ && claude plugin validate . --strict` / Expected: all succeed
+- [ ] **Step 3: Commit** — `git commit -m "docs(forge): document the develop skills in all three languages"`
 
-### Task 15: 全体の確認と、実際に呼んで試す
+### Task 15: Overall checks, and trying the skills for real
 
-- [ ] **Step 1: 自動の確認を全部流す** — Run: `claude plugin validate . --strict && claude plugin validate plugins/forge --strict && node scripts/check-marketplace.mjs && node --test scripts/ plugins/forge/hooks/ && node plugins/forge/evals/check-patterns.mjs` / Expected: すべて成功
-- [ ] **Step 2: `version` を 3 つの manifest で同じ値に上げ（2.2.0 → 3.0.0。commands を skills に移し、依存を外すため）、コミットして push する。**
-- [ ] **Step 3: `/reload-plugins` の後、キャッシュに読み込まれた中身が手元と同じかを確かめる** — Run: `diff -r plugins/forge/skills ~/.claude/plugins/cache/trywith-dev/forge/3.0.0/skills` / Expected: 差分なし
-- [ ] **Step 4: 試験用のリポジトリで、小さな Issue に対して `/forge:develop` を流す。** 確かめること：
-  - 関門まで止まらずに進む。
-  - `forge/verify` が PR の最新コミットに付く。
-  - 関門の前にコミットを 1 つ足すと、確認がやり直される。
-  - 承認の前の `gh pr merge` が拒まれる。
-  - `/forge:retro` が PR にコメントを書く。
-  - 結果は、コミットの SHA と一緒に記録する。
-  - [照らし合わせの表](../specs/2026-12-21-forge-develop-coverage.md) の G1〜G12 が、それぞれどのスキルのどの節に入ったかを一覧にして、表に書き足す。
+- [ ] **Step 1: Run all the automatic checks** — Run: `claude plugin validate . --strict && claude plugin validate plugins/forge --strict && node scripts/check-marketplace.mjs && node --test scripts/ plugins/forge/hooks/ && node plugins/forge/evals/check-patterns.mjs` / Expected: all succeed
+- [ ] **Step 2: Raise `version` to the same value in the 3 manifests (2.2.0 → 3.0.0; because commands move to skills and a dependency is removed), then commit and push.**
+- [ ] **Step 3: After `/reload-plugins`, check that what was loaded into the cache is the same as the local copy** — Run: `diff -r plugins/forge/skills ~/.claude/plugins/cache/trywith-dev/forge/3.0.0/skills` / Expected: no differences
+- [ ] **Step 4: In a test repository, run `/forge:develop` on a small Issue.** What to check:
+  - It goes on without stopping until the gate.
+  - `forge/verify` is put on the latest commit of the PR.
+  - If 1 commit is added before the gate, the verification is redone.
+  - `gh pr merge` before approval is refused.
+  - `/forge:retro` writes a comment on the PR.
+  - Record the result together with the SHA of the commit.
+  - List which section of which skill each of G1–G12 in [the coverage table](../specs/2026-12-21-forge-develop-coverage.md) went into, and add it to the table.

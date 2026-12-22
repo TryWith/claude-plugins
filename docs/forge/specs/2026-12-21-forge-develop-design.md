@@ -1,447 +1,446 @@
-# forge：Issue から PR・振り返りまでを受け持つスキル群 設計書
+# forge: Design for the Skills That Take an Issue Through to a PR and a Retrospective
 
-- 日付：2026-12-21
-- 状態：レビュー待ち（実装はまだ始めない）
-- 対象：`plugins/forge`（Plugin 名は `forge` のまま。マーケットプレイスは `trywith-dev`）
-- 全体の流れの図：[forge-develop-flow.drawio](forge-develop-flow.drawio)
-- 参考にした上流：SuperPowers（obra/superpowers）**v7.1.0**（GitHub のタグ v7.1.0、MIT License）。手元のキャッシュ 7.0.2 ではなく、v7.1.0 のソースを読んで書いた。
+- Date: 2026-12-21
+- Status: waiting for review (implementation has not started)
+- Target: `plugins/forge` (the plugin stays named `forge`; the marketplace is `trywith-dev`)
+- Diagram of the whole flow: [forge-develop-flow.drawio](forge-develop-flow.drawio)
+- Upstream used as reference: SuperPowers (obra/superpowers) **v7.1.0** (GitHub tag v7.1.0, MIT License). I read the v7.1.0 source, not the 7.0.2 in the local cache.
 
 ---
 
-## 1. 目的と、なぜ作るか
+## 1. Purpose, and why we build it
 
-forge に、Issue の確認 → 設計 → 計画 → 実装 → 確認 → PR → 指摘への対応 → 振り返り、までを受け持つスキルを足す。工程ごとに単独で呼べるスキルと、全部を順につなぐスキル `forge:develop` の 2 段にする。
+We add skills to forge that take work from checking the Issue → design → plan → implementation → verification → PR → handling review comments → retrospective. There are 2 levels: one skill per step that can be called alone, and one skill, `forge:develop`, that chains them all in order.
 
-ねらいは手順の自動化そのものではない。StoreBuddy の 2 つの PR（#1166、#1165／Issue #490）で実際に起きた問題を、起きた工程の中で止めることにある。2 つのセッションの終盤の反省では、#1166 で 47 件、#1165 で 40 件の問題が挙がった（反省の表の行を数えた）。繰り返し起きていたのは次の 4 つ。
+The aim is not to automate the steps for their own sake. The aim is to stop the problems that really happened in 2 StoreBuddy PRs (#1166 and #1165 / Issue #490), inside the step where they happened. In the post-mortems at the end of the 2 sessions, #1166 had 47 problems and #1165 had 40 (I counted the rows of the post-mortem tables). These 4 problems kept coming back.
 
-| 起きたこと | 具体的に |
+| What happened | In detail |
 |---|---|
-| 照合が後回し | Figma の全ページ・全状態、Outline、OpenAPI、DBML との 1 件ずつの照合を、設計の前に済ませなかった。人に 3 回聞かれてからやり直した。Figma を 1 ページしか見ずに「403 の枠は無い」とした。403/404 を、仕様を確かめずに不具合と呼んだ |
-| 「確認済み」がどの版の話か分からない | 古いコミットで確かめた結果や、試験が通ったことを、最新の版を画面で確かめたように扱った。「マージ可」と答えた後で未確認が見つかった。24 状態のうち 3 つしか見なかった。試験件数が 4,911 → 4,858 に減った理由を説明しなかった。PR の後に見た目の直しが 4 回続いた |
-| 子エージェントのレビューが読むだけ | レビュー役に Figma の値も設計書も渡さず、試験も流させなかった。どのタスクも「指摘なし」で通った。子エージェントへの説明に事実の誤りがあった |
-| 人の判断が要る所の扱い | 資料の直しや承認を後回しにした。Stop フックに押されて承認の前に PR を作った。自動モードで拒否された作業を黙って飛ばした。人のレビューの前にマージした。返信せずにスレッドを解決にした |
+| Cross-checking was put off | The item-by-item cross-check against every page and state in Figma, and against Outline, OpenAPI and DBML, was not done before the design. It was redone only after a person asked 3 times. Only 1 Figma page was read, and the answer was "there is no 403 frame". 403/404 responses were called bugs without checking the spec |
+| It is unclear which version "verified" refers to | Results checked on an old commit, or the fact that tests passed, were treated as if the latest version had been checked on screen. "OK to merge" was answered, and then unverified items turned up. Only 3 of 24 states were looked at. The drop in test count from 4,911 to 4,858 was not explained. 4 rounds of visual fixes followed after the PR |
+| Subagent reviews only read | The reviewer was given neither the Figma values nor the design document, and was not made to run the tests. Every task passed with "no findings". The instructions given to a subagent contained factual errors |
+| Handling of places that need human judgment | Fixing the documents and getting approval were put off. A PR was created before approval, pushed along by the Stop hook. Work that auto mode had refused was skipped silently. A PR was merged before the human review. A thread was resolved without a reply |
 
-## 2. ゴール・非ゴール・アンチゴール
+## 2. Goals, non-goals and anti-goals
 
-**ゴール**
-- どのリポジトリでも使える、汎用のスキルにする。照合の相手や確認の手順は、実行のたびに Issue・CLAUDE.md・docs・CI の定義から探す。
-- SuperPowers が入っていなくても動く。
-- 各スキルは単独で呼べる。`forge:develop` でつないだ時は、人が関わらずに開発が最後まで進む。止まるのはマージの前の 1 か所だけ。
-- 上の 4 つの問題を、指示文だけでなく仕組み（GitHub の状態表示とフック）でも止める。
-- 最後に、記録をもとにした分析・振り返りを出す。
+**Goals**
+- Make the skills general, so they work in any repository. What to cross-check against and how to verify are found at every run, from the Issue, CLAUDE.md, the docs and the CI definition.
+- Work even when SuperPowers is not installed.
+- Each skill can be called alone. When chained with `forge:develop`, development runs to the end with no human involved. It stops in only 1 place: before the merge.
+- Stop the 4 problems above with mechanisms (GitHub's commit status and hooks), not only with written instructions.
+- At the end, produce an analysis and retrospective based on the records.
 
-**非ゴール**
-- リポジトリごとの設定ファイルは作らない。
-- forge はマージしない。
-- GitHub 以外の置き場所（GitLab など）での `forge/verify` の状態表示。手元の記録だけで動けばよい。
+**Non-goals**
+- We do not create a settings file for each repository.
+- forge does not merge.
+- Showing the `forge/verify` commit status on hosts other than GitHub (GitLab and so on). It is enough that it works from the local records alone.
 
-**アンチゴール（動いても失敗とみなすもの）**
-- 前のコミットでの確認結果が、新しいコミットの「確認済み」として扱われる。
-- 人の承認の前に、マージや Figma・Outline への書き戻しが起きる。
-- 開けなかったリンクや確かめられなかった画面が、黙って飛ばされる（「無いもの」として扱われる）。
-- SuperPowers の文章を写して持つ（本家の更新から遅れていく）。
+**Anti-goals (things that count as failures even if the flow runs)**
+- The result checked on an earlier commit is treated as "verified" for a new commit.
+- A merge, or a write back to Figma or Outline, happens before a human approves.
+- A link that could not be opened, or a screen that could not be checked, is silently skipped (treated as "does not exist").
+- SuperPowers' text is copied and kept (it then falls behind upstream updates).
 
-## 3. 制約
+## 3. Constraints
 
-- このリポジトリの決まり（`CLAUDE.md`）に従う。
-  - ビルドは無い。
-  - スキルは `plugins/forge/skills/<skill>/SKILL.md` に置き、frontmatter の `name` をディレクトリ名と同じにする。`references/` はそのスキル専用で、共有のライブラリは作らない。
-  - スキルの文章は英語で書き、会話の言語で出力する。日本語の文字列をスキルに直接書かない。機械が読む文字列（マーカー、状態表示の名前など）は、定義する場所に「何が読むか」を書く。
-  - manifest は 3 つあり、`node scripts/check-marketplace.mjs` で同じ内容に保つ。
-  - README は 3 か国語（`README.md`・`README.ja.md`・`README.zh-CN.md`）を同時に直す。
-  - ライセンスは Apache-2.0 のまま。
-- SuperPowers は MIT License。文章は写さず、考え方だけを取り込んで forge の言葉で書き直す。README に出典（SuperPowers v7.1.0）を書く。
-- 実行されるコードは、forge に初めて入る（フックと確認用のスクリプト）。`node --test` で試験を付ける。
+- Follow this repository's rules (`CLAUDE.md`).
+  - There is no build.
+  - Put skills at `plugins/forge/skills/<skill>/SKILL.md`, with the frontmatter `name` equal to the directory name. `references/` belongs to that skill alone. Do not create a shared library.
+  - Write skill text in English and output in the conversation's language. Do not write Japanese strings directly in a skill. For a string that a machine reads (a marker, the name of a commit status and so on), say where it is defined what reads it.
+  - There are 3 manifests. Keep them the same with `node scripts/check-marketplace.mjs`.
+  - Change the READMEs in all 3 languages at the same time (`README.md`, `README.ja.md`, `README.zh-CN.md`).
+  - Keep the license as Apache-2.0.
+- SuperPowers is under the MIT License. Do not copy its text. Take in only the ideas and rewrite them in forge's own words. State the source (SuperPowers v7.1.0) in the README.
+- Code that gets executed comes into forge for the first time (the hooks and a verification script). Add tests with `node --test`.
 
-## 4. 考えた作り方と、選んだもの
+## 4. The approaches we considered, and the one we chose
 
-| 案 | 中身 | 良い所 | 弱い所 |
+| Option | What it is | Strength | Weakness |
 |---|---|---|---|
-| A. 指示文と小さなスクリプト | SuperPowers と同じ作り。決まりは指示文で守らせる | 単純。どの AI でもある程度動く | 前の 2 つの PR では、指示文があっても失敗が起きた |
-| **B. A ＋ 仕組みの歯止め（採用）** | A に加えて、GitHub の状態表示とフックで 2 つの失敗を止める | 繰り返し起きた失敗を仕組みで止められる | フックは Claude Code でしか効かない。実行されるコードの試験が要る |
-| C. Workflow で順番を固定 | 子エージェントの流れを台本で固定する | 順番が崩れない | 実行のたびに確認が要り、費用も大きい |
+| A. Instructions and a small script | The same build as SuperPowers. The rules are kept by written instructions | Simple. Works to some extent on any AI | In the 2 earlier PRs, failures happened even with instructions |
+| **B. A plus mechanical safeguards (chosen)** | On top of A, GitHub's commit status and hooks stop 2 of the failures | Failures that kept repeating are stopped by a mechanism | Hooks work only in Claude Code. Code that gets executed needs tests |
+| C. Fix the order with a Workflow | A script fixes the flow of subagents | The order does not break | It needs a check at every run, and costs a lot |
 
-B を選んだ（ユーザーが選んだ）。Claude Code 以外でも効くように、歯止めの主役を GitHub の側に置き、フックは Claude Code での「もう一段」とする（7 章）。
+We chose B (the user chose it). So that it also works outside Claude Code, the main safeguard sits on the GitHub side, and the hooks are one more layer in Claude Code (chapter 7).
 
-SuperPowers の扱いの案（必須にする／写しを持つ／考え方を取り込んで書き直す）からは、「書き直す」を選んだ（ユーザーの指示「superpowers なしで動くように」）。
+Among the options for handling SuperPowers (make it required / keep a copy / take in the ideas and rewrite), we chose "rewrite" (the user's instruction: "make it work without superpowers").
 
-## 5. 全体の流れ
+## 5. The whole flow
 
-流れの順番は SuperPowers v7.1.0 に合わせ、各工程に StoreBuddy の問題への手当てを足す。図は [forge-develop-flow.drawio](forge-develop-flow.drawio)。
+The order of the flow follows SuperPowers v7.1.0, and each step adds a countermeasure for the StoreBuddy problems. The diagram is [forge-develop-flow.drawio](forge-develop-flow.drawio).
 
-| 順 | スキル | 元にした SuperPowers | forge で足すこと |
+| Step | Skill | Based on this SuperPowers skill | What forge adds |
 |---|---|---|---|
-| 0 | `forge:trace`（新規） | なし | Issue のリンクを全部開く。リンク一覧と照合表を作る |
-| 1 | `forge:design`（新規）→ `forge:review-design` | brainstorming | 照合表を入力にする。入力の上限とエラー応答まで書く |
-| 2 | `forge:plan`（新規）→ `forge:review-design` | writing-plans | 各タスクに、満たす照合表の行を書く |
-| 3 | `forge:implement`（新規） | subagent-driven-development、test-driven-development、using-git-worktrees | レビュー役に照合表の行と Figma の値を渡し、試験を流させる |
-| 4 | `forge:finalize`（既存を直す） | finishing-a-development-branch | 手元で CI と同じ検査を全部流してから push し、下書き（draft）の PR を作る。本文は照合表から作る。code-review・security-review の直し |
-| 5 | `forge:verify`（新規） | verification-before-completion | PR の最新コミットで全画面 × 全状態を確かめる。SHA 付きの記録、`forge/verify`、PR 本文の確認結果 |
-| 6 | `forge:watch`（既存を直す） | receiving-code-review | 直して push したら、確認をやり直す |
-| — | 関門（マージの前） | なし | 止まるのはここだけ |
-| 7 | `forge:retro`（新規） | なし | 記録をもとにした分析・振り返り |
-| — | `forge:develop`（新規） | なし | 0〜7 を順につなぐ |
+| 0 | `forge:trace` (new) | none | Open every link in the Issue. Build the link list and the trace table |
+| 1 | `forge:design` (new) → `forge:review-design` | brainstorming | Take the trace table as input. Write down input limits and error responses |
+| 2 | `forge:plan` (new) → `forge:review-design` | writing-plans | In each task, write the trace table rows it satisfies |
+| 3 | `forge:implement` (new) | subagent-driven-development, test-driven-development, using-git-worktrees | Give the reviewer the trace table rows and the Figma values, and make it run the tests |
+| 4 | `forge:finalize` (existing, to be fixed) | finishing-a-development-branch | Run every CI-equivalent check locally, then push and create a draft PR. Build the body from the trace table. Fixes for code-review and security-review |
+| 5 | `forge:verify` (new) | verification-before-completion | Check every screen × every state on the latest commit of the PR. A record tagged with the SHA, `forge/verify`, and the verification results in the PR body |
+| 6 | `forge:watch` (existing, to be fixed) | receiving-code-review | After a fix is pushed, verify again |
+| — | Gate (before merge) | none | The only place it stops |
+| 7 | `forge:retro` (new) | none | Analysis and retrospective based on the records |
+| — | `forge:develop` (new) | none | Chains 0–7 in order |
 
-`forge:review-pr`（既存）は、人のレビューの前の準備をするスキルで、通しの流れには入らない。ただし、同じ問題への手当てを入れる（10 章）。
+`forge:review-pr` (existing) prepares for the human review and is not part of the chained flow. It still gets countermeasures for the same problems (chapter 10).
 
-## 6. 単独でも、つないでも動く仕組み
+## 6. How it works alone and chained
 
-### 6.1 受け渡しはファイルで行う
+### 6.1 Hand-offs go through files
 
-どのスキルも、前の工程が残したファイルを読み、次の工程が読むファイルを書く。会話の中身には頼らない。だから単独で呼んでも、つないで呼んでも、同じ入力を読める。
+Every skill reads files left by the previous step, and writes files that the next step reads. It does not depend on the contents of the conversation. So the same input can be read whether it is called alone or chained.
 
-| スキル | 読むもの | 書くもの |
+| Skill | Reads | Writes |
 |---|---|---|
-| trace | Issue 番号 | `<run>/trace.md`（リンク一覧・照合表・仮に決めたこと） |
+| trace | Issue number | `<run>/trace.md` (link list, trace table, provisional decisions) |
 | design | `trace.md` | `docs/forge/specs/YYYY-MM-DD-<topic>-design.md` |
-| review-design | 設計書か計画書 | 判定と直し |
-| plan | 設計書 | `docs/forge/plans/YYYY-MM-DD-<topic>.md` |
-| implement | 計画書 | ブランチとコミット、`<run>/progress.md`、`<run>/rulings.md` |
-| finalize | `trace.md`・計画書 | push 済みのブランチと PR |
-| verify | 計画書・`trace.md`・PR | `<run>/evidence/<SHA>/`、`forge/verify` の状態表示、PR 本文の確認結果の欄 |
-| watch | PR | 指摘への対応（push したら verify に戻す） |
-| retro | 記録一式・PR | 振り返りの報告 |
+| review-design | A design or plan document | A verdict and fixes |
+| plan | The design document | `docs/forge/plans/YYYY-MM-DD-<topic>.md` |
+| implement | The plan document | Branch and commits, `<run>/progress.md`, `<run>/rulings.md` |
+| finalize | `trace.md`, the plan document | The pushed branch and the PR |
+| verify | The plan document, `trace.md`, the PR | `<run>/evidence/<SHA>/`, the `forge/verify` commit status, the verification results section of the PR body |
+| watch | The PR | Handling of review comments (after a push, go back to verify) |
+| retro | All the records, the PR | The retrospective report |
 
-`<run>` は `.forge/develop/<owner>/<repo>/<key>/`。`<key>` は `issue-<番号>`。Issue が無い時は `pr-<番号>`、PR も無い時はブランチ名（`/` は `-` に置き換える）。1 つの worktree で同時に動く run は 1 つまで（15 章 Q7）。
+`<run>` is `.forge/develop/<owner>/<repo>/<key>/`. `<key>` is `issue-<number>`. With no Issue it is `pr-<number>`, and with no PR either it is the branch name (with `/` replaced by `-`). In 1 worktree, at most 1 run can be active at a time (chapter 15 Q7).
 
-### 6.2 前の工程のファイルが無い時
+### 6.2 When the previous step's file is missing
 
-単独で呼ばれて、前の工程のファイルが無い時は、足りない工程を自分で先に済ませる。人に「先に trace を流して」と頼んで止まらない。例：`/forge:design 123` で `trace.md` が無ければ、照合から始める。
+When a skill is called alone and the previous step's file is missing, it does the missing steps first by itself. It does not stop and ask the person to "run trace first". For example, if `trace.md` is missing for `/forge:design 123`, it starts with the cross-check.
 
-### 6.3 単独で呼ばれた時と、つないで呼ばれた時の違い
+### 6.3 Called alone and called from a chain
 
-| | 単独 | `forge:develop` から |
+| | Alone | From `forge:develop` |
 |---|---|---|
-| 聞くこと | その場で聞く | 止まらずに、関門の一覧（`<run>/gate.md`）に積む |
-| 見分け方 | `<run>/active` が無い | `<run>/active` がある（`forge:develop` が作り、終わる時に消す） |
+| What to do when it needs to ask | Asks on the spot | Does not stop. Adds it to the gate list (`<run>/gate.md`) |
+| How to tell | There is no `<run>/active` | There is a `<run>/active` (`forge:develop` creates it and removes it when it ends) |
 
-`<run>/active` は機械が読むファイル。中身と書式は、それを作る `forge:develop` の中で定義し、フックと各スキルが読むことをそこに書く。
+`<run>/active` is a file that a machine reads. Its contents and format are defined inside `forge:develop`, which creates it, and that definition says the hooks and each skill read it.
 
-### 6.4 承認の範囲
+### 6.4 Scope of approval
 
-`forge:develop` を呼んだこと自体を、その実行の中での commit・push・PR 作成・指摘への返信の承認として扱う。スキルの冒頭にそう書く。Figma・Outline への書き戻しとマージは、この承認に含めない（8 章）。
+Calling `forge:develop` is itself treated as approval, within that run, for commit, push, PR creation and replies to review comments. The start of the skill says so. Write back to Figma or Outline, and merging, are not covered by this approval (chapter 8).
 
-## 7. 歯止め（2 つの失敗を止める）
+## 7. Safeguards (stopping the 2 failures)
 
-### 7.1 古い版での「確認済み」を防ぐ
+### 7.1 Preventing "verified" on an old version
 
-**基準は、GitHub 上の PR のいちばん新しいコミット。** 手元の HEAD だけでは見ない。ほかの人や watch が積んだコミットを見落とさないため。
+**The baseline is the latest commit of the PR on GitHub.** The local HEAD alone is not enough, so that commits pushed by other people or by watch are not missed.
 
-- 確認を始める前に、手元の HEAD と PR の最新コミットが同じかを確かめる。違えば取り込んでから確かめる。PR がまだ無い時は、手元の HEAD と、push 済みのリモートのブランチを比べる。
-- 新しいコミットが積まれたら、前のコミットでの結果は引き継がない。試験・CI と同じ検査・画面と端末での確認を、すべて新しいコミットでやり直す。直しが小さくても同じ。main を取り込んだ時も同じ。
-- 次の 3 つの前に、確かめたコミットが PR の最新コミットと同じかを見直す。違えば「未確認」として扱い、確かめ直す。
-  - 「完了」と報告する
-  - 関門で結果を渡す
-  - PR 本文に確認結果を書く
+- Before starting verification, check that the local HEAD and the latest commit of the PR are the same. If they differ, pull in the new commits and then check. If there is no PR yet, compare the local HEAD with the pushed remote branch.
+- When a new commit is pushed, do not carry over results from the earlier commit. Redo everything on the new commit: tests, the CI-equivalent checks, and the checks on screens and devices. This holds even when the fix is small. It also holds when main was merged in.
+- Before each of the following 3 things, check again that the commit that was verified is the same as the latest commit of the PR. If it differs, treat the result as "unverified" and verify again.
+  - Reporting "done"
+  - Handing over the results at the gate
+  - Writing the verification results in the PR body
 
-**3 段で止める**
+**Stop it in 3 layers**
 
-| 段 | 効く AI | 中身 |
+| Layer | Which AI it works on | What it is |
 |---|---|---|
-| 指示文 | どの AI でも | 上の見直しを、各スキルの手順に書く。見直しはスクリプト（`check-head`）を呼んで行う |
-| GitHub | どの AI でも（`gh` が使えれば） | `forge:verify` が確かめた SHA に、状態表示 `forge/verify` を付ける。状態表示はコミットごとなので、新しいコミットには付いていない状態に戻る |
-| フック | Claude Code | Stop フック：`<run>/active` があり、記録の SHA が PR の最新コミットと違えば、完了を報告して終われない（止める条件は 15 章 Q2） |
+| Instructions | Any AI | The re-check above is written into the steps of each skill. The re-check calls a script (`check-head`) |
+| GitHub | Any AI (if `gh` works) | `forge:verify` puts the commit status `forge/verify` on the SHA it verified. A commit status belongs to one commit, so a new commit goes back to having none |
+| Hook | Claude Code | Stop hook: if `<run>/active` exists and the SHA in the record differs from the latest commit of the PR, the AI cannot end by reporting "done" (the conditions for stopping are in chapter 15 Q2) |
 
-`forge/verify` は機械が読む名前（ブランチ保護の条件と、`review-pr` が読む）。定義する場所にそう書く。
+`forge/verify` is a name that a machine reads (branch protection conditions, and `review-pr`, read it). Say so where it is defined.
 
-### 7.2 承認の前のマージを防ぐ
+### 7.2 Preventing a merge before approval
 
-| 段 | 効く AI | 中身 |
+| Layer | Which AI it works on | What it is |
 |---|---|---|
-| 指示文 | どの AI でも | forge のスキルには、マージする手順を持たせない。マージは人が行う。会話で「マージして」と言われた時だけ AI が行う |
-| GitHub（任意） | どの AI でも | ブランチ保護で「人の承認」と「`forge/verify` が成功」をマージの条件にできる。forge は設定を変えず、README に手順を書く |
-| フック | Claude Code | PreToolUse フック：`<run>/active` があり、関門の承認の記録が無い時は、`gh pr merge` を通さない |
+| Instructions | Any AI | forge's skills have no step that merges. A human merges. The AI merges only when told "merge it" in the conversation |
+| GitHub (optional) | Any AI | Branch protection can make "human approval" and "`forge/verify` succeeds" conditions for merging. forge does not change the settings. The README explains the steps |
+| Hook | Claude Code | PreToolUse hook: while `<run>/active` exists, and there is no record of approval at the gate, `gh pr merge` is not allowed through |
 
-フックが効く範囲は、`<run>/active` がある間だけに絞る。forge を使っていない時の作業は止めない。Codex のフック（`PreToolUse`・`Stop`）は、動くと確かめられたら足す（未確認）。
+The hooks act only while `<run>/active` exists. Work done when forge is not in use is not stopped. We will add Codex hooks (`PreToolUse`, `Stop`) once they are confirmed to work (unverified).
 
-## 8. 関門（マージの前の 1 か所だけ）
+## 8. The gate (just 1 place, before the merge)
 
-`forge:develop` は、途中で人に聞かない。聞くべきことは仮に決めて記録し、最後にまとめて渡す。
+`forge:develop` does not ask people along the way. It decides provisionally what it would have asked, records it, and hands everything over at the end.
 
-### 8.1 仮に決めるもの
+### 8.1 What is decided provisionally
 
-| 種類 | 決め方 | 記録先 |
+| Kind | How it is decided | Where it is recorded |
 |---|---|---|
-| 仕様の食い違い（Issue・Figma・資料・コードが合わない） | Issue の決定事項 → Figma → 資料 → 今のコード、の順で上にあるものを採る。理由を書く | `trace.md` と `gate.md` |
-| 開けなかったリンク | 理由（権限が無い、404、道具が無い、など）を書いて先へ進む。「無いもの」とはみなさない | `trace.md` と `gate.md` |
-| 実装の中の細かい判断 | SuperPowers の Ruling と同じく、自分で決めて記録する | `rulings.md` と `gate.md` |
-| 確かめられなかった画面・状態 | 「未確認」と理由（足りない準備も）を書く | `evidence/` と `gate.md` |
-| security-review の Medium/Low | その場では聞かない | `gate.md` |
-| 自動モードで止められた作業 | 飛ばさずに記録する | `gate.md` |
+| Spec conflicts (the Issue, Figma, documents and code disagree) | Take the one that comes first in this order: decisions in the Issue → Figma → documents → current code. Write the reason | `trace.md` and `gate.md` |
+| Links that could not be opened | Write the reason (no permission, 404, no tool, and so on) and go on. Do not treat the link as "does not exist" | `trace.md` and `gate.md` |
+| Small judgments inside the implementation | As with SuperPowers' Ruling, decide it yourself and record it | `rulings.md` and `gate.md` |
+| Screens and states that could not be checked | Write "unverified" and the reason (including the missing setup) | `evidence/` and `gate.md` |
+| Medium/Low findings of security-review | Do not ask on the spot | `gate.md` |
+| Work stopped in auto mode | Do not skip it. Record it | `gate.md` |
 
-### 8.2 関門で渡すもの
+### 8.2 What is handed over at the gate
 
-- 確かめたコミットの SHA（PR の最新コミットと同じであること）
-- `gate.md` の一覧（上の表の全部）
-- 確認結果と、撮った画面（Figma との比べ）
+- The SHA of the commit that was verified (it must be the same as the latest commit of the PR)
+- The list in `gate.md` (everything in the table above)
+- The verification results, and the screenshots taken (compared with Figma)
 
-### 8.3 関門の後
+### 8.3 After the gate
 
-- **承認**：決まったことを Figma・Outline などに書き戻す。開けなかったリンクは PR 本文の「確認できなかった資料」に残す。そのうえで、人がマージする。
-- **判断が違う・直しを頼まれた**：違った行から作り直す（設計に戻る）。作り直した後は、また関門に戻る。
+- **Approved**: write back what was decided to Figma, Outline and so on. Leave the links that could not be opened in the "Documents that could not be checked" section of the PR body. After that, a human merges.
+- **The judgment is wrong, or fixes were requested**: redo the work from the rows that were wrong (go back to design). After the redo, come back to the gate again.
 
-承認は `<run>/approval` に、承認した時刻・承認した SHA と一緒に記録する（PreToolUse フックが読む）。
+Approval is recorded in `<run>/approval`, together with the time of approval and the approved SHA (the PreToolUse hook reads it).
 
-## 9. 各スキルの仕様（新規）
+## 9. What each skill does (new ones)
 
-### 9.1 `forge:trace`（照合）
+### 9.1 `forge:trace` (cross-check)
 
-- **入力**：Issue 番号（または URL）。
-- **手順**
-  1. Issue の本文とコメントにあるリンクを全部集める。添付画像、親・子の Issue、関連する PR も含める。
-  2. リンクを 1 本ずつ開いて、リンク一覧を作る。列は「リンク／種類／開けたか／開けなかった理由／見た所」。中身を読んだ時だけ「開けた」にする。Figma はファイル全体の全ページを見て、見たページとノードを書く。リンク先のページ 1 つだけなら「開けた」にしない。
-  3. リンク先の資料の中にある、仕様の資料へのリンクも 1 段だけ辿る（私の判断：何段も辿ると際限がない）。
-  4. リポジトリの CLAUDE.md・docs からも、照合の相手（API 定義、DB 定義、画面一覧など）を探す。見つからなかったものは「見つからなかった」と書く。
-  5. 照合表を作る：画面 × 状態 × 処理 × 権限で 1 行ずつ。各行に、根拠にした資料（リンクと場所）を書く。状態には、空・読み込み中・保存失敗・429・結果不明・破棄の確認なども含める（StoreBuddy で見落とした状態）。
-  6. 食い違いと開けなかったリンクを、8.1 のとおりに扱う。
-- **出力**：`<run>/trace.md`
-- **防ぐ問題**：照合の後回し、Figma を 1 ページしか見ない、仕様を確かめずに不具合と呼ぶ。
+- **Input**: an Issue number (or URL).
+- **Steps**
+  1. Collect every link in the body and comments of the Issue. Include attached images, parent and child Issues, and related PRs.
+  2. Open the links one by one and build the link list. Its columns are "Link / Kind / Opened / Why not opened / What was read". Mark "opened" only when the content was really read. For Figma, look at every page of the whole file, and write the pages and nodes that were seen. If only 1 page, the one that the link points to, was seen, do not mark it "opened".
+  3. Also follow, only 1 level, the links inside the linked documents that point to spec documents (my judgment: following several levels has no end).
+  4. Also look in the repository's CLAUDE.md and docs for things to cross-check against (the API definition, the DB definition, the screen list and so on). Write "not found" for what could not be found.
+  5. Build the trace table: 1 row for each screen × state × action × permission. In each row, write the document that is the basis (the link and the place). The states include empty, loading, save failure, 429, unknown result, and the discard confirmation (the states that were missed in StoreBuddy).
+  6. Handle conflicts and links that could not be opened as in 8.1.
+- **Output**: `<run>/trace.md`
+- **Problems it prevents**: putting off the cross-check, looking at only 1 Figma page, and calling something a bug without checking the spec.
 
-### 9.2 `forge:design`（設計）
+### 9.2 `forge:design` (design)
 
-- **入力**：`trace.md`（無ければ trace から済ませる）。
-- **手順**（SuperPowers brainstorming の考え方を取り込む）
-  - 照合表で決まらない所だけを考える。単独で呼ばれた時は、その場で人に聞く。develop からは仮に決める。
-  - 「残るか」だけでなく「どこに・どう残るか」まで書く。入力の上限とエラー応答（422 など）を必ず書く。
-  - v7.1.0 と同じく、変更の大きさで重さを変える。小さな変更なら短い設計にする。
-  - 書いたら `forge:review-design` にかけ、指摘を直す。
-- **出力**：`docs/forge/specs/YYYY-MM-DD-<topic>-design.md`（コミットする）
+- **Input**: `trace.md` (if it is missing, do the trace first).
+- **Steps** (taking in the ideas of SuperPowers brainstorming)
+  - Think only about what the trace table does not settle. When called alone, ask the person on the spot. From develop, decide provisionally.
+  - Write not only "whether it stays" but also "where and how it stays". Always write the input limits and the error responses (422 and so on).
+  - As in v7.1.0, change the weight by the size of the change. A small change gets a short design.
+  - After writing, run `forge:review-design` and fix what it points out.
+- **Output**: `docs/forge/specs/YYYY-MM-DD-<topic>-design.md` (committed)
 
-### 9.3 `forge:plan`（計画）
+### 9.3 `forge:plan` (plan)
 
-- **入力**：設計書。
-- **手順**（writing-plans の考え方を取り込む）
-  - 各タスクに、満たす照合表の行を書く。照合表の全部の行が、どれかのタスクに入っていることを確かめる。
-  - 「Global Constraints」と「Review Focus」の欄を持つ。Review Focus には、状態画面とエラー応答を入れる。
-  - 動きを変えるなら、OpenAPI・資料の更新もタスクにする。
-  - ファイルはパスだけで示す（行番号は前のタスクでずれる）。コミットの書き方は、そのリポジトリの流儀に合わせる（`feat:` を勝手に付けない）。
-  - 書いたら `forge:review-design` にかける。
-- **出力**：`docs/forge/plans/YYYY-MM-DD-<topic>.md`（コミットする）
+- **Input**: the design document.
+- **Steps** (taking in the ideas of writing-plans)
+  - In each task, write the trace table rows it satisfies. Check that every row of the trace table is in some task.
+  - Have the sections "Global Constraints" and "Review Focus". Put the state screens and the error responses in Review Focus.
+  - If behavior changes, make the update of OpenAPI and the documents a task too.
+  - Show files by path only (line numbers shift after an earlier task). Write commit messages in the style of that repository (do not add `feat:` on your own).
+  - After writing, run `forge:review-design`.
+- **Output**: `docs/forge/plans/YYYY-MM-DD-<topic>.md` (committed)
 
-### 9.4 `forge:implement`（実装）
+### 9.4 `forge:implement` (implementation)
 
-- **入力**：計画書。
-- **手順**（subagent-driven-development・test-driven-development の考え方を取り込む）
-  - main の上では作業を始めず、新しいブランチを作る。worktree を使う時は、手元のコミットが入っているかを確かめる。
-  - ローカル環境は、リポジトリの setup の手順どおりに作る。DB は聞かずに消さない（develop の時は消さずに別の方法を採り、`gate.md` に積む）。
-  - タスクごとに、実装役（試験を先に書く）→ レビュー役 → 直し。
-  - **レビュー役は SuperPowers から変える。** SuperPowers v7.1.0 の `task-reviewer-prompt.md` は、レビュー役に「試験を流し直さない」「差分の外を見ない」と指示している。StoreBuddy の「読むだけのレビュー」はここから来ている。forge のレビュー役は：
-    - 照合表の該当する行と、Figma の値（寸法・色・文言）を受け取る。
-    - 実装役の試験結果が、今のコミットで取られたものかを確かめる。
-    - 照合表の行に結びついた試験を、自分で流す（全部の試験は流さない）。
-  - 子エージェントに渡す説明は、渡す前に事実（ファイル・値・仕様）と照らす。
-  - 進み具合は `progress.md` に書き、会話が要約されても続きから再開できるようにする。細かい判断は `rulings.md` に書く。
-  - 最後にブランチ全体を、いちばん能力の高いモデルでレビューする（v7.1.0 の final review と同じ）。
-- **出力**：ブランチとコミット、`progress.md`、`rulings.md`
+- **Input**: the plan document.
+- **Steps** (taking in the ideas of subagent-driven-development and test-driven-development)
+  - Do not start work on main. Create a new branch. When using a worktree, check that the local commits are in it.
+  - Build the local environment exactly as the repository's setup steps say. Do not delete a DB without asking (in develop, do not delete it; take another way and add it to `gate.md`).
+  - For each task: implementer (writes the tests first) → reviewer → fixes.
+  - **The reviewer is changed from SuperPowers.** `task-reviewer-prompt.md` in SuperPowers v7.1.0 tells the reviewer "do not rerun the tests" and "do not look outside the diff". The "read-only review" in StoreBuddy came from here. forge's reviewer:
+    - receives the matching trace table rows and the Figma values (sizes, colors, wording).
+    - checks that the implementer's test results were taken on the current commit.
+    - runs, by itself, the tests tied to the trace table rows (it does not run all the tests).
+  - Check the instructions given to a subagent against the facts (files, values, spec) before handing them over.
+  - Write progress in `progress.md`, so that work can resume from where it stopped even if the conversation is summarized. Write small judgments in `rulings.md`.
+  - At the end, review the whole branch with the most capable model (the same as the final review in v7.1.0).
+- **Output**: the branch and commits, `progress.md`, `rulings.md`
 
-### 9.5 `forge:verify`（確認）
+### 9.5 `forge:verify` (verification)
 
-- **入力**：計画書と `trace.md`。基準は PR の最新コミット（7.1）。
-- **手順**
-  1. 基準のコミットを決める（7.1）。
-  2. CI と同じ検査を全部流す（CI の定義と CLAUDE.md から組み立てる）。変えた行のカバレッジを取る。試験の件数が前と変わったら、理由を書く。落ちた試験は流し直すだけで済ませず、原因を調べる。
-  3. 何を作っているかを見分け、確認先を決める。
+- **Input**: the plan document and `trace.md`. The baseline is the latest commit of the PR (7.1).
+- **Steps**
+  1. Decide the baseline commit (7.1).
+  2. Run every CI-equivalent check (build them from the CI definition and CLAUDE.md). Get coverage for the changed lines. If the number of tests changed from before, write the reason. Do not just rerun a failed test; find the cause.
+  3. Work out what is being built, and decide where to verify.
 
-     | 種類 | 確認先 | AI が動かす方法 | 初めに人がすること |
+     | Kind | Where it is checked | How the AI drives it | What a person does first |
      |---|---|---|---|
-     | Web | ローカルで立ち上げたサーバーを、ブラウザで開く | ブラウザのツール | なし |
-     | iOS | シミュレーター | Claude Code の iOS Simulator ツール | Xcode の準備 |
-     | Android | エミュレーター | `adb` | エミュレーターの準備 |
-     | Android 実機 | 試験用の端末 | `adb`（USB か無線デバッグ） | USB デバッグを有効にし、Mac を許可する |
-     | iOS 実機 | 試験用の端末 | Appium の XCUITest ドライバー（WebDriverAgent 経由） | Developer Mode を有効にし、Mac を信頼する。WebDriverAgent に署名する |
+     | Web | Open the locally started server in a browser | Browser tools | Nothing |
+     | iOS | Simulator | Claude Code's iOS Simulator tools | Set up Xcode |
+     | Android | Emulator | `adb` | Set up the emulator |
+     | Android device | A test device | `adb` (USB or wireless debugging) | Turn on USB debugging and allow the Mac |
+     | iOS device | A test device | Appium's XCUITest driver (through WebDriverAgent) | Turn on Developer Mode and trust the Mac. Sign WebDriverAgent |
 
-     - 毎回の初めに、つながっている端末と使える道具を探し（`adb devices`、`xcrun devicectl list devices`、Appium が動いているか）、記録に残す。
-     - 実機は、アプリの画面が変わった時だけ使う（私の判断）。AI が操作するのは、試しているアプリの中だけ。試験用の端末を使う前提を README に書く。
-     - iOS 実機に Maestro を選ばなかった理由：Maestro は iOS では公式にはシミュレーターにしか対応していないため。
-  4. 照合表の全画面 × 全状態を確かめる。画面を撮って、Figma と部品ごとに寸法を比べる。使った Figma のノードはリンクで示す。
-  5. 確かめられなかった画面・状態は「未確認」とし、理由と足りない準備を書く（`gate.md` に積む）。
-  6. 結果を `<run>/evidence/<SHA>/` に記録し（端末名・OS の版も、確かめ方の限界も）、その SHA に `forge/verify` を付け、PR 本文の確認結果の欄を書き換える。状態表示の値は 15 章 Q3 のとおり。`success` になったら、下書きの PR を「レビュー可」に変える（`pending` の時は、関門の承認の後に変える）。
-  7. 共有のブラウザの状態は、使い終わったら元に戻す。
-- **出力**：`evidence/<SHA>/`、`forge/verify` の状態表示
+     - At the start of every run, look for connected devices and usable tools (`adb devices`, `xcrun devicectl list devices`, whether Appium is running), and write them in the record.
+     - Use a real device only when the app's screen changed (my judgment). The AI operates only inside the app under test. The README states the assumption that test devices are used.
+     - Why we did not choose Maestro for iOS devices: officially, Maestro supports only simulators on iOS.
+  4. Check every screen × every state in the trace table. Take the screen, and compare sizes with Figma part by part. Show the Figma nodes that were used, with links.
+  5. Mark screens and states that could not be checked as "unverified", and write the reason and the missing setup (add them to `gate.md`).
+  6. Record the results in `<run>/evidence/<SHA>/` (including the device name, the OS version, and the limits of how the check was done). Put `forge/verify` on that SHA, and rewrite the verification results section of the PR body. The values of the commit status are as in chapter 15 Q3. When it becomes `success`, change the draft PR to "ready for review" (when it is `pending`, change it after approval at the gate).
+  7. Put the state of any shared browser back as it was, once you finish using it.
+- **Output**: `evidence/<SHA>/`, the `forge/verify` commit status
 
-### 9.6 `forge:retro`（分析・振り返り）
+### 9.6 `forge:retro` (analysis and retrospective)
 
-ユーザーの追加の依頼による。StoreBuddy の 2 つのセッションで、終盤に人が手で作った反省の表を、記録から作る。
+Added at the user's further request. It builds from the records the post-mortem table that a person made by hand at the end of the 2 StoreBuddy sessions.
 
-- **入力**：PR 番号（または Issue 番号）。読むもの：
-  - `<run>/` の記録一式（`trace.md`・`gate.md`・`rulings.md`・`progress.md`・`evidence/`）
-  - PR のコミット履歴、レビューと指摘、返信、`forge/verify` の状態表示の履歴
-  - Claude Code では、そのセッションの会話記録（人に直された所を拾う）。ほかの AI では読めるかが未確認なので、無くても動くようにする。
-- **手順**
-  1. 数える（何をどう数えたかを書く）：作り直しの回数、確かめ直しの回数、未確認の数、仮に決めて関門で覆った判断の数、指摘の件数と種類、人に直された回数、自動モードで止められた作業の数。
-  2. 起きた問題ごとに、「どの工程で止められたか」「なぜ止まらなかったか」を書く。
-  3. 直し案を出す：forge のスキル、そのリポジトリの CLAUDE.md、記憶。直し案を出すだけで、直すのは人が承認してから。
-- **出力**：
+- **Input**: a PR number (or Issue number). What it reads:
+  - All the records in `<run>/` (`trace.md`, `gate.md`, `rulings.md`, `progress.md`, `evidence/`)
+  - The PR's commit history, the reviews and comments, the replies, and the history of the `forge/verify` commit status
+  - In Claude Code, the conversation log of that session (to pick up where a person corrected the AI). It is unverified whether other AIs can read it, so it must work without it.
+- **Steps**
+  1. Count (say what was counted and how): the number of redos, the number of re-verifications, the number of unverified items, the number of provisional decisions that were overturned at the gate, the number and kinds of review comments, the number of times a person corrected the AI, and the number of pieces of work stopped in auto mode.
+  2. For each problem that happened, write "in which step it could have been stopped" and "why it was not stopped".
+  3. Propose fixes: to forge's skills, to that repository's CLAUDE.md, and to memory. It only proposes; a person approves before anything is fixed.
+- **Output**:
   - `<run>/retro.md`
-  - PR のコメント（worktree が消えても残るように）。コメントはマーカー `<!-- forge:retro -->` で見つけて、1 つを書き換える。マーカーは機械が読む文字列で、訳さない。
-- **いつ呼ぶか**：
-  - develop は関門で止まるので、マージの後には自分では動けない。関門で結果を渡す時に、「マージの後に `/forge:retro` を呼ぶ」ことを伝える。
-  - 会話で「マージして」と言われて AI がマージした時は、続けて retro を流す。
-  - 単独でいつでも呼べる（マージの前でもよい）。
+  - A PR comment (so that it remains even if the worktree is deleted). Find the comment by the marker `<!-- forge:retro -->` and rewrite that 1 comment. The marker is a string that a machine reads; do not translate it.
+- **When to call it**:
+  - develop stops at the gate, so it cannot act by itself after the merge. When it hands over the results at the gate, it tells the person to "call `/forge:retro` after the merge".
+  - When the AI merged because it was told "merge it" in the conversation, it runs retro right after.
+  - It can also be called alone at any time (even before the merge).
 
-### 9.7 `forge:develop`（通し）
+### 9.7 `forge:develop` (the whole chain)
 
-- **入力**：Issue 番号。
-- **手順**：`<run>/active` を作る → 0〜6 を順に呼ぶ（6 の後、確かめた SHA と PR の最新コミットが違えば 5 に戻る）→ 関門で結果を渡してターンを終える → 承認されたら書き戻し → `<run>/active` を消す。関門の動き方は 15 章 Q1。
-- 進み具合は、聞かれる前に報告する。
-- 途中で会話が要約されても、`progress.md` から再開する。
+- **Input**: an Issue number.
+- **Steps**: create `<run>/active` → call 0 to 6 in order (after 6, if the verified SHA differs from the latest commit of the PR, go back to 5) → hand over the results at the gate and end the turn → when approved, write back → remove `<run>/active`. How the gate works is in chapter 15 Q1.
+- Report progress before being asked.
+- Even if the conversation is summarized midway, resume from `progress.md`.
 
-## 10. 既存スキルの変更
+## 10. Changes to existing skills
 
-既存の 4 つは、単独で呼んだ時の今の使い方を残したうえで直す。
+For the 4 existing skills, keep how they are used today when called alone, and fix them on top of that.
 
 ### 10.1 `forge:review-design`
 
-- **今**：説明文が「superpowers の設計書をレビューする」で、例のパスも `docs/superpowers/specs/`（`SKILL.md` 3・9・52 行）。
-- **直す**：
-  - `docs/forge/specs/`・`plans/` を主な対象にする。SuperPowers の設計書も今までどおり読める。
-  - 確かめる項目を足す：照合表の全部の行が設計・計画に入っているか、入力の上限とエラー応答が書いてあるか、OpenAPI と資料の更新がタスクになっているか。
-  - 評価のケース（`evals/` の 01〜08）を、forge の設計書でも通るように足す。
+- **Now**: the description says "review a superpowers design document", and the example path is also `docs/superpowers/specs/` (`SKILL.md` lines 3, 9 and 52).
+- **Fix**:
+  - Make `docs/forge/specs/` and `plans/` the main targets. SuperPowers design documents can still be read as before.
+  - Add things to check: whether every row of the trace table is in the design and plan, whether the input limits and error responses are written, and whether the updates of OpenAPI and the documents are tasks.
+  - Add eval cases (01–08 under `evals/`) so that forge's design documents pass too.
 
 ### 10.2 `forge:review-pr`
 
-- **今①**：Issue は `gh issue view` で本文とコメントを読み、完了条件を拾う（`references/1-investigate.md` 1.3）。Issue の中のリンク先を全部開くことまでは書いていない。
-  - **直す**：`forge:trace` と同じく、リンクを全部開いてリンク一覧を作り、開けなかったリンクを知らせる。
-- **今②**：実機での確認は、人の仕事として渡している（`SKILL.md` 冒頭、1.3）。
-  - **直す**：初回の準備ができていれば、AI が実機を操作する。
-- **足す**：PR に `forge/verify` が付いていれば、その結果を使う。ただし、付いている SHA が PR の最新コミットと同じかを先に確かめる。
+- **Now ①**: the Issue is read with `gh issue view` (body and comments), and the completion conditions are picked up (`references/1-investigate.md` 1.3). It does not say to open every link inside the Issue.
+  - **Fix**: as in `forge:trace`, open every link, build the link list, and report the links that could not be opened.
+- **Now ②**: checking on a real device is handed over as a human's job (the start of `SKILL.md`, 1.3).
+  - **Fix**: if the first-time setup is done, the AI operates the real device.
+- **Add**: if the PR has `forge/verify`, use its result. But first check that the SHA it is attached to is the same as the latest commit of the PR.
 
 ### 10.3 `forge:finalize`
 
-| 今（場所） | 困ること | 直し方 |
+| Now (where) | Problem | How to fix |
 |---|---|---|
-| PR を外部の `/commit-commands:commit-push-pr` で作る（Step 0・1） | forge だけでは動かない。PR 本文を照合表と記録から作れない | forge 自身で PR を作る。本文は照合表と記録から作る |
-| code-review・security-review が直しを push する（2-5・3-3） | push の後に確かめ直さない | push したら `forge:verify` を新しいコミットでやり直す |
-| `git add .` でまとめてコミットする（711 行） | 関係の無いファイルまで入る。435 行で自分で戒めている | 変えたファイルを名指しで加える |
-| security-review の Medium/Low は、その場で止まって聞く（3-3） | develop の止まる所は 1 か所という決まりに合わない | develop から呼ばれた時は `gate.md` に積む |
-| `commands/finalize.md` にある | Codex は `commands/` を読まない | `skills/finalize/` に移す（呼び方 `/forge:finalize` は変わらない） |
+| The PR is created with the external `/commit-commands:commit-push-pr` (Step 0 and 1) | It does not work with forge alone. The PR body cannot be built from the trace table and the records | forge creates the PR itself. The body is built from the trace table and the records |
+| code-review and security-review push their fixes (2-5 and 3-3) | It does not verify again after the push | After a push, run `forge:verify` again on the new commit |
+| Everything is committed together with `git add .` (line 711) | Unrelated files get in. It warns against this itself at line 435 | Add the changed files by name |
+| For Medium/Low findings of security-review, it stops and asks on the spot (3-3) | It does not fit the rule that develop stops in only 1 place | When called from develop, add them to `gate.md` |
+| It lives in `commands/finalize.md` | Codex does not read `commands/` | Move it to `skills/finalize/` (the way to call it, `/forge:finalize`, does not change) |
 
 ### 10.4 `forge:watch`
 
-| 今（場所） | 困ること | 直し方 |
+| Now (where) | Problem | How to fix |
 |---|---|---|
-| CI の失敗と指摘を直して push する（527・542 行） | push の後に確かめ直さない。`git add .` を使う | push したら verify をやり直す。ファイルを名指しで加える |
-| 終わる時に「Ready to merge」と知らせる（113 行付近） | 確かめた SHA と PR の最新コミットを照らしていない | 終わる前に照らす。develop から呼ばれた時は関門に渡す |
-| `commands/watch.md` にある | Codex は読まない | `skills/watch/` に移す |
+| It fixes CI failures and review comments and pushes (lines 527 and 542) | It does not verify again after the push. It uses `git add .` | After a push, redo verify. Add the files by name |
+| When it ends, it reports "Ready to merge" (around line 113) | It does not compare the verified SHA with the latest commit of the PR | Compare before ending. When called from develop, hand it to the gate |
+| It lives in `commands/watch.md` | Codex does not read it | Move it to `skills/watch/` |
 
-watch の、スレッドに返信してから解決にする流れ（453・539 行）は、今も守られているのでそのまま使う。
+The flow in watch that replies to the thread and then resolves it (lines 453 and 539) is still followed today, so keep it as it is.
 
-## 11. 生成物の置き場所
+## 11. Where the outputs go
 
-| 種類 | 置き場所 | コミット |
+| Kind | Where | Committed |
 |---|---|---|
-| 設計書・計画書 | `docs/forge/specs/`・`docs/forge/plans/` | する（PR に入る） |
-| 照合表・記録・撮った画面・進み具合・関門の一覧・振り返り | `.forge/develop/<owner>/<repo>/<Issue>/` | しない。`.forge/.gitignore`（中身は `*`）で `git add` に拾われない（`review-pr` と同じやり方） |
-| PR 本文・`forge/verify`・指摘への返信・振り返りのコメント | GitHub | — |
-| 決まったことの書き戻し | Figma・Outline など | 関門の承認の後だけ |
+| Design and plan documents | `docs/forge/specs/`, `docs/forge/plans/` | Yes (they go into the PR) |
+| Trace table, records, screenshots, progress, gate list, retrospective | `.forge/develop/<owner>/<repo>/<Issue>/` | No. `.forge/.gitignore` (whose content is `*`) keeps `git add` from picking them up (the same way as `review-pr`) |
+| PR body, `forge/verify`, replies to review comments, the retrospective comment | GitHub | — |
+| Writing back what was decided | Figma, Outline and so on | Only after the approval at the gate |
 
-`.forge/` は worktree と一緒に消える。マージの判断に要る「どの SHA で確かめたか」は、GitHub の状態表示と PR 本文に残る。撮った画面を PR に貼るかどうかは、作る人に任せる（13 章）。
+`.forge/` disappears together with the worktree. What the merge decision needs, "which SHA was verified", stays in GitHub's commit status and in the PR body. Whether to paste the screenshots into the PR is left to whoever builds it (chapter 13).
 
-## 12. AI ごとに動くもの
+## 12. What works on each AI
 
 | | Claude Code | Codex | Cursor | Grok |
 |---|---|---|---|---|
-| スキル本体（指示文・スクリプト） | ✅ | ✅ | ✅ | ✅ |
-| `forge/verify`・forge がマージしない | ✅ | ✅（`gh` が使えれば） | ✅ | ✅ |
-| フックによる歯止め | ✅ | 確かめてから足す（未確認） | Stop では止められない（`stop` は知らせるだけ）。コマンドの前は `beforeShellExecution` で拒める（未確認） | 未確認 |
-| 子エージェント・シミュレーターのツール | ✅ | 未確認 | 未確認 | 未確認 |
+| The skills themselves (instructions and scripts) | ✅ | ✅ | ✅ | ✅ |
+| `forge/verify`, and forge does not merge | ✅ | ✅ (if `gh` works) | ✅ | ✅ |
+| Safeguards by hooks | ✅ | To be added after checking (unverified) | Cannot be stopped by Stop (`stop` only notifies). Before a command, `beforeShellExecution` can refuse it (unverified) | Unverified |
+| Subagent and simulator tools | ✅ | Unverified | Unverified | Unverified |
 
-Claude Code 以外の欄は調べた結果だけで、動かしてはいない。README の「What works where」に、確かめたものと未確認のものを分けて書く。
+The columns other than Claude Code are only what I found by reading; I did not run them. The README's "What works where" separates what was confirmed from what is unverified.
 
-## 13. 作る人に任せること
+## 13. Left to whoever builds it
 
-- 各スキルの `references/` の分け方と、ファイル名。
-- `check-head` などのスクリプトを bash で書くか node で書くか。フックと共用できる形にすること。
-- `trace.md`・`gate.md`・`evidence/` の中の書式（表の列は本書のとおり）。
-- 撮った画面を PR に貼るかどうか、貼る方法。
-- 評価のケース（`evals/`）を新しいスキルにどこまで足すか。少なくとも、`check-patterns.mjs` が通ること。
-- `version` を上げるのは、実際に呼んで試す直前に 1 回（CLAUDE.md の決まり）。
+- How to split each skill's `references/`, and the file names.
+- Whether scripts such as `check-head` are written in bash or node. They should be in a form the hooks can share.
+- The format inside `trace.md`, `gate.md` and `evidence/` (the table columns are as in this document).
+- Whether to paste the screenshots into the PR, and how.
+- How far to add eval cases (`evals/`) for the new skills. At the least, `check-patterns.mjs` must pass.
+- Raise `version` once, right before calling the skills for real to try them (the rule in CLAUDE.md).
 
-## 14. 決めたことの一覧
+## 14. List of what was decided
 
-**ユーザーが決めたこと**
-- どのリポジトリでも使う。リポジトリごとの設定は作らず、汎用のスキルにする。
-- SuperPowers が無くても動く。SuperPowers の GitHub を参考にする。参考にするのは最新版（v7.1.0）。
-- 流れは SuperPowers に合わせ、StoreBuddy で起きた問題を解決するように設計する。
-- Issue のリンクは全部開き、開けなかったリンクは知らせる。
-- 確認には、ローカル環境・シミュレーター・エミュレーター・実機を含める。実機も AI が動かし、初回の準備は人が行う。
-- 作り方は B（指示文 ＋ 仕組みの歯止め）。
-- 確認は、いちばん新しいコミットを基準にする。
-- 既存のスキルも直す。
-- 全部のスキルを単独で呼べるようにし、つないだ時は人が関わらずに開発が進むようにする。止まるのはマージの前だけ（案 A）。
-- 最後に分析・振り返りのスキルを用意する。
+**What the user decided**
+- Use it in any repository. Do not create settings for each repository; make the skills general.
+- It works without SuperPowers. Use SuperPowers' GitHub as the reference. Refer to the latest version (v7.1.0).
+- Follow SuperPowers' flow, and design it to solve the problems that happened in StoreBuddy.
+- Open every link in the Issue, and report the links that could not be opened.
+- Verification includes the local environment, simulators, emulators and real devices. The AI also drives the real devices, and a person does the first-time setup.
+- Build it as B (instructions plus mechanical safeguards).
+- Verification is based on the latest commit.
+- Fix the existing skills too.
+- Make every skill callable alone, and when they are chained, development proceeds with no human involved. It stops only before the merge (option A).
+- Provide an analysis and retrospective skill at the end.
 
-**私が決めたこと（読んで直してください）**
-- 文章は SuperPowers から写さず、forge の言葉で書き直す。README に出典を書く。
-- 仮に決める順は、Issue の決定事項 → Figma → 資料 → 今のコード。
-- リンク先の資料の中のリンクは、1 段だけ辿る。
-- 実機は、アプリの画面が変わった時だけ使う。
-- 新しいコミットが積まれたら、直しが小さくても全部やり直す。
-- 設計書・計画書の置き場所は `docs/forge/`。
-- `forge:retro` の結果は、PR のコメントにも残す。
-- この設計書は、ユーザーが読みやすいように日本語で書いた。リポジトリの既定は英語なので、マージの前に英語に直すかどうかは相談したい。
+**What I decided (please read and correct)**
+- Do not copy text from SuperPowers; rewrite it in forge's words. State the source in the README.
+- The order for provisional decisions is: decisions in the Issue → Figma → documents → current code.
+- Follow links inside linked documents only 1 level.
+- Use a real device only when the app's screen changed.
+- When a new commit is pushed, redo everything, even if the fix is small.
+- Put design and plan documents in `docs/forge/`.
+- Also leave the result of `forge:retro` in a PR comment.
+- This document was translated from the Japanese original.
 
-## 15. レビュー役の質問への答え（私の判断）
+## 15. Answers to the reviewer's questions (my judgment)
 
-設計書をレビュー役のエージェントに読ませたところ、計画を立てる前に答えが要る点が 8 つ返ってきた。どれも、これまでに決めたことから答えを導けたので、私が決めた。違っていれば直してください。
+When I had a reviewer agent read the design document, it returned 8 points that need an answer before planning. I could derive every answer from what had already been decided, so I decided them. Please correct me if any is wrong.
 
-**Q1. 関門で、develop はどう待つのか。承認は誰が記録するのか。**
-- develop は関門で結果を渡し、ターンを終える。同じ会話でのあなたの返事を待つ。会話が切れても、別のセッションで `/forge:develop` をもう一度呼べば、`progress.md` と `gate.md` から関門に戻る。
-- 承認と「ここが違う」は、会話で受け取る。承認されたら AI が `<run>/approval` に、承認の文面・時刻・承認された SHA を書く。
-- AI が書くファイルなので、PreToolUse フックが防げるのは「関門を通らないうちにマージしてしまう」ことまで。AI が承認を偽ることまでは防げない。PR を作るのはあなたの GitHub アカウントなので、GitHub の「Approve」は自分の PR には付けられず、使えない。人の承認を GitHub の側で必ず取りたいリポジトリでは、ブランチ保護で別の人のレビューを条件にする（README に書く）。
+**Q1. How does develop wait at the gate? Who records the approval?**
+- develop hands over the results at the gate and ends the turn. It waits for your reply in the same conversation. If the conversation is cut off, calling `/forge:develop` again in another session returns to the gate from `progress.md` and `gate.md`.
+- Approval, and "this is wrong", are received in the conversation. When it is approved, the AI writes to `<run>/approval` the text of the approval, the time, and the approved SHA.
+- Because it is a file the AI writes, the PreToolUse hook can prevent only "merging before passing the gate". It cannot prevent the AI from faking an approval. The PR is created by your GitHub account, so GitHub's "Approve" cannot be put on your own PR and cannot be used. In a repository that must always get a human approval on the GitHub side, make a review by another person a branch protection condition (written in the README).
 
-**Q2. Stop フックは、比べるものがまだ無い時にどうするか。**
-- 止めるのは「確認の記録があり、その SHA が PR の最新コミットと違い、かつ完了や関門を報告しようとしている」時だけ。記録がまだ無い時期（照合〜実装）は止めない。
-- `gh` がつながらず PR の最新コミットを取れない時は、止めずに、取れなかったことを報告に書かせる（止め続けて抜けられなくなるのを避ける）。
-- 自動モードで止められた時や道具の失敗で止まる時も、上の条件に当たらなければ止めない。
+**Q2. What does the Stop hook do when there is nothing to compare yet?**
+- It stops only when "there is a verification record, its SHA differs from the latest commit of the PR, and the AI is about to report done or report at the gate". While there is no record yet (from the trace to the implementation), it does not stop.
+- If `gh` is not connected and the latest commit of the PR cannot be read, it does not stop. It makes the AI write in its report that the commit could not be read (this avoids stopping forever with no way out).
+- When it is stopped in auto mode, or stops because a tool failed, it does not stop unless the conditions above are met.
 
-**Q3. 未確認がある時、`forge/verify` は何を付けるか。**
-- 全部確かめられた：`success`
-- 確かめて食い違いや失敗があった：`failure`
-- 失敗は無いが未確認が残る：`pending`（説明に「未確認 N 件」）。ブランチ保護を使っていれば、マージできない。
-- 関門であなたが未確認を承知で承認したら、`success` にする（説明に「未確認 N 件は承認済み」）。
-- 実機やシミュレーターを持たないリポジトリでも、`failure` にはならない。人の承認で先へ進める。
+**Q3. What does `forge/verify` set when there are unverified items?**
+- Everything was verified: `success`
+- It was checked and a mismatch or a failure was found: `failure`
+- There is no failure, but unverified items remain: `pending` (the description says "N unverified"). If branch protection is used, the PR cannot be merged.
+- If you approve at the gate knowing there are unverified items, set it to `success` (the description says "N unverified items approved").
+- In a repository with no real device or simulator, it does not become `failure`. A human approval lets it go on.
 
-**Q4. develop の中で、watch は人を待つ所でどうするか。**
-- 人の操作が要る CI（承認待ちの workflow など）、人のレビューや「変更を求める」レビュー、どう直すか分からない指摘は、その場で待たない。`gate.md` に積んで関門へ進む。どう直すか分からない指摘には、スレッドで質問を返したうえで積む。
-- 「2 回続けて問題なし」で終わる今の決まりは、そのまま使う。人を待つ項目は、問題の数に入れない。
-- 単独で `/forge:watch` を呼んだ時は、今の動き（人を待つ）のまま。
+**Q4. In develop, what does watch do where it would wait for a person?**
+- It does not wait on the spot for CI that needs a human action (a workflow waiting for approval, for example), for a human review or a "request changes" review, or for a review comment whose fix is unclear. It adds them to `gate.md` and goes on to the gate. For a review comment whose fix is unclear, it first replies in the thread with a question, and then adds it.
+- The current rule of ending with "2 clean rounds in a row" is used as it is. Items that wait for a person do not count as problems.
+- When `/forge:watch` is called alone, it behaves as it does now (it waits for the person).
 
-**Q5. push と確認の順番。**
-- `forge/verify` は push 済みのコミットにしか付けられず、確認の基準は PR の最新コミットなので、順番を「実装 → PR（finalize）→ 確認（verify）→ watch」に変えた（流れ図も直した）。finalize の code-review・security-review の直しが push された後に確かめるので、確かめ直しも 1 回減る。
-- verify は push しない。単独で呼ばれてブランチが push されていない時は、手元の記録だけを書き、状態表示は付けない。そのことを報告に書く。
+**Q5. The order of push and verification.**
+- `forge/verify` can be put only on a pushed commit, and verification is based on the latest commit of the PR. So we changed the order to "implement → PR (finalize) → verify → watch" (the flow diagram is fixed too). Verification happens after the fixes from finalize's code-review and security-review are pushed, so 1 re-verification is also saved.
+- verify does not push. When it is called alone and the branch is not pushed, it writes only the local record and puts no commit status. It says so in its report.
 
-**Q6. 「前の工程が無ければ自分で済ませる」はどこまでか。**
-- 各スキルに要る、いちばん少ない前の工程だけを済ませる。
-  - design は trace が要る。plan は設計書が要る。implement は計画書が要る。
-  - verify は照合表が要る。無ければ trace だけを済ませる（Issue が無ければ、PR の本文と差分から照合表を作る）。設計書と計画書は作らない。
-  - finalize・watch・retro は前の工程を要らない。記録があれば使い、無ければ今の動きのまま。
-- これで、finalize と watch を単独で呼んだ時の今の使い方は変わらない。
+**Q6. How far does "if a previous step is missing, do it yourself" go?**
+- Do only the fewest earlier steps that each skill needs.
+  - design needs trace. plan needs the design document. implement needs the plan document.
+  - verify needs the trace table. If it is missing, do only the trace (if there is no Issue, build the trace table from the PR body and the diff). Do not create the design and plan documents.
+  - finalize, watch and retro need no earlier step. If records exist, use them. If not, behave as they do now.
+- This way, how finalize and watch are used when called alone does not change.
 
-**Q7. Issue が無い時の run の見分け方。**
-- 6.1 のとおり、`issue-<番号>` → `pr-<番号>` → ブランチ名 の順で決める。
-- 1 つの worktree で同時に動く run は 1 つまで。2 つ目を始めようとしたら、動いている run を知らせて止まる（単独の時）。
+**Q7. How to tell the run when there is no Issue.**
+- As in 6.1, decide in the order `issue-<number>` → `pr-<number>` → branch name.
+- In 1 worktree, at most 1 run can be active at a time. If a 2nd one is about to start, tell the person which run is active and stop (when called alone).
 
-**Q8. retro は、会話記録から拾った内容まで PR に載せるか。**
-- PR のコメントには、数と、GitHub と記録から分かることだけを載せる。会話記録から拾った「人に直された所」は、件数だけを載せ、中身は手元の `retro.md` にだけ書く。会話の文面を PR に引用しない。
-- 単独で呼ばれた時は、PR にコメントする前に聞く。develop から続けて流れた時は、承認の範囲（6.4）に入るのでそのまま載せる。
+**Q8. Does retro put what it picked up from the conversation log into the PR?**
+- The PR comment holds only the numbers, and what can be learned from GitHub and the records. For "where a person corrected the AI", picked up from the conversation log, it puts only the count, and writes the content only in the local `retro.md`. It does not quote the conversation in the PR.
+- When it is called alone, it asks before commenting on the PR. When it runs on from develop, it is inside the scope of approval (6.4), so it posts as it is.
 
-## 16. 反省との照らし合わせで足したもの（G1〜G12）
+## 16. What was added after checking against the post-mortems (G1–G12)
 
-StoreBuddy の 2 つのセッションの反省 87 件を、この設計と 1 件ずつ照らした（[照らし合わせの表](2026-12-21-forge-develop-coverage.md)）。手当てが無いか一部だけだったものに、次を足す。ユーザーの指示「足してから実装」による。
+We checked the 87 post-mortem items of the 2 StoreBuddy sessions against this design, one by one ([the coverage table](2026-12-21-forge-develop-coverage.md)). For the items that had no countermeasure or only a partial one, we add the following. This follows the user's instruction "add them, then implement".
 
-| G | 中身 | 受け持つスキル |
+| G | What it is | Skills responsible |
 |---|---|---|
-| G1 | 共通部品や使い回すコードを変えた・消した時は、使っている所を全部調べ、照合表・確認の範囲・PR 本文の影響範囲に入れる。影響範囲は、調べる前に答えない | trace、plan、implement（レビュー役）、verify、finalize |
-| G2 | 見つけた差や違和感を、自分で「範囲外」「前から」「共通部品だから」と片付けない。全部 `gate.md` に積む。範囲の外のものは、追いかける先（Issue の下書き）を関門で出す。Issue を作るのは承認の後 | 全部、develop の関門 |
-| G3 | 資料への書き戻し：書き換える前に、当たった所を「置き換える／同じ語だが別のもの／昔の文の引用」に分けた一覧を作る。書いた後に、表示を画面で確かめる（Figma は撮影、Outline は埋め込みが表示されるか）。同じことを書いているほかの文書も探して直す | develop の書き戻し |
-| G4 | 初めて push する前に、手元で CI と同じ検査を全部流す。PR は下書き（draft）で作る。verify が `success`、または関門の承認の後で「レビュー可」に変える。5 章の順番（PR → 確認）はこの形で守る | finalize、verify、develop |
-| G5 | 試験が本当に落ちるかを確かめる。直す前のコードで落ちること、守る仕組み（ロックなど）を外すと落ちることを、記録に書く | implement（実装役・レビュー役） |
-| G6 | 確かめ方：起きた環境（ブラウザの種類など）で再現を試す。確かめ方の限界（通信の差し替え、アプリ内ブラウザだけ、など）を記録と PR 本文に書く。計画に書く確認の手順は、実行できるかを先に確かめる | verify、plan |
-| G7 | 環境とデータの台帳 `<run>/ledger.md`：main を取り込んだら環境（マイグレーションなど）を作り直す。作った・変えた・消したデータとコンテナを、変える前の値と一緒に書く。終わる時に、戻すか残すかを関門で伝える | implement、verify、develop |
-| G8 | 言い切る前の確かめ：報告に挙げた検査と、実際に流したものを突き合わせる。時刻は `date` で取る。原因は再現してから言う。子エージェントの報告は、自分で確かめてから伝える。手順書のスクリプトがあればそれを使う。「道具が無い」で飛ばさず未確認にする。照合の前に、リポジトリの決まり（用語集など）を読む。結論を出す前に、反証する目で 1 回見直す | 全部（各スキルの冒頭の決まり） |
-| G9 | PR 本文に「設計との差分」（仮に決めたことを含む）と「この PR が触らないもの」（マイグレーションなど）の欄を持つ | finalize |
-| G10 | 照合表に「遷移」の列を足す（画面 × 状態 × 処理 × 権限 × 遷移）。データの状態の組み合わせ（公開状態 × 保存、削除 × 参照など）を、設計と review-design の確かめる項目にする | trace、design、review-design |
-| G11 | 前のタスクで分かったこと（レビューで直された点）を、次のタスクの指示書に入れる。指示書にないファイルを触る時は、`rulings.md` に理由を書く | implement |
-| G12 | 報告の決まり：選んでもらう時は、各案の中身を書く。方針を変える時は、前の提案を取り下げると言う。監視の時間切れは、同じ報告をくり返さず、変わった所だけを書く。retro は、記録を全部読んでから数を出す | 全部、watch、retro |
-
+| G1 | When shared components or reused code are changed or deleted, find every place that uses them, and put them in the trace table, the scope of verification, and the impact section of the PR body. Do not answer about the impact before looking | trace, plan, implement (reviewer), verify, finalize |
+| G2 | Do not dismiss a difference or a doubt yourself as "out of scope", "it was already like that" or "it is a shared component". Add all of them to `gate.md`. For things outside the scope, hand over at the gate where to follow them up (a draft Issue). The Issue is created after approval | All of them, the gate of develop |
+| G3 | Writing back to documents: before rewriting, make a list of the hits, split into "replace / same word but a different thing / quote of an old sentence". After writing, check the display on screen (a screenshot for Figma, and whether the embed is displayed for Outline). Also look for other documents that say the same thing, and fix them | The write back in develop |
+| G4 | Before the first push, run every CI-equivalent check locally. Create the PR as a draft. Change it to "ready for review" when verify is `success`, or after approval at the gate. The order in chapter 5 (PR → verify) is kept in this form | finalize, verify, develop |
+| G5 | Check that a test really fails. Write in the record that it fails on the code before the fix, and that it fails when the protecting mechanism (a lock and so on) is removed | implement (implementer and reviewer) |
+| G6 | How to check: try to reproduce in the environment where it happened (the browser type and so on). Write the limits of how the check was done (replaced network calls, only the in-app browser, and so on) in the record and in the PR body. Check first whether the verification steps written in the plan can be executed | verify, plan |
+| G7 | A ledger of the environment and data, `<run>/ledger.md`: when main is merged in, rebuild the environment (migrations and so on). Write the data and containers that were created, changed or deleted, together with the values before the change. When it ends, say at the gate whether to restore them or keep them | implement, verify, develop |
+| G8 | Check before asserting: compare the checks named in a report with what was actually run. Get the time with `date`. Say the cause only after reproducing it. Check a subagent's report yourself before passing it on. Use the procedure's script if there is one. Do not skip a check with "no tool"; mark it unverified. Before the cross-check, read the repository's rules (a glossary and so on). Look over the conclusion once more with an eye to disproving it before giving it | All of them (a rule at the start of each skill) |
+| G9 | Give the PR body the sections "Differences from the design" (including what was decided provisionally) and "Not touched by this PR" (migrations and so on) | finalize |
+| G10 | Add a "transition" column to the trace table (screen × state × action × permission × transition). Make the combinations of data states (published state × save, delete × reference, and so on) items to check in the design and in review-design | trace, design, review-design |
+| G11 | Put what was learned in the earlier task (the points the review corrected) into the next task's instructions. When touching a file that is not in the instructions, write the reason in `rulings.md` | implement |
+| G12 | Rules for reports: when asking someone to choose, write out what each option means. When changing course, say that the earlier proposal is withdrawn. When a watch times out, do not repeat the same report; write only what changed. retro gives its numbers after reading all the records | All of them, watch, retro |

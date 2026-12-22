@@ -1,71 +1,71 @@
 <mxfile>
-  <diagram id="flow" name="forge:develop 全体の流れ">
+  <diagram id="flow" name="forge:develop overall flow">
     <mxGraphModel adaptiveColors="auto" grid="1" gridSize="10" page="0">
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
 
-        <mxCell id="title" value="&lt;b&gt;forge:develop 全体の処理フロー&lt;/b&gt;（流れは SuperPowers v7.1.0 の順番。橙＝止まってあなたに聞く 1 か所：マージの前）" style="text;html=1;align=left;verticalAlign=middle;fontSize=16;" vertex="1" parent="1">
+        <mxCell id="title" value="&lt;b&gt;forge:develop: the whole flow&lt;/b&gt; (the order follows SuperPowers v7.1.0. Orange = the one place that stops and asks you: before the merge)" style="text;html=1;align=left;verticalAlign=middle;fontSize=16;" vertex="1" parent="1">
           <mxGeometry x="40" y="-40" width="1000" height="30" as="geometry"/>
         </mxCell>
 
-        <mxCell id="start" value="forge:develop を呼ぶ（Issue 番号）&lt;br&gt;※呼んだこと＝commit・push・PR・返信の承認" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;" vertex="1" parent="1">
+        <mxCell id="start" value="Call forge:develop (Issue number)&lt;br&gt;Note: calling it = approval to commit, push, open the PR and reply" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;" vertex="1" parent="1">
           <mxGeometry x="140" y="10" width="400" height="60" as="geometry"/>
         </mxCell>
 
-        <mxCell id="trace" value="&lt;b&gt;0. forge:trace（照合）&lt;/b&gt;&lt;br&gt;・Issue 本文・コメントのリンクを全部開く&lt;br&gt;　（画像・親子 Issue・関連 PR も）&lt;br&gt;・リンク一覧：開けたか／開けなかった理由&lt;br&gt;・Figma はファイル全体の全ページを見る&lt;br&gt;・照合表：画面 × 状態 × 処理 × 権限 × 遷移" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
+        <mxCell id="trace" value="&lt;b&gt;0. forge:trace (cross-check)&lt;/b&gt;&lt;br&gt;• Open every link in the Issue body and comments&lt;br&gt;&amp;nbsp;&amp;nbsp;(also images, parent/child Issues, related PRs)&lt;br&gt;• Link list: opened or not, and why not&lt;br&gt;• For Figma, look at every page of the whole file&lt;br&gt;• Trace table: screen × state × action × permission × transition" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
           <mxGeometry x="140" y="110" width="400" height="110" as="geometry"/>
         </mxCell>
 
-        <mxCell id="prov" value="&lt;b&gt;止まらずに仮に決める&lt;/b&gt;&lt;br&gt;・食い違い：Issue の決定事項 → Figma → 資料 → 今のコード&lt;br&gt;　の順で仮に決め、理由を記録する&lt;br&gt;・開けないリンク：理由を記録して先へ進む&lt;br&gt;→ どちらも関門の一覧に積む（資料への書き戻しはまだしない）" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#FFF2CC;strokeColor=#D6B656;" vertex="1" parent="1">
+        <mxCell id="prov" value="&lt;b&gt;Decide provisionally, without stopping&lt;/b&gt;&lt;br&gt;• Conflicts: decide in this order: Issue decisions → Figma →&lt;br&gt;&amp;nbsp;&amp;nbsp;documents → current code. Record the reason&lt;br&gt;• Links that cannot be opened: record the reason and go on&lt;br&gt;→ Both go on the gate list (no write back to documents yet)" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#FFF2CC;strokeColor=#D6B656;" vertex="1" parent="1">
           <mxGeometry x="140" y="260" width="400" height="90" as="geometry"/>
         </mxCell>
 
-        <mxCell id="design" value="&lt;b&gt;1. forge:design（設計）&lt;/b&gt;&lt;br&gt;照合表を入力にする／入力の上限・エラー応答まで書く&lt;br&gt;→ forge:review-design" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
+        <mxCell id="design" value="&lt;b&gt;1. forge:design (design)&lt;/b&gt;&lt;br&gt;Takes the trace table as input&lt;br&gt;Writes down input limits and error responses&lt;br&gt;→ forge:review-design" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
           <mxGeometry x="140" y="390" width="400" height="80" as="geometry"/>
         </mxCell>
 
-        <mxCell id="plan" value="&lt;b&gt;2. forge:plan（計画）&lt;/b&gt;&lt;br&gt;各タスクに満たす照合表の行を書く／OpenAPI・資料の更新もタスクに&lt;br&gt;→ forge:review-design" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
+        <mxCell id="plan" value="&lt;b&gt;2. forge:plan (plan)&lt;/b&gt;&lt;br&gt;Each task names the trace table rows it satisfies&lt;br&gt;OpenAPI and document updates are tasks too&lt;br&gt;→ forge:review-design" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
           <mxGeometry x="140" y="510" width="400" height="80" as="geometry"/>
         </mxCell>
 
-        <mxCell id="impl" value="&lt;b&gt;3. forge:implement（実装）&lt;/b&gt;&lt;br&gt;・main の上なら新しいブランチを作る&lt;br&gt;・タスクごと：実装役（試験を先に書く）→ レビュー役&lt;br&gt;　レビュー役は照合表の行・Figma の値を受け取り、試験を流す&lt;br&gt;・細かい判断は自分で決めて記録（関門の一覧に積む）" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
+        <mxCell id="impl" value="&lt;b&gt;3. forge:implement (implementation)&lt;/b&gt;&lt;br&gt;• If on main, create a new branch&lt;br&gt;• Per task: implementer (tests first) → reviewer&lt;br&gt;&amp;nbsp;&amp;nbsp;The reviewer gets the trace table rows and Figma values,&lt;br&gt;&amp;nbsp;&amp;nbsp;and runs the tests&lt;br&gt;• Small judgments: decide and record (goes on the gate list)" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
           <mxGeometry x="140" y="630" width="400" height="110" as="geometry"/>
         </mxCell>
 
-        <mxCell id="verify" value="&lt;b&gt;5. forge:verify（確認）&lt;/b&gt;　基準＝PR のいちばん新しいコミット&lt;br&gt;・CI と同じ検査を全部／変えた行のカバレッジ／試験件数の増減の理由&lt;br&gt;・全画面 × 全状態：Web はブラウザ、iOS はシミュレーター、&lt;br&gt;　Android はエミュレーター、実機も AI が操作（初回の準備は人）&lt;br&gt;・Figma と部品ごとに比べる／できなかった所は「未確認」&lt;br&gt;・結果を SHA 付きで記録し、forge/verify と PR 本文に書く&lt;br&gt;・success なら PR を「レビュー可」にする" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
+        <mxCell id="verify" value="&lt;b&gt;5. forge:verify (verification)&lt;/b&gt;  Baseline = latest PR commit&lt;br&gt;• Every CI-equivalent check, coverage of changed lines,&lt;br&gt;&amp;nbsp;&amp;nbsp;reason for any change in the test count&lt;br&gt;• Every screen × every state: Web in a browser, iOS in a&lt;br&gt;&amp;nbsp;&amp;nbsp;simulator, Android in an emulator, real devices too&lt;br&gt;&amp;nbsp;&amp;nbsp;(first-time setup by a person)&lt;br&gt;• Compare with Figma part by part; &quot;unverified&quot; if not done&lt;br&gt;• Record the result with its SHA in forge/verify and the PR body&lt;br&gt;• On success, mark the PR &quot;ready for review&quot;" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
           <mxGeometry x="140" y="880" width="400" height="160" as="geometry"/>
         </mxCell>
 
-        <mxCell id="pr" value="&lt;b&gt;4. forge:finalize（PR）&lt;/b&gt;&lt;br&gt;手元で CI と同じ検査を全部流してから push し、下書きの PR を作る&lt;br&gt;（本文は照合表から）／code-review の直し" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
+        <mxCell id="pr" value="&lt;b&gt;4. forge:finalize (PR)&lt;/b&gt;&lt;br&gt;Run every CI-equivalent check locally, then push&lt;br&gt;and create a draft PR (body built from the trace table)&lt;br&gt;Code-review fixes" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
           <mxGeometry x="140" y="780" width="400" height="70" as="geometry"/>
         </mxCell>
 
-        <mxCell id="watch" value="&lt;b&gt;6. forge:watch（CI・指摘への対応）&lt;/b&gt;&lt;br&gt;スレッドに返信してから解決／小さな指摘も「直す」か「理由を記録」" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
+        <mxCell id="watch" value="&lt;b&gt;6. forge:watch (CI and review comments)&lt;/b&gt;&lt;br&gt;Reply in the thread, then resolve&lt;br&gt;Fix small comments too, or record the reason for not fixing" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
           <mxGeometry x="140" y="1060" width="400" height="60" as="geometry"/>
         </mxCell>
 
-        <mxCell id="d2" value="確認した SHA ＝&lt;br&gt;PR の最新コミット？" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;" vertex="1" parent="1">
+        <mxCell id="d2" value="Verified SHA =&lt;br&gt;latest commit of the PR?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;" vertex="1" parent="1">
           <mxGeometry x="220" y="1160" width="240" height="100" as="geometry"/>
         </mxCell>
 
-        <mxCell id="gate2" value="&lt;b&gt;関門：マージの前に止まる（ここだけ）&lt;/b&gt;&lt;br&gt;・仮に決めた食い違いと、その理由&lt;br&gt;・開けなかったリンク&lt;br&gt;・確認結果・画面・未確認の一覧・実装で決めた判断" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#FFE6CC;strokeColor=#D79B00;strokeWidth=2;" vertex="1" parent="1">
+        <mxCell id="gate2" value="&lt;b&gt;Gate: stops before the merge (only here)&lt;/b&gt;&lt;br&gt;• Conflicts decided provisionally, and the reasons&lt;br&gt;• Links that could not be opened&lt;br&gt;• Results, screens, unverified items, implementation judgments" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#FFE6CC;strokeColor=#D79B00;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="140" y="1300" width="400" height="90" as="geometry"/>
         </mxCell>
 
-        <mxCell id="writeback" value="決まったことを Figma・Outline などに書き戻す&lt;br&gt;開けなかったリンクは PR 本文に残す" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
+        <mxCell id="writeback" value="Write back what was decided to Figma, Outline and so on&lt;br&gt;Leave the links that could not be opened in the PR body" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
           <mxGeometry x="140" y="1430" width="400" height="60" as="geometry"/>
         </mxCell>
 
-        <mxCell id="merge" value="あなたがマージする&lt;br&gt;（会話で「マージして」と言われた時だけ AI が行う）" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;" vertex="1" parent="1">
+        <mxCell id="merge" value="You merge the PR&lt;br&gt;(the AI does it only when told &quot;merge it&quot; in the conversation)" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;" vertex="1" parent="1">
           <mxGeometry x="140" y="1530" width="400" height="60" as="geometry"/>
         </mxCell>
 
-        <mxCell id="retro" value="&lt;b&gt;7. forge:retro（分析・振り返り）&lt;/b&gt;&lt;br&gt;・記録から数える：作り直し・確かめ直しの回数、未確認、&lt;br&gt;　仮に決めて覆った判断、指摘の件数と種類、止められた作業&lt;br&gt;・起きた問題ごとに「どの工程で止められたか」を書く&lt;br&gt;・スキル・CLAUDE.md の直し案を出す（直すのは承認の後）&lt;br&gt;・結果は PR のコメントに残す（worktree が消えても残る）" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
+        <mxCell id="retro" value="&lt;b&gt;7. forge:retro (analysis and retrospective)&lt;/b&gt;&lt;br&gt;• Count from the records: redos, re-verifications, unverified&lt;br&gt;&amp;nbsp;&amp;nbsp;items, overturned decisions, comments, blocked work&lt;br&gt;• For each problem, write which step could have stopped it&lt;br&gt;• Propose fixes to skills and CLAUDE.md (after approval)&lt;br&gt;• Leave the result in a PR comment (kept after the&lt;br&gt;&amp;nbsp;&amp;nbsp;worktree is deleted)" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
           <mxGeometry x="140" y="1630" width="400" height="120" as="geometry"/>
         </mxCell>
 
-        <mxCell id="side" value="&lt;b&gt;単独でも、つないでも動く&lt;/b&gt;&lt;br&gt;・受け渡しはファイル（.forge/ の照合表・記録、docs/forge/ の設計書・計画書）&lt;br&gt;・前の工程のファイルが無ければ、自分で前の工程から済ませる&lt;br&gt;・単独で呼ばれた時はその場で聞く&lt;br&gt;・develop から呼ばれた時は止まらず、関門の一覧に積む&lt;br&gt;&lt;br&gt;&lt;b&gt;歯止め（2 つの失敗を止める）&lt;/b&gt;&lt;br&gt;&lt;u&gt;古い版を確認済みと言う&lt;/u&gt;&lt;br&gt;・指示文：言い切る前に SHA を見直す（どの AI でも）&lt;br&gt;・GitHub：forge/verify はコミットごと（どの AI でも）&lt;br&gt;・フック：Stop で止める（Claude Code）&lt;br&gt;&lt;u&gt;承認の前にマージする&lt;/u&gt;&lt;br&gt;・指示文：forge にマージの手順を持たせない&lt;br&gt;・GitHub：ブランチ保護（任意・README に手順）&lt;br&gt;・フック：PreToolUse で gh pr merge を止める（Claude Code）&lt;br&gt;&lt;br&gt;&lt;b&gt;全工程で共通&lt;/b&gt;&lt;br&gt;・自動モードで止められた作業は報告に残す&lt;br&gt;・進み具合は聞かれる前に報告&lt;br&gt;・DB は聞かずに消さない&lt;br&gt;・差や違和感を自分で片付けない（G2）&lt;br&gt;・言い切る前に確かめる（G8）&lt;br&gt;・作ったデータは台帳に書く（G7）" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fillColor=#F5F5F5;strokeColor=#666666;dashed=1;" vertex="1" parent="1">
+        <mxCell id="side" value="&lt;b&gt;Works alone or chained&lt;/b&gt;&lt;br&gt;• Hand-offs go through files (.forge/ trace table and records,&lt;br&gt;&amp;nbsp;&amp;nbsp;docs/forge/ design and plan)&lt;br&gt;• If the previous step's file is missing, do that step first&lt;br&gt;• Called alone: ask on the spot&lt;br&gt;• Called from develop: do not stop; add it to the gate list&lt;br&gt;&lt;br&gt;&lt;b&gt;Safeguards (stopping two failures)&lt;/b&gt;&lt;br&gt;&lt;u&gt;Calling an old version &quot;verified&quot;&lt;/u&gt;&lt;br&gt;• Instructions: re-check the SHA before asserting (any AI)&lt;br&gt;• GitHub: forge/verify is per commit (any AI)&lt;br&gt;• Hook: the Stop hook blocks it (Claude Code)&lt;br&gt;&lt;u&gt;Merging before approval&lt;/u&gt;&lt;br&gt;• Instructions: forge has no merge step&lt;br&gt;• GitHub: branch protection (optional; steps in the README)&lt;br&gt;• Hook: PreToolUse blocks gh pr merge (Claude Code)&lt;br&gt;&lt;br&gt;&lt;b&gt;Common to all steps&lt;/b&gt;&lt;br&gt;• Work blocked in auto mode is left in the report&lt;br&gt;• Report progress before being asked&lt;br&gt;• Never delete a DB without asking&lt;br&gt;• Do not dismiss differences or doubts yourself (G2)&lt;br&gt;• Check before asserting (G8)&lt;br&gt;• Write created data in the ledger (G7)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fillColor=#F5F5F5;strokeColor=#666666;dashed=1;" vertex="1" parent="1">
           <mxGeometry x="720" y="260" width="460" height="380" as="geometry"/>
         </mxCell>
 
@@ -96,7 +96,7 @@
         <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="watch" target="d2">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e13" value="違う（新しいコミットが積まれた）&lt;br&gt;→ 前の結果は引き継がず、全部やり直す" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;exitX=1;exitY=0.5;entryX=1;entryY=0.5;strokeColor=#B85450;fontColor=#B85450;" edge="1" parent="1" source="d2" target="verify">
+        <mxCell id="e13" value="No: a new commit was pushed&lt;br&gt;→ drop earlier results&lt;br&gt;and redo everything" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;exitX=1;exitY=0.5;entryX=1;entryY=0.5;strokeColor=#B85450;fontColor=#B85450;" edge="1" parent="1" source="d2" target="verify">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="640" y="1210"/>
@@ -104,10 +104,10 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e14" value="同じ" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="d2" target="gate2">
+        <mxCell id="e14" value="Same" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="d2" target="gate2">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e15" value="承認" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="gate2" target="writeback">
+        <mxCell id="e15" value="Approved" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="gate2" target="writeback">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e16" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="writeback" target="merge">
@@ -116,7 +116,7 @@
         <mxCell id="e18" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="merge" target="retro">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e17" value="判断が違う・&lt;br&gt;直しを頼まれた&lt;br&gt;→ その行から&lt;br&gt;作り直す" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;exitX=0;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#B85450;fontColor=#B85450;" edge="1" parent="1" source="gate2" target="design">
+        <mxCell id="e17" value="Wrong judgment /&lt;br&gt;fixes requested&lt;br&gt;→ redo from&lt;br&gt;those rows" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;exitX=0;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#B85450;fontColor=#B85450;" edge="1" parent="1" source="gate2" target="design">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="80" y="1345"/>
