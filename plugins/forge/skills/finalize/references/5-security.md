@@ -35,7 +35,7 @@ Run `/security-review` if the diff touches **any** security-relevant surface:
 
 If **none** of these apply (e.g. docs-only, pure refactor, test-only, or config
 that touches nothing sensitive), **skip** this step, state the reason
-explicitly, and proceed to Step 5:
+explicitly, and proceed to Step 5 (the verification before the push):
 
 ```
 🔒 Security review skipped — the diff touches no security-relevant surface (<one-line reason>).
@@ -51,7 +51,7 @@ explicitly, and proceed to Step 5:
 
 If this fails with "skill not found", report that `/security-review` is a
 Claude Code bundled skill that may need re-enabling, then **skip the security
-pass and proceed to Step 5** — do **not** abort. Commit / PR / review / watch
+pass and proceed to Step 5** — do **not** abort. The verification, the push and the PR
 should still complete; the security pass is an optional, conditional add-on. In
 the chain also write a `[blocked]` line (`finalize: Step 4`: `/security-review`
 was not available, so the diff of this PR had no security pass).
@@ -68,7 +68,7 @@ into `gate.md`, a PR comment or the PR body: name the file and the line only.
 
 | Severity | Action |
 |----------|--------|
-| 🔴 Critical / High | **Auto-fix** — fix → commit → push → re-run `/security-review` |
+| 🔴 Critical / High | **Auto-fix** — fix → commit → re-run `/security-review` |
 | 🟡 Medium / Low | Alone: **defer to human** — report and ask; do not auto-fix. In the chain: write each one to `gate.md` and go on, without stopping |
 
 ### Critical / High → auto-fix loop
@@ -95,17 +95,15 @@ diff '<run>/finalize/paths.sorted' '<run>/finalize/staged.txt'
 ```
 
 `diff` must print nothing; if it prints anything, stop as 3.5 of
-`references/4-code-review.md` says (`finalize: Step 2`). Then commit, with no pathspec, and
-push:
+`references/4-code-review.md` says (`finalize: Step 2`). Then commit, with no pathspec
+(nothing is pushed before Step 6):
 
 ```bash
 git commit -F '<run>/finalize/message.txt'
-git push origin '<branch>'
 ```
 
 Never stage the whole tree (`git add -A`, `git add` with the path `.`), and never use
-`git commit -a` or `--no-verify`. A refused push is handled as in 3.5 of
-`references/4-code-review.md`.
+`git commit -a` or `--no-verify`.
 
 Then **re-run `/security-review`** (return to 4.2) to confirm the fix and catch
 any new findings. Repeat until no Critical / High findings remain.
@@ -123,10 +121,10 @@ after 5 iterations:
 
   `<severity>` is `Critical` or `High`; no secret value on the line.
 
-Either way the stop ends as "How a stop ends" in `SKILL.md` says: Step 5 updates the PR body,
-writes the gate lines and reports, and does **not** hand the PR to `/forge:verify` (5.4 is
-skipped). Verify marks a draft PR ready when it succeeds, and a PR with a known unresolved
-Critical or High finding stays a draft until a person decides.
+Either way the stop ends as "How a stop ends" in `SKILL.md` says: Step 7 updates the body of a PR
+that already exists, writes the gate lines and reports. Nothing is verified and **nothing is
+pushed**: code with a known unresolved Critical or High finding stays on this machine until a
+person decides.
 
 (A Conventional Commits type in a subject stays English; translate only the body
 to the conversation's language.)

@@ -192,7 +192,7 @@ printf '<stage>\n' > '<run>/stage'
 | 3 plan | `plan` | `/forge:plan <n>` | a file under `docs/forge/plans/` with the line ``**Spec:** `<that design's path>` `` is committed, checked the same way; in a fix pass after `back design` or `back plan`, also a commit of that file after the last gate (the first note below) |
 | 4 implement | `implement` | `/forge:implement <n>` | `<run>/progress.md` has the line `- Final review: done at <short SHA>`, and that commit is on the work branch (`git branch --contains '<short SHA>' --format '%(refname:short)'` lists it); no row of its table is `implementing`, `reviewing` or `fixing <k>` |
 | 5 finalize | `finalize` | `/forge:finalize <n>` | see 1.6 |
-| 6 verify | `verify` | `/forge:verify <pr>`, only when 1.6 says so | the head check says verified (`SKILL.md`) |
+| 6 verify | `verify` | `/forge:verify <pr>` or `/forge:verify --publish <pr>`, only when 1.6 says so | the head check says verified (`SKILL.md`) |
 | 7 watch | `watch` | `/forge:watch <pr>` | returned, and the head check (1.7) |
 
 Notes that go with the table:
@@ -220,10 +220,13 @@ Notes that go with the table:
 
 ## 1.6 After finalize (Step 5)
 
-finalize pushes the work branch, opens or updates the draft PR, sets `pr` in `active`, and, unless it
-stopped, hands the pushed commit to `/forge:verify` and returns. It does not call watch in the chain.
-A finalize that stopped before its push leaves the PR head and the evidence exactly where they were, so
-on a second pass the head can look verified when nothing new was pushed. These checks come first, in
+finalize verifies the commit on this machine (`/forge:verify --local`), **then** pushes the work
+branch, opens or updates the draft PR, sets `pr` in `active`, puts the result on the PR
+(`/forge:verify --publish`) and returns. No PR exists before the work was tried on its screens; do not
+make one, and do not push, in its place. It does not call watch in the chain.
+A finalize that stopped before its push leaves the PR head where it was, and on a second pass the
+evidence too when it stopped before its verification: the head can then look verified when nothing new
+was pushed. These checks come first, in
 this order:
 
 1. **`pr` in `active` is not a number:** finalize made no PR. **Stop**, and name its `[blocked]`
@@ -232,27 +235,44 @@ this order:
    lines on every call, so a line left now is from this call:
 
    ```bash
-   grep -E '^- \[blocked\] .* -- finalize: (Step [012]|security )' '<run>/gate.md' 2>/dev/null
+   grep -E '^- \[blocked\] .* -- finalize: (Step [01256]|security )' '<run>/gate.md' 2>/dev/null
    ```
 
-   Any line printed (`finalize: Step 0`, `Step 1` with or without a check name, `Step 2`, or
-   `security <file>:<line>`) is a stop of finalize: **stop**, and name those lines. The lines
-   `finalize: Step 3` and `Step 4` ("not available") are not matched, although finalize also writes
-   `Step 3` for a push that its review loop could not make (refused: it stops). The two cannot be told
-   apart by their words, which are in the conversation's language; check 3 catches the second without
-   reading words: a refused push leaves the work committed locally and the PR on the older head.
+   Any line printed (`finalize: Step 0`, `Step 1` with or without a check name, `Step 2`, `Step 5`,
+   `Step 6`, or `security <file>:<line>`) is a stop of finalize: **stop**, and name those lines. The lines
+   `finalize: Step 3` and `Step 4` (a review that was not available) and `Step 7` are not stops and are
+   not matched.
 3. **The checkout and the PR.** Run the head check (`SKILL.md`) and compare `localHead` (or
    `git rev-parse HEAD`) with `prHeadSha`. A PR head that cannot be read: **stop**. They differ:
    finalize did not push what the checkout holds, or someone pushed to the PR since. **Stop**, even
-   when a `finalize: Step 5` line is there, and say which of the two it looks like (`git log
+   when a `finalize: Step 7` line is there, and say which of the two it looks like (`git log
    '<prHeadSha>..HEAD' --oneline` lists the commits that were not pushed). Where a stop in 1 to 3 has no
    `[blocked]` line yet, write yours (`-- develop: finalize`).
-4. **Verified or not.** The head check says verified: finalize handed the pushed commit to verify and
-   verify finished. Log `done finalize` and `done verify`; go to 1.7. It does not: verify did not finish
-   on the PR head (finalize wrote its `finalize: Step 5` line, or ended without saying why). Log
-   `done finalize`, write `stage` `verify`, call `/forge:verify <pr>`, and run the head check again.
-   Verified: log `done verify` and go to 1.7 (a `finalize: Step 5` line stays in `gate.md`: it is
-   finalize's, and the gate shows it with a note that verify ran after it). Otherwise stop.
+4. **Verified, and on GitHub.** Log `done finalize`. Then:
+   - **The head check does not say verified** (the PR moved, or there is no evidence): write `stage`
+     `verify`, call `/forge:verify <pr>`, and run the head check again. Verified: log `done verify` and
+     go to 1.7. Otherwise stop.
+   - **It says verified:** the evidence was written before the push, so look whether the result reached
+     GitHub (`<sha>` is `prHeadSha`):
+
+     ```bash
+     gh api 'repos/<owner>/<repo>/commits/<sha>/statuses' --jq '[.[] | select(.context == "forge/verify")][0].state // "none"'
+     ```
+
+     A state is written before the PR body and the ready mark, so read the body as well:
+
+     ```bash
+     gh pr view <pr> -R '<owner>/<repo>' --json body -q .body | sed -n '/forge:verify:start/,/forge:verify:end/p' | grep -c -F '<sha>'
+     ```
+
+     A state and a count of 1 or more: log `done verify`, go to 1.7. One of the two is missing, and
+     `gate.md` has no `[blocked]` line that ends
+     `-- verify: Step 4` (a write that was refused is not tried again): write `stage` `verify`, call
+     `/forge:verify --publish <pr>` (it can be repeated safely), log `done verify`, go to 1.7. Missing with such a line: log
+     `done verify` and go to 1.7; the gate shows the line.
+
+   A `finalize: Step 7` line stays in `gate.md`: it is finalize's, and the gate shows it with a note of
+   what ran after it.
 
 ## 1.7 Watch, and the way back to verify (Step 7)
 

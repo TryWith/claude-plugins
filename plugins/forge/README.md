@@ -17,10 +17,12 @@ flowchart TD
     trace --> design["<b>design</b><br/>Write the design document"]
     design --> plan["<b>plan</b><br/>Split the work into ordered tasks"]
     plan --> implement["<b>implement</b><br/>Test, code and review each task"]
-    implement --> finalize["<b>finalize</b> (pull request)<br/>Run checks, push, open a draft PR, review the code"]
-    finalize --> verify["<b>verify</b> (testing)<br/>Run the app on the latest commit, compare with Figma"]
-    verify --> watch["<b>watch</b> (CI and reviews)<br/>Wait for CI, fix problems, reply to reviews"]
-    watch -->|"new commit"| verify
+    implement --> finalize["<b>finalize</b> (review)<br/>Run the CI checks and review the code. No push yet"]
+    finalize --> verify["<b>verify</b> (testing)<br/>Run the app in a browser, simulator, emulator or real device, compare with Figma"]
+    verify -->|"defect found: fix it"| finalize
+    verify --> pr["<b>finalize</b> (pull request)<br/>Push the tested commit, open a draft PR with the results"]
+    pr --> watch["<b>watch</b> (CI and reviews)<br/>Wait for CI, fix problems, reply to reviews"]
+    watch -->|"fixed something: test again"| verify
     watch -->|"all clear, or needs you"| gate{{"<b>Final approval</b><br/>You check the result and reply"}}
     gate -->|"request changes"| design
     gate -->|"approve"| after["Update the documents with the decisions<br/>Merge only if you asked for it"]
@@ -64,7 +66,7 @@ If you closed the conversation, it was summarized, or the work stopped, run `/fo
 | Write a design document | `/forge:design 123` |
 | Turn the design into an implementation plan | `/forge:plan` |
 | Implement the plan | `/forge:implement` |
-| Commit, push, open a PR and review the code | `/forge:finalize` |
+| Review the code, test it on this machine, then push and open a PR | `/forge:finalize` |
 | Test the latest commit of a PR on real screens | `/forge:verify 456` |
 | Watch CI and reviews until everything is resolved | `/forge:watch 456` |
 | Review what went wrong and why | `/forge:retro 456` |

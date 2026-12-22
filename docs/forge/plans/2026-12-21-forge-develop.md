@@ -10,6 +10,8 @@
 
 **Spec:** `docs/forge/specs/2026-12-21-forge-develop-design.md`
 
+> **Changed after this plan was carried out (2026-12-22):** verification now runs before the push and before the PR is opened. Where this plan says finalize → verify, chapter 15 Q5 of the spec has the order that holds.
+
 [Open the spec](../specs/2026-12-21-forge-develop-design.md); flow diagram: [forge-develop-flow.drawio](../specs/forge-develop-flow.drawio)
 
 ## Global Constraints

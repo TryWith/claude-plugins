@@ -1,12 +1,13 @@
 ---
 name: verify
-description: Verify the newest commit of the PR (or, with no PR, of the pushed branch). Runs the checks the CI runs, tries every screen and state of the trace table on the right target (a browser, the iOS simulator, an Android emulator, a real device) and compares each with Figma, and keeps the evidence under that commit's SHA. Then sets the GitHub commit status forge/verify on that SHA, rewrites the verification section of the PR body, and marks the draft PR ready when the status is success. Changes no code and pushes nothing. Step after finalize in the forge develop chain; also runs on its own.
-argument-hint: "[<PR number or URL>]"
+description: Verify one commit - before a push, the commit of the checkout (--local, which /forge:finalize runs before it opens the PR); otherwise the newest commit of the PR (or, with no PR, of the pushed branch). Runs the checks the CI runs, tries every screen and state of the trace table on the right target (a browser, the iOS simulator, an Android emulator, a real device) and compares each with Figma, and keeps the evidence under that commit's SHA. Then sets the GitHub commit status forge/verify on that SHA, rewrites the verification section of the PR body, and marks the draft PR ready when the status is success. Changes no code and pushes nothing. In the forge develop chain finalize runs it before the push and watch after each later push; also runs on its own.
+argument-hint: "[<PR number or URL>] | --local [<issue number>] | --publish <PR number>"
 ---
 
 # /forge:verify
 
-Verify one commit: the newest commit of the PR on GitHub. Run every check that the CI
+Verify one commit: the newest commit of the PR on GitHub or, before a push, the commit of the
+checkout. Run every check that the CI
 runs, try every screen and state of the trace table on the target that fits it, compare
 what you see with Figma, and keep the evidence under the commit's SHA. Then tell
 GitHub: the commit status `forge/verify` on that SHA, the verification section of the PR
@@ -17,11 +18,35 @@ leaves, not the conversation.
 
 ```
 /forge:verify [<PR number or URL>]
+/forge:verify --local [<issue number>]
+/forge:verify --publish <PR number>
 ```
 
-It is the step after finalize in `/forge:develop` (Issue, trace, design, plan,
-implement, finalize, verify, watch, gate, retro) and works the same when you call it
-alone.
+In `/forge:develop` (Issue, trace, design, plan, implement, finalize, verify, watch, gate, retro)
+finalize calls it before the push, so that the PR is opened with work that was already tried;
+watch calls it again after each push of its own. It works the same when you call it alone.
+
+## The three ways to call it
+
+| Call | The commit | GitHub |
+|---|---|---|
+| plain | the newest commit of the PR (1.1 to 1.3 of `references/1-baseline.md`) | written (4.3 to 4.6) |
+| `--local` | the commit of the checkout, `git rev-parse HEAD`, pushed or not, whether a PR exists or not | **nothing is written** |
+| `--publish <n>` | the commit that a `--local` call verified, once it is the PR head | written (4.3 to 4.6), from the result that is already there |
+
+**`--local`** does every step on this machine: the checks, every screen and state on its browser,
+simulator, emulator or real device, the comparison with Figma, `result.json`, `evidence/latest`,
+the ledger and the lines of `gate.md`. The differences: 1.1 to 1.3 are replaced by 1.0, the head
+check has only its third part, the remote CI is not read (it has not seen the commit), 4.3 to 4.6
+are skipped, `stage` is not written (finalize is the step that is running), and no question about
+writes to GitHub is asked.
+
+**`--publish`** does not try anything again. Do 0.1 to 0.5 of Step 0 and leave `<run>/verify.md` as
+it is. Then all of these must hold: the head check passes with `<sha>` read from
+`<run>/evidence/latest`; `<run>/evidence/<sha>/result.json` exists; and `recount` (4.2) exits 0 on it.
+They hold: do 4.4 to 4.7, then the report. The head check of 4.6 still applies. They do not hold
+(the PR head is another commit, there is no evidence): say so and carry on as a plain call, from
+0.6. Never publish the result of one commit on another.
 
 ## Why the run is shaped like this
 
@@ -35,8 +60,8 @@ that is missing, and never skipped.
 
 ## Rules (apply to every step)
 
-- **Writes stay small, and the code does not change.** This skill writes in `<run>/` and, on
-  GitHub, the three things design 9.5 assigns to it: the commit status `forge/verify` on the
+- **Writes stay small, and the code does not change.** This skill writes in `<run>/` and, except
+  with `--local`, on GitHub, the three things design 9.5 assigns to it: the commit status `forge/verify` on the
   commit it verified, the part of the PR body between two markers, and the draft flag
   (`gh pr ready`). In the checkout it only fast-forwards (1.2). It makes no commit and no
   push, edits no tracked file, and never edits an Issue, Figma or a document (Figma is read
@@ -105,6 +130,11 @@ that is missing, and never skipped.
   output is not. The file names, headings, column names, status words, JSON keys, tags
   and markers that other skills and GitHub read (defined below and in `references/`) stay
   exactly as written here.
+- **Use the ordinary words of that language.** Say what a developer who speaks it would say, and never
+  translate forge's own words literally. For a person the gate is the final approval before the merge,
+  the trace table is the list of requirements, a write-back is updating the documents, and the chain is
+  the whole workflow. This holds for reports, questions, the PR and its comments, and the free text of
+  `gate.md` lines; what other skills read stays as written here.
 
 ## The run directory
 
@@ -125,7 +155,7 @@ fixed. This skill touches these:
 | File | Who writes it | What this skill does with it |
 |---|---|---|
 | `active` | `/forge:develop` (JSON: skill, started, branch, pr) | reads whether it exists, and its `pr`; never writes or deletes it |
-| `stage` | the skill that is working (one word) | writes `verify` only when `active` exists |
+| `stage` | the skill that is working (one word) | writes `verify` only when `active` exists, and never with `--local` |
 | `trace.md` | `/forge:trace` | reads the Trace table, Provisional decisions and Link inventory |
 | `gate.md` | every skill | adds, and rewrites its own lines (format below) |
 | `environment.md` | `/forge:implement` | reads it for the commands and the local targets; alone, writes it when the user confirmed the environment (1.4) |
@@ -150,7 +180,7 @@ written (0.4 to 0.6).
 | | Alone (`active` is absent) | In the chain (`active` exists) |
 |---|---|---|
 | Questions | ask the user on the spot: the environment (1.4), the writes to GitHub (4.4) | never ask: write the `gate.md` line, go on |
-| Ends with | a report in the conversation; nothing further is started | control goes back to `/forge:develop`, which reads `result.json`, `gate.md` and `ledger.md` |
+| Ends with | a report in the conversation. Called by the user: nothing further is started. Called by another skill (`/forge:finalize` calls this one when it runs alone too): control goes back to that skill, which goes on with its next step in the same turn | control goes back to the skill that called; `/forge:develop` reads `result.json`, `gate.md` and `ledger.md` |
 
 Alone, if you cannot ask (no question tool, or a non-interactive run), behave as in the
 chain for the questions and say so in the report.
@@ -177,7 +207,9 @@ below. Tools you cannot find or run stop the step that needs them: write a `[blo
 
 A result is of one commit only while the PR head is that commit, the checkout is at it, and
 its tracked files are as committed. This section is the one place that says how those are
-checked and what a failure costs; 1.2, 2.4, 4.3, 4.6 and Step 5 call it.
+checked and what a failure costs; 1.2, 2.4, 4.3, 4.6 and Step 5 call it. **With `--local`** there
+is no PR head to compare: only part 3 applies, and in the table below only `localHead` (the answer
+of `git rev-parse HEAD`) and the tracked files count. A checkout that moved is a restart from 1.0.
 
 1. **The PR head.** In the chain, with a `pr` in `active`, run `<guard> check-head --run
    '<run>'` and read `prHeadSha` and `localHead` from the JSON on stdout. Compare them with
@@ -237,7 +269,8 @@ do depends on where the rule fired:
   and go on to 4.4.
 - at 4.6 or Step 5: do not mark the PR ready. Rewrite `result.json` by this rule, run
   `recount` again, then do 4.4 to 4.7 once more with the status it gives (the status and
-  the PR section already set describe a tree that is no longer the commit).
+  the PR section already set describe a tree that is no longer the commit). **With `--local`**
+  only `result.json`, `recount` and 4.7: never 4.4 to 4.6, because the commit is not on GitHub.
 
 The later head checks for this commit skip the clean-tree test, because `verify.md` says
 `tree: changed`; the commit tests still apply.
@@ -260,7 +293,9 @@ Keep `evidence/<sha>/checklist.md` current as results come in (it is the memory 
 survives a summarised conversation), and append to `gate.md` the moment an item is known.
 
 0. **Set up the run.** In this order:
-   1. **Resolve the argument.** In the chain `/forge:develop` may pass the PR number, and
+   1. **Resolve the argument.** `--local` or `--publish` first, if it is there ("The three ways to
+      call it"); after `--local` an Issue number (digits only) may follow, after `--publish` a PR
+      number must. In the chain `/forge:develop` may pass the PR number, and
       `active` holds `pr`. Alone, the argument is optional: a PR number (digits only) or
       the URL of a PR (`https://github.com/<owner>/<repo>/pull/<n>`, with the shapes
       above). Stop if it is neither. With no argument, the PR is the one of the current
@@ -274,7 +309,8 @@ survives a summarised conversation), and append to `gate.md` the moment an item 
       ```
 
       Exactly one, and it is not for another PR (its `pr` is absent or equals the
-      argument): you are in the chain, and its directory is `<run>`. Alone, a listed
+      argument; with `--local`, which names no PR, its directory is `issue-<n>` for the number
+      given, or no number was given): you are in the chain, and its directory is `<run>`. Alone, a listed
       `active` that is for another PR is another run: do not start a second run next to
       it, name it and stop. Two or more: you cannot tell which is yours; name them and
       stop.
@@ -297,7 +333,8 @@ survives a summarised conversation), and append to `gate.md` the moment an item 
       the one the argument names or, with none, the open PR whose head is the current branch
       (the commands are in 1.1 of `references/1-baseline.md`). The key is `issue-<n>` for the
       Issue the PR closes, else `pr-<n>`, else, with no PR, the branch name with `/` written
-      `-` (letters, digits, `.`, `_`, `-` only, else ask). Ask GitHub which Issues the PR
+      `-` (letters, digits, `.`, `_`, `-` only, else ask). With `--local <n>` the key is
+      `issue-<n>` and nothing is asked. Otherwise ask GitHub which Issues the PR
       closes, as `/forge:trace` does, and take the first address of the form
       `https://github.com/<owner>/<repo>/issues/<digits>` with this checkout's
       `<owner>/<repo>` (the digits are `<n>`; an Issue of another repository is not the key):
@@ -319,7 +356,7 @@ survives a summarised conversation), and append to `gate.md` the moment an item 
       commands here do not hold: use the file tools for those files and skip the commands
       that name them.
    5. **In the chain, write the stage** (one word and a newline; the forge hooks read it).
-      Alone, write nothing:
+      Alone, and with `--local`, write nothing:
 
       ```bash
       printf 'verify\n' > '<run>/stage'
@@ -337,7 +374,8 @@ survives a summarised conversation), and append to `gate.md` the moment an item 
 
    Shell variables do not survive from one command to the next: write the literal paths, or
    repeat the assignments, in every command that uses them.
-1. **Fix the commit and the environment.** `references/1-baseline.md`. Find the PR and its
+1. **Fix the commit and the environment.** `references/1-baseline.md`. With `--local`, take the
+   commit of the checkout (1.0). Otherwise find the PR and its
    newest commit, bring the checkout to exactly that commit (fast-forward only, never a
    push), read the local environment `/forge:implement` recorded, and rebuild it if the head
    changed in a way that matters. Everything after this is about one SHA.
@@ -349,13 +387,17 @@ survives a summarised conversation), and append to `gate.md` the moment an item 
    reproduce each failure where it happened, put shared state back.
 4. **Compare, record, check the head, tell GitHub.** `references/4-evidence.md`. Compare
    with Figma, write `evidence/<sha>/` and `result.json`, run the head check, then set
-   `forge/verify`, rewrite the PR body part and, on `success`, mark the PR ready.
+   `forge/verify`, rewrite the PR body part and, on `success`, mark the PR ready. With `--local`,
+   stop at the evidence: 4.1, 4.2 and 4.7.
 5. **Report.** Run the head check just before you report. If it fails it is a restart, and
    you do not say "verified". Otherwise, in the conversation's language: the commit, the
    status and what it means, the counts (say what each counts), every unverified entry with
    the preparation that is missing, every failure with its cause or "cause not found", the
    limits, what was written where, and the ledger rows that `/forge:develop` must ask about
-   at the gate. Alone, stop here. In the chain control goes back to `/forge:develop`.
+   at the gate. With `--local`, say that nothing was written to GitHub. When another skill
+   called this one, alone or in the chain (`/forge:finalize`, `/forge:watch`, `/forge:develop`),
+   control goes back to it and it goes on with its next step: do not end the turn here. When the
+   user called it, stop here.
 
 ## What the files look like
 

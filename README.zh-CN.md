@@ -21,8 +21,8 @@
 %%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart LR
     issue(["Issue"]) --> think["查阅资料、<br/>设计、制定计划"]
-    think --> build["开发、<br/>创建草稿 PR"]
-    build --> check["在真实界面上测试、<br/>处理评审"]
+    think --> build["开发、<br/>在真实界面上测试"]
+    build --> check["创建 PR、<br/>处理评审"]
     check --> gate{{"你的最终批准"}}
     gate --> done["如有要求<br/>则合并"]
 

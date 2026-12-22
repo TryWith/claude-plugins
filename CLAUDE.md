@@ -137,7 +137,7 @@ When editing skill files:
 
 ### Skills call other skills
 
-`/forge:develop` calls the other forge skills one after another with the Skill tool, and each of them also runs on its own: with `<run>/active` present a skill is in the chain and asks nothing, without it the skill asks on the spot. `/forge:finalize` needs no other plugin — it commits, pushes and opens the PR with `git` and `gh` itself — but it calls two Claude Code features by name, `/code-review` (built-in) and `/security-review` (bundled skill). If a user's environment names them differently, or lacks them, the call sites in `skills/finalize/references/4-code-review.md` and `5-security.md` need editing: a missing one is skipped and the gap is written down.
+`/forge:develop` calls the other forge skills one after another with the Skill tool, and each of them also runs on its own: with `<run>/active` present a skill is in the chain and asks nothing, without it the skill asks on the spot. `/forge:finalize` runs `/forge:verify --local` before it pushes, so a PR is opened only with work that was already tried on its screens, and `/forge:verify --publish` after it. It needs no other plugin — it commits, pushes and opens the PR with `git` and `gh` itself — but it calls two Claude Code features by name, `/code-review` (built-in) and `/security-review` (bundled skill). If a user's environment names them differently, or lacks them, the call sites in `skills/finalize/references/4-code-review.md` and `5-security.md` need editing: a missing one is skipped and the gap is written down.
 
 ### READMEs: English by default, one file per language
 

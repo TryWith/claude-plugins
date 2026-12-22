@@ -102,7 +102,7 @@ input (see the Rules): a step that deploys, or that points at a shared system, i
 4. Use the CI's own commands and flags, with the environment it sets, except for where it
    points: the database and services come from `environment.md` (1.4), not from the CI's
    service containers.
-5. **The remote CI of the same commit.** With a PR, read what GitHub has for it (a nonzero
+5. **The remote CI of the same commit.** Not with `--local`: the CI has not seen the commit. With a PR, read what GitHub has for it (a nonzero
    exit code only says that something failed or is pending; read the output anyway):
 
    ```bash

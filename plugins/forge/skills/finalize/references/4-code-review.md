@@ -1,9 +1,12 @@
 # Step 3: Code-review auto-fix loop
 
 Goal: run the built-in `/code-review --fix` until a run reports no findings and
-leaves the tree as it found it; push each batch of fixes; give every finding the
-review skipped one written outcome; leave the findings that were deferred on the
-PR (and, in the chain, on `gate.md`), not only in this conversation.
+leaves the tree as it found it; commit each batch of fixes, without pushing; give every
+finding the review skipped one written outcome; write down the findings that were deferred
+for the PR (and, in the chain, on `gate.md`), not only in this conversation.
+
+There may be no PR yet: this step runs before the first push. It reviews what the branch adds to
+`origin/<default>`. When Step 5 fixes a defect, the call comes back here, from 3.1.
 
 `/code-review --fix` finds issues **and applies the fixes to the working tree
 automatically**. Repeat until a run produces no further changes.
@@ -48,8 +51,8 @@ Bash block, never carried over from Step 2.
 `.git/forge/` rather than `/tmp/forge-*` for two reasons, both load-bearing:
 
 - **It is scoped to this repository by construction.** A `/tmp` path keyed on
-  the PR number alone collides whenever two repositories run `/forge:finalize`
-  on the same PR number — one clobbers the other's baseline. `git rev-parse
+  the run's key alone collides whenever two repositories run `/forge:finalize`
+  on the same Issue number — one clobbers the other's baseline. `git rev-parse
   --absolute-git-dir` also resolves per *worktree* (a linked worktree gets
   `.git/worktrees/<name>`), which is exactly the right scope: one worktree, one
   branch, one PR. Use `--absolute-git-dir`, never plain `--git-dir`: the latter
@@ -68,21 +71,22 @@ report, so it is written with the file tools, which cannot write under `.git/`.
 `<run>/` is inside `.forge/`, which `.forge/.gitignore` hides from `git status`,
 so it cannot disturb `forge_snapshot` either (Step 0 made sure that file exists).
 
-In every block of this step, `<n>` is the PR number that Step 2 read back (2.6, sub-step 1),
-written out as digits, and `<owner>/<repo>` is the repository of Step 0: no block asks `gh`
-which PR the current branch has, because the answer could be another PR, and every `gh` call
-that names the PR also carries `-R '<owner>/<repo>'`.
+In the blocks of 3.1 to 3.7 and 3.9, `<key>` is the key of the run directory (Step 0; letters,
+digits, `.`, `_` and `-` only), because there may be no PR yet. In 3.8 `<n>` is the PR number that
+Step 6 read back (2.6, sub-step 1), written out as digits, and `<owner>/<repo>` is the repository
+of Step 0: no block asks `gh` which PR the current branch has, because the answer could be another
+PR, and every `gh` call that names the PR also carries `-R '<owner>/<repo>'`.
 
 Run this block **once**, at the start of Step 3. It writes a small sourceable
 env file holding everything the later blocks need:
 
 ```bash
-PR_NUMBER='<n>'
+REVIEW_KEY='<key>'
 mkdir -p "$(git rev-parse --absolute-git-dir)/forge"
-REVIEW_ENV_FILE="${FORGE_REVIEW_ENV_FILE:-$(git rev-parse --absolute-git-dir)/forge/review-env-$PR_NUMBER.sh}"
+REVIEW_ENV_FILE="${FORGE_REVIEW_ENV_FILE:-$(git rev-parse --absolute-git-dir)/forge/review-env-$REVIEW_KEY.sh}"
 
 # Quoted heredoc: nothing below is expanded now — it resolves when sourced,
-# against the $PR_NUMBER the sourcing block re-derived for itself.
+# against the $REVIEW_KEY the sourcing block set for itself.
 cat > "$REVIEW_ENV_FILE" <<'FORGE_ENV'
 FORGE_STATE_DIR="$(git rev-parse --absolute-git-dir)/forge"
 # Override with FORGE_MAX_REVIEW_LOOP. Only a positive integer is taken, and
@@ -100,9 +104,9 @@ FORGE_STATE_DIR="$(git rev-parse --absolute-git-dir)/forge"
 MAX_REVIEW_LOOP="${FORGE_MAX_REVIEW_LOOP:-10}"
 case "$MAX_REVIEW_LOOP" in *[!0-9]*) MAX_REVIEW_LOOP=10 ;; esac
 [ "$MAX_REVIEW_LOOP" -gt 0 ] 2>/dev/null || MAX_REVIEW_LOOP=10
-REVIEW_LOOP_FILE="${FORGE_REVIEW_LOOP_FILE:-$FORGE_STATE_DIR/review-loop-$PR_NUMBER}"
-REVIEW_TREE_FILE="${FORGE_REVIEW_TREE_FILE:-$FORGE_STATE_DIR/review-tree-$PR_NUMBER}"
-REVIEW_TREND_FILE="${FORGE_REVIEW_TREND_FILE:-$FORGE_STATE_DIR/review-trend-$PR_NUMBER}"
+REVIEW_LOOP_FILE="${FORGE_REVIEW_LOOP_FILE:-$FORGE_STATE_DIR/review-loop-$REVIEW_KEY}"
+REVIEW_TREE_FILE="${FORGE_REVIEW_TREE_FILE:-$FORGE_STATE_DIR/review-tree-$REVIEW_KEY}"
+REVIEW_TREND_FILE="${FORGE_REVIEW_TREND_FILE:-$FORGE_STATE_DIR/review-trend-$REVIEW_KEY}"
 
 # Snapshot the working tree as one sorted "<path><TAB><content-hash>" line per
 # dirty-or-untracked path. Three details matter:
@@ -146,8 +150,8 @@ echo 0 > "$REVIEW_LOOP_FILE"
 Every later Step 3 Bash block opens with the same two-line preamble:
 
 ```bash
-PR_NUMBER='<n>'
-. "${FORGE_REVIEW_ENV_FILE:-$(git rev-parse --absolute-git-dir)/forge/review-env-$PR_NUMBER.sh}"
+REVIEW_KEY='<key>'
+. "${FORGE_REVIEW_ENV_FILE:-$(git rev-parse --absolute-git-dir)/forge/review-env-$REVIEW_KEY.sh}"
 ```
 
 `REVIEW_MODE` (`""` undecided → `auto` or `manual`) is the one piece of state
@@ -163,8 +167,8 @@ increment it, snapshot the working tree so 3.3 can tell what this review
 changed, and start the review:
 
 ```bash
-PR_NUMBER='<n>'
-. "${FORGE_REVIEW_ENV_FILE:-$(git rev-parse --absolute-git-dir)/forge/review-env-$PR_NUMBER.sh}"
+REVIEW_KEY='<key>'
+. "${FORGE_REVIEW_ENV_FILE:-$(git rev-parse --absolute-git-dir)/forge/review-env-$REVIEW_KEY.sh}"
 
 # Default to the cap, not to 0: an unreadable counter must fail *closed*.
 # `$(( $(cat missing) + 1 ))` evaluates to 1 without erroring, which would pin
@@ -194,7 +198,7 @@ Branch on what comes back:
   iteration.
 
   ```
-  🔭 Step 3: code review running automatically — PR #<PR_NUMBER> · iteration <REVIEW_LOOP>/<MAX_REVIEW_LOOP>
+  🔭 Step 3: code review running automatically — <branch> · iteration <REVIEW_LOOP>/<MAX_REVIEW_LOOP>
   ```
 
   (Translate to the conversation's language; keep the command name and emoji as-is.)
@@ -204,9 +208,9 @@ Branch on what comes back:
   tells you to ask the user to run the command instead → set
   `REVIEW_MODE=manual`. Alone: print the prompt below, and **pause and wait**.
   In the chain: do not print it and do not wait (nothing is asked of anyone
-  before the gate): skip the review loop, leave Step 3 through 3.8 and 3.9, and
+  before the gate): skip the review loop, leave Step 3 through 3.9, and
   write a `[blocked]` line (`finalize: Step 3`: this session does not let Claude
-  start `/code-review`, so the PR head has had no review pass from here; a person
+  start `/code-review`, so this change has had no review pass from here; a person
   can run `/code-review --fix` by hand) in `gate.md`.
 
   This is the **only** branch that makes `manual` sticky: the gate is fixed for
@@ -217,7 +221,7 @@ Branch on what comes back:
 - **The command does not exist** — skill not found, or disabled by the user →
   the manual route cannot help either, because the user typing
   `/code-review --fix` hits the same missing command. Do **not** prompt. Warn
-  and **skip the review loop, then leave Step 3 through 3.8 and 3.9** (they are
+  and **skip the review loop, then leave Step 3 through 3.9** (it is
   the exit path, not part of the loop) and proceed to Step 4 — exactly as Step 4
   does for a missing `/security-review`:
 
@@ -244,7 +248,7 @@ branch):
     Type:  /code-review --fix
 
 I'll pick the workflow back up automatically once it finishes.
-(PR #<PR_NUMBER> · iteration <REVIEW_LOOP>/<MAX_REVIEW_LOOP>)
+(<branch> · iteration <REVIEW_LOOP>/<MAX_REVIEW_LOOP>)
 ```
 
 (Translate to the conversation's language; keep the command name and emoji as-is.)
@@ -264,19 +268,19 @@ whether it succeeded.
 
 **Confirm the review actually ran.** A review that errored, was cancelled, or
 hit a limit leaves the tree untouched — indistinguishable in 3.3 from a genuine
-convergence, which would silently advance an unreviewed PR toward merge. If the
+convergence, which would silently advance unreviewed work toward merge. If the
 completion signal reports failure or cancellation rather than a finished
-review, treat it as the transient-error branch above (re-prompt / retry, and do
+review, or the report says that it found no diff to review although the branch has commits
+that `origin/<default>` lacks, treat it as the transient-error branch above (re-prompt / retry, and do
 not count it as convergence).
 
 `--fix` applies fixes directly to the working tree. It does **not** commit or
-push — that's the next step.
+push: 3.5 commits, and nothing is pushed before Step 6.
 
 If the user (alone) declines to run it in `manual` mode, **skip the review loop,
-leave Step 3 through 3.8 and 3.9, and proceed to Step 4**, stating plainly that
-the code review was skipped at their request. 3.8 and 3.9 are not part of the loop:
-skipping them would strand the deferred findings and leave stale state files for
-the next run on this PR to read as a baseline.
+leave Step 3 through 3.9, and proceed to Step 4**, stating plainly that
+the code review was skipped at their request. 3.9 is not part of the loop:
+skipping it would leave stale state files for the next run to read as a baseline.
 
 ## 3.3 Judge the outcome
 
@@ -300,8 +304,8 @@ fix, committed under a "fixes from the code review" message, and looping
 forever because it never goes away:
 
 ```bash
-PR_NUMBER='<n>'
-. "${FORGE_REVIEW_ENV_FILE:-$(git rev-parse --absolute-git-dir)/forge/review-env-$PR_NUMBER.sh}"
+REVIEW_KEY='<key>'
+. "${FORGE_REVIEW_ENV_FILE:-$(git rev-parse --absolute-git-dir)/forge/review-env-$REVIEW_KEY.sh}"
 
 forge_snapshot > "$REVIEW_TREE_FILE.after"
 cmp -s "$REVIEW_TREE_FILE" "$REVIEW_TREE_FILE.after" && echo "no-tree-delta"
@@ -364,8 +368,8 @@ agreeing with a skip is not an outcome — each finding gets one of the three.
 - `<file>:<line>` — <one-line summary of the finding>
 ```
 
-The durable copy is the PR comment posted in 3.8; this file only has to survive
-until then. The summary comes from the review's report, which holds text from
+The durable copy is the PR comment posted in 3.8, once the PR exists; this file has to survive
+until then. A list that an earlier call left (it ended before it had a PR) is kept and added to. The summary comes from the review's report, which holds text from
 the diff and from other people: it goes into the file through the file tools,
 never through `echo`, `printf` or a here document, where a backtick or a `$(`
 inside it would run. In the chain each Defer also becomes a line of `gate.md`
@@ -383,21 +387,21 @@ until the cap fires.
 Anything in **Fix now** is applied and folded into the same commit as the
 review's own fixes, then goes back through 3.2 so the next review sees your
 edits too. **Step 3 must never exit with a self-applied fix that no review has
-looked at**: 3.5 pushes it, but 3.6 then re-reviews the pushed commit, so a
+looked at**: 3.5 commits it, but 3.6 then re-reviews that commit, so a
 *Fix now* always costs one more iteration — never take the 3.7 exit directly
 after applying one.
 
-## 3.5 Commit and push the applied fixes
+## 3.5 Commit the applied fixes
 
 Commit exactly the paths this review (and your 3.4 fixes) touched — never a
 whole-tree stage (`git add -A`, `git add` with the path `.`, or `git commit -a`),
-which would sweep unrelated dirt into the commit — then push.
+which would sweep unrelated dirt into the commit. Do not push.
 
 First, list what changed. This block only reads:
 
 ```bash
-PR_NUMBER='<n>'
-. "${FORGE_REVIEW_ENV_FILE:-$(git rev-parse --absolute-git-dir)/forge/review-env-$PR_NUMBER.sh}"
+REVIEW_KEY='<key>'
+. "${FORGE_REVIEW_ENV_FILE:-$(git rev-parse --absolute-git-dir)/forge/review-env-$REVIEW_KEY.sh}"
 
 # Re-take the after-snapshot: 3.3 wrote it *before* 3.4 applied any Fix now
 # edits, so the copy on disk is stale here and would miss exactly those paths.
@@ -435,16 +439,15 @@ change (`git diff --cached`) and describe that. Never invent a summary. An empty
 means there is nothing to commit: skip to 3.6. An empty add list is never given to git: then
 skip the `git add` only; the check and the commit still run, as in 2.2.
 
-Before the push, run again the checks of Step 1 that these fixes can affect
+Before the commit, run again the checks of Step 1 that these fixes can affect
 (at least format, lint and type check, and the tests of the changed files;
 `references/1-checks.md`, 1.5). A fix that breaks one is corrected first, under
 the same cap.
 
-Then stage, check the index, commit and push, as 2.2 (step 3) of
+Then stage, check the index and commit, as 2.2 (step 3) of
 `references/2-pull-request.md` does: the paths reach git through the files, not through the
 command line, and `git commit` gets no pathspec, so that it takes the index and nothing else.
-`<branch>` is the branch that Step 0 validated and Step 2 pushed. Skip the `git add` when the
-add list is empty:
+Skip the `git add` when the add list is empty:
 
 ```bash
 git --literal-pathspecs add --pathspec-from-file='<run>/finalize/add-paths.txt'
@@ -460,7 +463,6 @@ the index differs from the commit list, and which paths). `/forge:develop` reads
 
 ```bash
 git commit -F '<run>/finalize/message.txt'
-git push origin '<branch>'
 ```
 
 (`<run>` is single-quoted and made only of characters that hold in single
@@ -468,12 +470,6 @@ quotes; see Step 0.) A deletion is committed like any other change: it is in the
 whether it was staged before or by the `add`. If the `add` or the `commit` fails (a hook, a
 path git does not know), read the error and correct the cause, then go through the check
 again; never use `--no-verify`.
-
-If the push is refused (the branch moved on the remote: a person or `/forge:watch`
-pushed), do not force it and do not pull in a way that rewrites anything: **stop**
-(see "How a stop ends" in `SKILL.md`), with a `[blocked]` line in the chain
-(`finalize: Step 3`). In both, the work is committed locally and the PR still shows the
-older head.
 
 > Note: a Conventional Commits type in the subject (`fix:` and the like) stays in
 > English whatever the conversation's language: it is language-neutral, and it is
@@ -486,8 +482,8 @@ returning to 3.2, not after. Each fix commit enlarges the diff the next review
 reads, so the findings count can climb rather than fall:
 
 ```bash
-PR_NUMBER='<n>'
-. "${FORGE_REVIEW_ENV_FILE:-$(git rev-parse --absolute-git-dir)/forge/review-env-$PR_NUMBER.sh}"
+REVIEW_KEY='<key>'
+. "${FORGE_REVIEW_ENV_FILE:-$(git rev-parse --absolute-git-dir)/forge/review-env-$REVIEW_KEY.sh}"
 
 tail -3 "$REVIEW_TREND_FILE"
 ```
@@ -515,40 +511,38 @@ with a recap of what was just fixed.
 ```
 Maximum $MAX_REVIEW_LOOP review iterations (default 10, override with FORGE_MAX_REVIEW_LOOP).
 If /code-review --fix still applies changes after that many iterations, report
-to the user, run 3.8 and 3.9, then proceed to Step 4 — do not abort the run.
+to the user, run 3.9, then proceed to Step 4 — do not abort the run.
 ```
 
 Hitting the cap means the review is not converging, which is worth reporting —
-but Step 2 has already pushed commits to an open PR, so abandoning the run here
-would leave that PR with no security pass and no watcher. Degrade to Step 4,
+but the commits are sound as far as they were checked, and abandoning the run here
+would leave them with no security pass and no verification. Degrade to Step 4,
 the same way the user-declines path in 3.2 does. In the chain, also write a
 `[decide]` line (`finalize: code review`: the review still applied changes after
 that many iterations, and what it last reported) so that a person sees at the
 gate that this pass did not converge.
 
-**This section exits *through* 3.8 and 3.9, never around them.** Every arrow
+**This section exits *through* 3.9, never around it.** Every arrow
 pointing at 3.7 — convergence, cap, "nothing came out as Fix now" — continues
-into 3.8 (post the deferred findings) and then 3.9 (drop the state files)
-before Step 4 begins.
+into 3.9 (drop the state files) before Step 4 begins. 3.8 waits for the PR: 2.7 of
+`references/2-pull-request.md` runs it in Step 6.
 
 The counter itself is initialised once in **3.1** and incremented in 3.2 — this
 section is a loop-*exit* target only, so re-entering it must never re-run 3.1's
 init block.
 
-## 3.8 Record deferred findings on the PR
+## 3.8 Record deferred findings on the PR (run from Step 6, once the PR exists)
 
-Every exit path from Step 3 comes through here — convergence, cap, skip, or user
-decline. Deferred findings are **decisions with a lifetime longer than this
+Deferred findings are **decisions with a lifetime longer than this
 run**: someone reviewing the PR later is the audience. They therefore live on
-the PR itself, not in local state, which 3.9 is about to delete and which does
-not survive an interrupted run or a different machine.
+the PR itself, not in local state, which does not survive an interrupted run or a different machine.
 
 Post them as a **single comment, updated in place** rather than one comment per
 iteration. Find a previous forge comment by its marker and edit it; create it
 only if none exists.
 
 If `<run>/finalize/deferred.md` does not exist or is empty, nothing was deferred:
-post nothing and go to 3.9. Otherwise write the comment to
+post nothing. Otherwise write the comment to
 `<run>/finalize/deferred-comment.md` with the file tools: the marker line, a
 blank line, a heading, a blank line, and then the bullets of `deferred.md`.
 
@@ -594,7 +588,7 @@ if [ -n "$ID" ]; then
 else
   COMMENT_URL=$(gh pr comment "$PR_NUMBER" -R '<owner>/<repo>' --body-file '<run>/finalize/deferred-comment.md')
 fi
-echo "$COMMENT_URL"   # Step 5 restates this link — keep it
+echo "$COMMENT_URL"   # Step 7 restates this link — keep it
 ```
 
 When more than one comment of yours carries the marker, the oldest is edited; name the others
@@ -604,43 +598,46 @@ Also tell the user directly, in the conversation's language — a comment they h
 for is not a report:
 
 ```
-⏳ Step 3 deferred <N> finding(s) — posted to PR #<PR_NUMBER> for review.
+⏳ The code review deferred <N> finding(s) — posted to PR #<PR_NUMBER> for review.
 ```
 
 (Translate to the conversation's language; keep the emoji and the PR reference as-is.)
 
 Carry the count **and the `$COMMENT_URL` the block printed** forward yourself —
-like `REVIEW_MODE`, they are values you hold in the conversation, not files (3.9
-deletes the buffer and the comment file). Step 5 restates both, so a run that deferred anything never
+like `REVIEW_MODE`, they are values you hold in the conversation, not files. Step 7 restates both, so a run that deferred anything never
 reports as unqualified success.
 
-If this block fails (no `gh` login, comment API error), say so and **still run
-3.9** — but keep the deferred list in the conversation and repeat it in Step 5,
-since nothing durable was written.
+When the comment is on the PR, delete the two files, so that a later call does not post the same
+findings as new:
+
+```bash
+rm -f '<run>/finalize/deferred.md' '<run>/finalize/deferred-comment.md'
+```
+
+If the comment could not be written (no `gh` login, comment API error), say so, **keep the
+files**, and repeat the deferred list in Step 7, since nothing durable was written.
 
 ## 3.9 Cleanup
 
 Whichever way Step 3 ends, drop the state files before moving on, mirroring
 the cleanup of `/forge:watch` (5.5 in its `references/5-finish.md`). Leaving them behind lets a later run
-on the same PR read a stale baseline. Run this **after** 3.8 — it deletes the
-deferred buffer, so posting the comment first is what makes deferring durable
-rather than just delayed:
+for the same Issue read a stale baseline. The list of deferred findings is not one of them: it
+stays until 3.8 has posted it:
 
 ```bash
-PR_NUMBER='<n>'
+REVIEW_KEY='<key>'
 FORGE_STATE_DIR="$(git rev-parse --absolute-git-dir)/forge"
-REVIEW_ENV_FILE="${FORGE_REVIEW_ENV_FILE:-$FORGE_STATE_DIR/review-env-$PR_NUMBER.sh}"
+REVIEW_ENV_FILE="${FORGE_REVIEW_ENV_FILE:-$FORGE_STATE_DIR/review-env-$REVIEW_KEY.sh}"
 # Source it when it exists, but do not depend on it: a run interrupted before
 # 3.1 finished leaves the env file missing, and `rm -f ""` would silently clean
 # nothing while the stale loop counter and baseline stay behind.
 [ -f "$REVIEW_ENV_FILE" ] && . "$REVIEW_ENV_FILE"
-REVIEW_LOOP_FILE="${REVIEW_LOOP_FILE:-${FORGE_REVIEW_LOOP_FILE:-$FORGE_STATE_DIR/review-loop-$PR_NUMBER}}"
-REVIEW_TREE_FILE="${REVIEW_TREE_FILE:-${FORGE_REVIEW_TREE_FILE:-$FORGE_STATE_DIR/review-tree-$PR_NUMBER}}"
-REVIEW_TREND_FILE="${REVIEW_TREND_FILE:-${FORGE_REVIEW_TREND_FILE:-$FORGE_STATE_DIR/review-trend-$PR_NUMBER}}"
+REVIEW_LOOP_FILE="${REVIEW_LOOP_FILE:-${FORGE_REVIEW_LOOP_FILE:-$FORGE_STATE_DIR/review-loop-$REVIEW_KEY}}"
+REVIEW_TREE_FILE="${REVIEW_TREE_FILE:-${FORGE_REVIEW_TREE_FILE:-$FORGE_STATE_DIR/review-tree-$REVIEW_KEY}}"
+REVIEW_TREND_FILE="${REVIEW_TREND_FILE:-${FORGE_REVIEW_TREND_FILE:-$FORGE_STATE_DIR/review-trend-$REVIEW_KEY}}"
 
 rm -f "$REVIEW_LOOP_FILE" "$REVIEW_TREE_FILE" "$REVIEW_TREE_FILE.after" \
       "$REVIEW_TREND_FILE" "$REVIEW_ENV_FILE"
-rm -f '<run>/finalize/deferred.md' '<run>/finalize/deferred-comment.md'
 ```
 
 Once `/code-review --fix` converges (a review that reports no findings and

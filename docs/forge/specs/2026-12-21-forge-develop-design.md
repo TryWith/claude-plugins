@@ -75,8 +75,8 @@ The order of the flow follows SuperPowers v7.1.0, and each step adds a counterme
 | 1 | `forge:design` (new) → `forge:review-design` | brainstorming | Take the trace table as input. Write down input limits and error responses |
 | 2 | `forge:plan` (new) → `forge:review-design` | writing-plans | In each task, write the trace table rows it satisfies |
 | 3 | `forge:implement` (new) | subagent-driven-development, test-driven-development, using-git-worktrees | Give the reviewer the trace table rows and the Figma values, and make it run the tests |
-| 4 | `forge:finalize` (existing, to be fixed) | finishing-a-development-branch | Run every CI-equivalent check locally, then push and create a draft PR. Build the body from the trace table. Fixes for code-review and security-review |
-| 5 | `forge:verify` (new) | verification-before-completion | Check every screen × every state on the latest commit of the PR. A record tagged with the SHA, `forge/verify`, and the verification results in the PR body |
+| 4 | `forge:finalize` (existing, to be fixed) | finishing-a-development-branch | Run every CI-equivalent check, code-review and security-review on local commits. Run step 5 on this machine. Only then push and create a draft PR. Build the body from the trace table |
+| 5 | `forge:verify` (new) | verification-before-completion | Called by finalize before the push (`--local`): every screen × every state on the commit of the checkout. After the push the result is put on the PR (`--publish`): `forge/verify` and the results in the PR body. After a later push, check the latest commit of the PR again |
 | 6 | `forge:watch` (existing, to be fixed) | receiving-code-review | After a fix is pushed, verify again |
 | — | Gate (before merge) | none | The only place it stops |
 | 7 | `forge:retro` (new) | none | Analysis and retrospective based on the records |
@@ -97,7 +97,7 @@ Every skill reads files left by the previous step, and writes files that the nex
 | review-design | A design or plan document | A verdict and fixes |
 | plan | The design document | `docs/forge/plans/YYYY-MM-DD-<topic>.md` |
 | implement | The plan document | Branch and commits, `<run>/progress.md`, `<run>/rulings.md` |
-| finalize | `trace.md`, the plan document | The pushed branch and the PR |
+| finalize | `trace.md`, the plan document, the evidence of verify | The pushed branch and the PR |
 | verify | The plan document, `trace.md`, the PR | `<run>/evidence/<SHA>/`, the `forge/verify` commit status, the verification results section of the PR body |
 | watch | The PR | Handling of review comments (after a push, go back to verify) |
 | retro | All the records, the PR | The retrospective report |
@@ -127,7 +127,7 @@ Calling `forge:develop` is itself treated as approval, within that run, for comm
 
 **The baseline is the latest commit of the PR on GitHub.** The local HEAD alone is not enough, so that commits pushed by other people or by watch are not missed.
 
-- Before starting verification, check that the local HEAD and the latest commit of the PR are the same. If they differ, pull in the new commits and then check. If there is no PR yet, compare the local HEAD with the pushed remote branch.
+- Before starting verification, check that the local HEAD and the latest commit of the PR are the same. If they differ, pull in the new commits and then check. Before the first push there is nothing on GitHub to compare: finalize verifies the local HEAD, pushes that same commit, and then checks that the latest commit of the PR is the one that was verified (chapter 15 Q5).
 - When a new commit is pushed, do not carry over results from the earlier commit. Redo everything on the new commit: tests, the CI-equivalent checks, and the checks on screens and devices. This holds even when the fix is small. It also holds when main was merged in.
 - Before each of the following 3 things, check again that the commit that was verified is the same as the latest commit of the PR. If it differs, treat the result as "unverified" and verify again.
   - Reporting "done"
@@ -236,7 +236,7 @@ Approval is recorded in `<run>/approval`, together with the time of approval and
 
 ### 9.5 `forge:verify` (verification)
 
-- **Input**: the plan document and `trace.md`. The baseline is the latest commit of the PR (7.1).
+- **Input**: the plan document and `trace.md`. The baseline is the latest commit of the PR (7.1) or, before the first push, the commit of the checkout (chapter 15 Q5).
 - **Steps**
   1. Decide the baseline commit (7.1).
   2. Run every CI-equivalent check (build them from the CI definition and CLAUDE.md). Get coverage for the changed lines. If the number of tests changed from before, write the reason. Do not just rerun a failed test; find the cause.
@@ -408,8 +408,11 @@ When I had a reviewer agent read the design document, it returned 8 points that 
 - When `/forge:watch` is called alone, it behaves as it does now (it waits for the person).
 
 **Q5. The order of push and verification.**
-- `forge/verify` can be put only on a pushed commit, and verification is based on the latest commit of the PR. So we changed the order to "implement → PR (finalize) → verify → watch" (the flow diagram is fixed too). Verification happens after the fixes from finalize's code-review and security-review are pushed, so 1 re-verification is also saved.
-- verify does not push. When it is called alone and the branch is not pushed, it writes only the local record and puts no commit status. It says so in its report.
+- **Verification comes before the push and before the PR.** The order is "implement → checks and reviews on local commits → verify on this machine → push → draft PR → watch". Until 2026-12-22 the PR came first, because `forge/verify` can be put only on a pushed commit. In the first live run (StoreBuddy) the draft PR was then on GitHub about 19 minutes before anyone had tried a screen, and the user asked for the order to be changed.
+- The two needs are met by splitting verify in two. `--local` tries everything on the commit of the checkout and writes only the local evidence. `--publish` puts that result on the PR once the pushed commit is the same commit; it does not try anything again. If the commit differs, it verifies the PR head in full.
+- A defect that verify finds is fixed before the push (at most 2 rounds, each one reviewed and verified again). A CI check that still fails stops the push. What cannot be decided or checked here (the sources disagree, no device is connected) does not stop it: the PR is opened as a draft, its body says so, and the person decides at the gate.
+- verify itself does not push and does not change code. When it is called alone and the branch is not pushed, it writes only the local record and puts no commit status. It says so in its report.
+- After a fix pushed by watch, the PR already exists, so the latest commit of the PR is verified again as before.
 
 **Q6. How far does "if a previous step is missing, do it yourself" go?**
 - Do only the fewest earlier steps that each skill needs.
@@ -435,7 +438,7 @@ We checked the 87 post-mortem items of the 2 StoreBuddy sessions against this de
 | G1 | When shared components or reused code are changed or deleted, find every place that uses them, and put them in the trace table, the scope of verification, and the impact section of the PR body. Do not answer about the impact before looking | trace, plan, implement (reviewer), verify, finalize |
 | G2 | Do not dismiss a difference or a doubt yourself as "out of scope", "it was already like that" or "it is a shared component". Add all of them to `gate.md`. For things outside the scope, hand over at the gate where to follow them up (a draft Issue). The Issue is created after approval | All of them, the gate of develop |
 | G3 | Writing back to documents: before rewriting, make a list of the hits, split into "replace / same word but a different thing / quote of an old sentence". After writing, check the display on screen (a screenshot for Figma, and whether the embed is displayed for Outline). Also look for other documents that say the same thing, and fix them | The write back in develop |
-| G4 | Before the first push, run every CI-equivalent check locally. Create the PR as a draft. Change it to "ready for review" when verify is `success`, or after approval at the gate. The order in chapter 5 (PR → verify) is kept in this form | finalize, verify, develop |
+| G4 | Before the first push, run every CI-equivalent check locally. Create the PR as a draft. Change it to "ready for review" when verify is `success`, or after approval at the gate. The whole verification also runs before that push (chapter 15 Q5) | finalize, verify, develop |
 | G5 | Check that a test really fails. Write in the record that it fails on the code before the fix, and that it fails when the protecting mechanism (a lock and so on) is removed | implement (implementer and reviewer) |
 | G6 | How to check: try to reproduce in the environment where it happened (the browser type and so on). Write the limits of how the check was done (replaced network calls, only the in-app browser, and so on) in the record and in the PR body. Check first whether the verification steps written in the plan can be executed | verify, plan |
 | G7 | A ledger of the environment and data, `<run>/ledger.md`: when main is merged in, rebuild the environment (migrations and so on). Write the data and containers that were created, changed or deleted, together with the values before the change. When it ends, say at the gate whether to restore them or keep them | implement, verify, develop |

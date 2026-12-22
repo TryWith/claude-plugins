@@ -72,7 +72,9 @@ cut -f1 '<state>/statuses.tsv' | sort -u | wc -l
 4. settings on a commit that already had one: settings minus commits verified;
 5. evidence directories: the directories of `evidence/` named by 40 hex characters (when this is
    not the number of commits verified, say so: a verification that set no status, or a status
-   that has no record, is a find);
+   that has no record, is a find. Not a find: a directory whose `targets.md` says `local, before
+   the push` and whose commit has no status. That was a round of fixing before the push; count these
+   apart, as "rounds before the push");
 6. restarts: the `restarts:` line of `verify.md` (how many times the PR head moved under the
    last call);
 7. the final head: whether the PR's `headRefOid` is the SHA in `evidence/latest` with a

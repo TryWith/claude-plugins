@@ -1,4 +1,4 @@
-# The PR body (Step 2, sub-step 2.3; refreshed in Step 5)
+# The PR body (Step 6, sub-step 2.3; refreshed in Step 7 after a stop)
 
 Goal: a body that a reviewer can use without the conversation. It says what the PR
 changes and for whom, what each row of the trace table became, which shared code it
@@ -78,7 +78,12 @@ its heading and says `not applicable: <reason>`: a missing section reads as "nob
 - `Local checks:` the one line of 1.6 of `references/1-checks.md` (what passed, what was
   not run, and why). A check that failed and was pushed anyway at the user's request is
   named here, with its failure.
-- `Status:` that the PR is a draft until `/forge:verify` has checked it.
+- `Verified before the push:` from `evidence/<sha>/result.json` of the commit being pushed: how many
+  entries passed, failed and could not be checked, on which targets (browser, simulator, emulator,
+  device), and each failure and each unchecked entry by name. When Step 5 did not run, say that no
+  screen was tried and why.
+- `Status:` that the PR is a draft, and that it becomes ready for review only when everything was
+  verified or a person accepts what was not.
 - `Stopped:` only when this call ended in a stop after the PR existed (3.7): one line that
   says what stopped it and why, in the words of the `[blocked]` line or of the report.
   Without a stop the line is not there.
@@ -207,6 +212,7 @@ by nothing else:
 | `## Trace table` | `/forge:retro` (how many rows) |
 | `## Shared code touched` | `/forge:retro` |
 | `## Differences from the design` | `/forge:retro` (how many were made and how many the gate overturned) |
+| `provisional` and `user decision`, as the first words of a `Status` cell (3.3; the rest of the cell is in the conversation's language) | `/forge:retro` (it counts the rows by them) |
 | `## Not touched by this PR` | `/forge:retro` (whether the section is there) |
 | `## Unopened links` | `/forge:review-pr`, `/forge:retro`, and `/forge:develop` after the gate (it keeps the links that stayed unopened) |
 | `Closes #<n>` | GitHub (it closes the Issue when the PR is integrated) and `/forge:review-pr` (the PR's close conditions) |
@@ -240,7 +246,7 @@ once, and that it is under 60,000 bytes (`wc -c '<run>/finalize/pr-body.md'`). S
 
    If this fails (a non-zero exit), **stop** (see "How a stop ends" in `SKILL.md`): the file may
    be empty or partial, and building from it could replace the whole body. Leave the body
-   alone. In the chain write a `[blocked]` line (`finalize: Step 2`: the PR body could not be
+   alone. In the chain write a `[blocked]` line (`finalize: Step 6`: the PR body could not be
    read); alone, say so.
 2. Count the markers in it (each command prints a number):
 
@@ -253,7 +259,7 @@ once, and that it is under 60,000 bytes (`wc -c '<run>/finalize/pr-body.md'`). S
 
    Each pair must be 0 and 0, or 1 and 1, with the start before the end. Anything else (a
    marker without its partner, a pair twice): leave the body alone and **stop**. Alone, say
-   what is wrong. In the chain write a `[blocked]` line (`finalize: Step 2`).
+   what is wrong. In the chain write a `[blocked]` line (`finalize: Step 6`).
 3. Write, once, the program that swaps what lies between two marker lines. Write it to
    `<run>/finalize/swap.awk` with the file tools (its text is fixed; the file exists
    so that no command has to carry it), and make an empty file `<run>/finalize/empty.md`
@@ -310,22 +316,18 @@ once, and that it is under 60,000 bytes (`wc -c '<run>/finalize/pr-body.md'`). S
 5. Check the result: each of the four markers is in `pr-body.md` once (the `grep -c` commands
    of step 2, on the new file), `wc -c` says under 60,000, and the Read tool shows that the text
    above the finalize start marker and below the verify end marker is what it was. If not, do
-   not give it to GitHub: **stop**, with a `[blocked]` line in the chain (`finalize: Step 2`),
+   not give it to GitHub: **stop**, with a `[blocked]` line in the chain (`finalize: Step 6`),
    and in either case say what was wrong.
 6. Give it to GitHub from the file (`gh pr edit` of 2.5), then read the body back into
    `<run>/finalize/pr-body.after.md` as in step 1 and check that each marker is there once.
 
-## 3.7 Refresh after fixes
+## 3.7 Refresh after a stop
 
-Step 5.1 comes here when a PR exists and either Steps 3 and 4 pushed fixes, or this call is
-ending in a stop (the stop is also a reason, because the body must not read as if the run
-had finished). Compare the diff again with what the body says: the parts built from the diff
-are `Shared code touched`, `Not touched by this PR`, the file differences of `Differences
-from the design`, and, with no trace, the summary of the diff. If any of them changed,
-rewrite `pr-block.md` and update the body as 3.6 says, once, with the verify part handled by
-the same rule (emptied, because this call pushed). If none changed, leave the body, except
-for emptying a verify section that is not empty after a push (3.6, step 4, the last command):
-it describes a commit that is no longer the PR head.
+Step 7.1 comes here when a PR exists and this call is ending in a stop: the body must not read as
+if the run had finished. (Without a stop there is nothing to refresh: the body was written after the
+last fix, just before the push.) The commits of this call may not be on the PR then; the body
+describes what is on GitHub, so do not describe a commit that was not pushed. Leave the verify
+section as it is when nothing was pushed: it still describes the PR head.
 
 When the call is ending in a stop, `pr-block.md` is rewritten in any case, with the
 `Stopped:` line of 3.3 in the Summary. A body update that is itself what stopped (3.6, steps

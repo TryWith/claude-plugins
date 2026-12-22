@@ -21,8 +21,8 @@ AI コーディングエージェント向けの開発用プラグイン集で�
 %%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart LR
     issue(["Issue"]) --> think["資料の確認、<br/>設計、計画"]
-    think --> build["実装、<br/>下書き PR の作成"]
-    build --> check["実際の画面で動作確認、<br/>レビュー対応"]
+    think --> build["実装、<br/>実際の画面で動作確認"]
+    build --> check["PR の作成、<br/>レビュー対応"]
     check --> gate{{"あなたの最終承認"}}
     gate --> done["指示があれば<br/>マージ"]
 

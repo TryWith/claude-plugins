@@ -7,6 +7,10 @@ the PR is marked ready. Nothing is written to GitHub before 4.3 passes. After a 
 (`SKILL.md`, "The head check") the status is `failure` or `pending`, and 4.3 skips only its
 clean-tree test.
 
+**With `--local`** do 4.1, 4.2 and 4.7, and nothing of 4.3 to 4.6: GitHub is told later, by a
+`--publish` call, when the commit is the PR head. **With `--publish`** 4.1 and 4.2 are done
+already: start at 4.4.
+
 ## 4.1 Compare with Figma
 
 A row whose `Source` cell in the trace cites a Figma link and a page or node is compared with

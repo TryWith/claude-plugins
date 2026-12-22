@@ -33,36 +33,40 @@
           <mxGeometry x="140" y="630" width="400" height="110" as="geometry"/>
         </mxCell>
 
-        <mxCell id="verify" value="&lt;b&gt;5. forge:verify (verification)&lt;/b&gt;  Baseline = latest PR commit&lt;br&gt;• Every CI-equivalent check, coverage of changed lines,&lt;br&gt;&amp;nbsp;&amp;nbsp;reason for any change in the test count&lt;br&gt;• Every screen × every state: Web in a browser, iOS in a&lt;br&gt;&amp;nbsp;&amp;nbsp;simulator, Android in an emulator, real devices too&lt;br&gt;&amp;nbsp;&amp;nbsp;(first-time setup by a person)&lt;br&gt;• Compare with Figma part by part; &quot;unverified&quot; if not done&lt;br&gt;• Record the result with its SHA in forge/verify and the PR body&lt;br&gt;• On success, mark the PR &quot;ready for review&quot;" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
+        <mxCell id="verify" value="&lt;b&gt;5. forge:verify (verification on this machine)&lt;/b&gt;&lt;br&gt;• Every CI-equivalent check, coverage of changed lines,&lt;br&gt;&amp;nbsp;&amp;nbsp;reason for any change in the test count&lt;br&gt;• Every screen × every state: Web in a browser, iOS in a&lt;br&gt;&amp;nbsp;&amp;nbsp;simulator, Android in an emulator, real devices too&lt;br&gt;&amp;nbsp;&amp;nbsp;(first-time setup by a person)&lt;br&gt;• Compare with Figma part by part; &quot;unverified&quot; if not done&lt;br&gt;• A defect: fix it, review it and verify again (at most twice)&lt;br&gt;• Record the result with its SHA" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
           <mxGeometry x="140" y="880" width="400" height="160" as="geometry"/>
         </mxCell>
 
-        <mxCell id="pr" value="&lt;b&gt;4. forge:finalize (PR)&lt;/b&gt;&lt;br&gt;Run every CI-equivalent check locally, then push&lt;br&gt;and create a draft PR (body built from the trace table)&lt;br&gt;Code-review fixes" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
+        <mxCell id="pr" value="&lt;b&gt;4. forge:finalize (checks and reviews)&lt;/b&gt;&lt;br&gt;Every CI-equivalent check, code review, security review&lt;br&gt;Fixes are local commits. Nothing is pushed yet" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
           <mxGeometry x="140" y="780" width="400" height="70" as="geometry"/>
         </mxCell>
 
+        <mxCell id="openpr" value="&lt;b&gt;forge:finalize (push and draft PR)&lt;/b&gt;&lt;br&gt;Push the verified commit, open the draft PR&lt;br&gt;Put the result in forge/verify and the PR body&lt;br&gt;On success, mark the PR &quot;ready for review&quot;" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
+          <mxGeometry x="140" y="1070" width="400" height="70" as="geometry"/>
+        </mxCell>
+
         <mxCell id="watch" value="&lt;b&gt;6. forge:watch (CI and review comments)&lt;/b&gt;&lt;br&gt;Reply in the thread, then resolve&lt;br&gt;Fix small comments too, or record the reason for not fixing" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
-          <mxGeometry x="140" y="1060" width="400" height="60" as="geometry"/>
+          <mxGeometry x="140" y="1170" width="400" height="60" as="geometry"/>
         </mxCell>
 
         <mxCell id="d2" value="Verified SHA =&lt;br&gt;latest commit of the PR?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;" vertex="1" parent="1">
-          <mxGeometry x="220" y="1160" width="240" height="100" as="geometry"/>
+          <mxGeometry x="220" y="1270" width="240" height="100" as="geometry"/>
         </mxCell>
 
         <mxCell id="gate2" value="&lt;b&gt;Gate: stops before the merge (only here)&lt;/b&gt;&lt;br&gt;• Conflicts decided provisionally, and the reasons&lt;br&gt;• Links that could not be opened&lt;br&gt;• Results, screens, unverified items, implementation judgments" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#FFE6CC;strokeColor=#D79B00;strokeWidth=2;" vertex="1" parent="1">
-          <mxGeometry x="140" y="1300" width="400" height="90" as="geometry"/>
+          <mxGeometry x="140" y="1410" width="400" height="90" as="geometry"/>
         </mxCell>
 
         <mxCell id="writeback" value="Write back what was decided to Figma, Outline and so on&lt;br&gt;Leave the links that could not be opened in the PR body" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
-          <mxGeometry x="140" y="1430" width="400" height="60" as="geometry"/>
+          <mxGeometry x="140" y="1540" width="400" height="60" as="geometry"/>
         </mxCell>
 
         <mxCell id="merge" value="You merge the PR&lt;br&gt;(the AI does it only when told &quot;merge it&quot; in the conversation)" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;" vertex="1" parent="1">
-          <mxGeometry x="140" y="1530" width="400" height="60" as="geometry"/>
+          <mxGeometry x="140" y="1640" width="400" height="60" as="geometry"/>
         </mxCell>
 
         <mxCell id="retro" value="&lt;b&gt;7. forge:retro (analysis and retrospective)&lt;/b&gt;&lt;br&gt;• Count from the records: redos, re-verifications, unverified&lt;br&gt;&amp;nbsp;&amp;nbsp;items, overturned decisions, comments, blocked work&lt;br&gt;• For each problem, write which step could have stopped it&lt;br&gt;• Propose fixes to skills and CLAUDE.md (after approval)&lt;br&gt;• Leave the result in a PR comment (kept after the&lt;br&gt;&amp;nbsp;&amp;nbsp;worktree is deleted)" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
-          <mxGeometry x="140" y="1630" width="400" height="120" as="geometry"/>
+          <mxGeometry x="140" y="1740" width="400" height="120" as="geometry"/>
         </mxCell>
 
         <mxCell id="side" value="&lt;b&gt;Works alone or chained&lt;/b&gt;&lt;br&gt;• Hand-offs go through files (.forge/ trace table and records,&lt;br&gt;&amp;nbsp;&amp;nbsp;docs/forge/ design and plan)&lt;br&gt;• If the previous step's file is missing, do that step first&lt;br&gt;• Called alone: ask on the spot&lt;br&gt;• Called from develop: do not stop; add it to the gate list&lt;br&gt;&lt;br&gt;&lt;b&gt;Safeguards (stopping two failures)&lt;/b&gt;&lt;br&gt;&lt;u&gt;Calling an old version &quot;verified&quot;&lt;/u&gt;&lt;br&gt;• Instructions: re-check the SHA before asserting (any AI)&lt;br&gt;• GitHub: forge/verify is per commit (any AI)&lt;br&gt;• Hook: the Stop hook blocks it (Claude Code)&lt;br&gt;&lt;u&gt;Merging before approval&lt;/u&gt;&lt;br&gt;• Instructions: forge has no merge step&lt;br&gt;• GitHub: branch protection (optional; steps in the README)&lt;br&gt;• Hook: PreToolUse blocks gh pr merge (Claude Code)&lt;br&gt;&lt;br&gt;&lt;b&gt;Common to all steps&lt;/b&gt;&lt;br&gt;• Work blocked in auto mode is left in the report&lt;br&gt;• Report progress before being asked&lt;br&gt;• Never delete a DB without asking&lt;br&gt;• Do not dismiss differences or doubts yourself (G2)&lt;br&gt;• Check before asserting (G8)&lt;br&gt;• Write created data in the ledger (G7)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fillColor=#F5F5F5;strokeColor=#666666;dashed=1;" vertex="1" parent="1">
@@ -90,7 +94,10 @@
         <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="pr" target="verify">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="verify" target="watch">
+        <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="verify" target="openpr">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e11b" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="openpr" target="watch">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="watch" target="d2">
@@ -99,8 +106,8 @@
         <mxCell id="e13" value="No: a new commit was pushed&lt;br&gt;→ drop earlier results&lt;br&gt;and redo everything" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;exitX=1;exitY=0.5;entryX=1;entryY=0.5;strokeColor=#B85450;fontColor=#B85450;" edge="1" parent="1" source="d2" target="verify">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="640" y="1210"/>
-              <mxPoint x="640" y="950"/>
+              <mxPoint x="640" y="1320"/>
+              <mxPoint x="640" y="960"/>
             </Array>
           </mxGeometry>
         </mxCell>
@@ -119,7 +126,7 @@
         <mxCell id="e17" value="Wrong judgment /&lt;br&gt;fixes requested&lt;br&gt;→ redo from&lt;br&gt;those rows" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;exitX=0;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#B85450;fontColor=#B85450;" edge="1" parent="1" source="gate2" target="design">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="80" y="1345"/>
+              <mxPoint x="80" y="1455"/>
               <mxPoint x="80" y="430"/>
             </Array>
           </mxGeometry>

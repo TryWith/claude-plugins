@@ -91,6 +91,11 @@ says.
 - **Write to the user in the conversation's language.** This file is the English source; output is
   not. The tags, IDs, file names, JSON keys, stage words and markers that other skills and the hooks
   read (listed under "The run directory") stay exactly as written here.
+- **Use the ordinary words of that language.** Say what a developer who speaks it would say, and never
+  translate forge's own words literally. For a person the gate is the final approval before the merge,
+  the trace table is the list of requirements, a write-back is updating the documents, and the chain is
+  the whole workflow. This holds for reports, questions, the PR and its comments, and the free text of
+  `gate.md` lines; what other skills read stays as written here.
 
 ## The run directory
 
@@ -199,9 +204,12 @@ append its log line (`references/3-resume.md`, 3.1) and give the progress report
 2. **Design.** Same table: `/forge:design <n>`.
 3. **Plan.** Same table: `/forge:plan <n>`.
 4. **Implement.** Same table: `/forge:implement <n>`.
-5. **Finalize.** Same table: `/forge:finalize <n>`, then the checks of 1.6 (a stop of finalize, the
-   checkout against the PR, the head check).
-6. **Verify.** `/forge:verify <pr>` when those checks pass and the head is not verified (1.6).
+5. **Finalize, with the verification in it.** Same table: `/forge:finalize <n>`. It reviews the
+   code, has `/forge:verify --local` try every screen on this machine, and only then pushes and opens
+   the draft PR. Then the checks of 1.6 (a stop of finalize, the checkout against the PR, the head
+   check).
+6. **The verification on the PR.** Usually finalize has done it. 1.6 says when `/forge:verify` is
+   still to be called: the PR head is not verified, or its result is not on GitHub.
 7. **Watch, and the way back to verify.** `/forge:watch <pr>`, then the head check; not verified:
    verify and watch again, at most twice (1.7).
 8. **The gate.** `references/2-gate.md`, 2.1 and 2.2. Write `stage` `gate`, report, end the turn. This is

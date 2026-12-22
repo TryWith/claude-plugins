@@ -104,6 +104,11 @@ prevent one of those.
   names) the first time they appear, in one short clause.
 - **Write to the user in the conversation's language.** This file is the
   English source; output is not.
+- **Use the ordinary words of that language.** Say what a developer who speaks it would say, and never
+  translate forge's own words literally. For a person the gate is the final approval before the merge,
+  the trace table is the list of requirements, a write-back is updating the documents, and the chain is
+  the whole workflow. This holds for reports, questions, the PR and its comments, and the free text of
+  `gate.md` lines; what other skills read stays as written here.
 
 ## Steps
 

@@ -10,7 +10,7 @@ Run this step when there is something to push: commits that the remote branch do
 not have (`git rev-list --count '@{upstream}..HEAD'` is above 0, or the branch has
 no upstream yet) or changes that Step 2 will commit. With nothing to push (the
 branch is already on GitHub and the tree is clean) there is nothing new to check:
-write `Step 1 skipped: nothing to push` in the report and go to Step 2 (which still finds, creates or updates the PR).
+write `Step 1 skipped: nothing to push` in the report and go to Step 2 (Step 6 still finds, creates or updates the PR).
 
 ## 1.1 Read what the CI does
 
@@ -132,11 +132,11 @@ an attempt is one change made because of that check, followed by a run of it. Af
 - In the chain: **stop** (see "How a stop ends" in `SKILL.md`) with a `[blocked]` line
   (`finalize: Step 1 <check name>`: the check, the cause found or `cause not found: <what
   was tried>`, what was changed). **Nothing is pushed.** The commits stay on the local
-  branch; Step 5 still updates the body of a PR that already exists, writes the gate lines
+  branch; Step 7 still updates the body of a PR that already exists, writes the gate lines
   and reports, and does not hand anything to `/forge:verify`.
 - Alone: say what failed and what was tried, and ask what to do, naming each option by
   what it does and what it gives up: keep trying with your help, push the branch
-  anyway as a draft PR with the failing check named in the PR body (Step 2 does it; the
+  anyway as a draft PR with the failing check named in the PR body (Step 6 does it; the
   Summary says it and "Differences from the design" lists the check, see 3.3 of
   `references/3-body.md`), or stop here (a stop as above: nothing is pushed).
 
@@ -144,7 +144,7 @@ A failure that you can show is older than this change (the same check fails on t
 base branch's own CI run) is still a failure and still counts toward the cap: record
 the evidence in the `[blocked]` line or the report. It is not dropped as "not ours".
 
-**Before a later push.** Steps 3 and 4 push fixes too. Before each of those pushes,
+**Before a later commit.** Steps 3, 4 and 5 commit fixes too. Before each of those commits,
 run again the checks of this list that the fix can affect (at least format, lint and
 type check, and the tests of the changed files). A failure is fixed first, under the
 same cap.

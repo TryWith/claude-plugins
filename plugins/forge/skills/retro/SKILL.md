@@ -117,6 +117,11 @@ quoted. Nothing is written but this skill's own files and one comment.
   is not. The file names, headings, column names, markers, tags, IDs, status words and the fixed
   words of `retro.md` that this skill reads back (defined below and in `references/`) stay exactly
   as written here.
+- **Use the ordinary words of that language.** Say what a developer who speaks it would say, and never
+  translate forge's own words literally. For a person the gate is the final approval before the merge,
+  the trace table is the list of requirements, a write-back is updating the documents, and the chain is
+  the whole workflow. This holds for reports, questions, the PR and its comments, and the free text of
+  `gate.md` lines; what other skills read stays as written here.
 
 ## The run directory
 

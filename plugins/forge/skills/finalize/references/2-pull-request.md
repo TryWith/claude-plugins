@@ -1,4 +1,8 @@
-# Step 2: Commit, push, and open (or update) the draft PR
+# Steps 2 and 6: Commit; then push, and open (or update) the draft PR
+
+Step 2 is 2.1 Part B and 2.2: the commit. Step 6 is 2.3 to 2.7: the push and the PR. The code
+review, the security review and the verification on this machine (Steps 3 to 5) come between
+them, so do not go on to 2.3 when 2.2 is done.
 
 Goal: the work is committed by file name, the branch is on GitHub, and one draft PR
 exists for it, with a body written from the run's records. forge does all of this
@@ -115,7 +119,7 @@ archive, build output), ask which to leave out; otherwise go on without asking: 
 user asked for this skill to commit.
 
 A tree with nothing to commit is normal in the chain (`/forge:implement` commits each
-task). Then go to 2.4.
+task). Then Step 2 is done: go to Step 3.
 
 ## 2.2 Commit the files, by name
 
@@ -178,9 +182,16 @@ with the file tools, so that no name from the repository passes through a shell.
    in place). If a commit hook fails, read why and correct the cause, then go through this
    step again; do not skip the hook.
 
-## 2.3 The title and the body
+## 2.3 The title and the body (Step 6 starts here)
 
-Write them now, before the push, so that what is pushed and what is said about it
+First check that Step 5 is behind you: when it ran, `<run>/evidence/latest` is the commit of
+`git rev-parse HEAD`. If it is another commit, something was committed after the verification:
+go back to Step 5 (`references/6-verify.md`); do not push it. (Not when the user chose in 6.2 to push
+this commit without a verification.) If it still differs after that,
+**stop**, with a `[blocked]` line in the chain (`finalize: Step 6`: `HEAD` is not the verified
+commit).
+
+Write the title and the body now, before the push, so that what is pushed and what is said about it
 agree. The body is built from the run's records and is described in
 `references/3-body.md`: read it in full and write `<run>/finalize/pr-block.md` (the
 part this skill owns) as it says.
@@ -200,16 +211,21 @@ PR that already exists keeps its title (2.5).
 
 ```bash
 git rev-list --count 'origin/<default>..HEAD'
-git push -u origin '<branch>'
+test "$(git rev-parse HEAD)" = '<sha>' && git push -u origin '<branch>'
 ```
+
+`<sha>` is the commit that Step 5 verified, the 40 characters of `<run>/evidence/latest` (when Step 5
+did not run, or the user chose in 6.2 to push without a verification, the commit that 2.3 started from:
+an older `evidence/latest` names another commit). If the `test` fails, a commit was made while the body was
+being written: nothing was pushed; go back to 2.3.
 
 If the count is 0 the branch has nothing that the base lacks (the commit of 2.2 did not
 happen, or it was empty), so there is nothing to propose: stop, with a `[blocked]` line
-in the chain (`finalize: Step 2`). The base was fetched in Part A of 2.1.
+in the chain (`finalize: Step 6`). The base was fetched in Part A of 2.1.
 
 If the push is refused (the branch moved on the remote: a person or `/forge:watch`
 pushed), do not force it and do not rewrite anything to make it go through: stop, with a
-`[blocked]` line in the chain (`finalize: Step 2`). The commits stay local. A push that a
+`[blocked]` line in the chain (`finalize: Step 6`). The commits stay local. A push that a
 hook or a permission check stops is handled the same way, and it is not done another way
 (another tool, a script, another agent).
 
@@ -252,22 +268,22 @@ before you use `baseRefName` or `headRefName` in a command.
 
   `<n>` is the PR number from the answer (digits only). If `active` already records a
   `pr` that is a different number, stop, with a `[blocked]` line in the chain
-  (`finalize: Step 2`).
+  (`finalize: Step 6`).
 - **Several.** Alone, ask which, naming each by number and title. In the chain take the
   one that `active` records; with none recorded, stop, with a `[blocked]` line
-  (`finalize: Step 2`).
+  (`finalize: Step 6`).
 - **`isCrossRepository` is `true`** (a fork): stop in the same way. Pushing to a fork
   is the user's decision.
 
 If `gh` fails (not signed in, a permission, a 422), write the reason and stop, with a
-`[blocked]` line in the chain (`finalize: Step 2`). The branch is pushed and the PR is
+`[blocked]` line in the chain (`finalize: Step 6`). The branch is pushed and the PR is
 not there: say exactly that.
 
 ## 2.6 Record the PR and read it back
 
 1. Ask GitHub again with the `gh pr list` command of 2.5 and read the PR (there must be
    exactly one). Check, against what you did: `number` is digits; `headRefOid` is
-   `git rev-parse HEAD`; `baseRefName` is `<default>`; for a PR you just created,
+   the `<sha>` of 2.4; `baseRefName` is `<default>`; for a PR you just created,
    `isDraft` is `true`. Anything else is not reported as done: say what differs.
    A `headRefOid` that is another commit means someone pushed in the meantime.
    **`<n>` is this PR's number from here on**: every later command that names the PR (the
@@ -285,9 +301,14 @@ not there: say exactly that.
 3. **The head check.** In the chain run the guard, `<guard> check-head --run '<run>'`
    (the guard is named in `SKILL.md`), and read `prHeadSha` and `localHead` from the
    JSON on stdout: both must be the SHA of `git rev-parse HEAD`. Ignore `status` and
-   the exit code: `status` compares the PR head with the commit `/forge:verify` last
-   verified, and there is none yet. If there is no JSON, or `prHeadSha` is `null`, use
+   the exit code: here the two SHAs are what counts. If there is no JSON, or `prHeadSha` is `null`, use
    the `gh pr list` answer of sub-step 1 and say so in the report. Alone, sub-step 1 is
    the check.
-4. Tell the user the PR number and address, that it is a draft, and the commit it
+4. The push is on GitHub: delete the round counter, `rm -f '<run>/finalize/rounds.md'`.
+5. Tell the user the PR number and address, that it is a draft, and the commit it
    holds.
+
+## 2.7 Post the deferred findings
+
+The code review of Step 3 ran before there was a PR to write to. Post what it deferred now: 3.8
+of `references/4-code-review.md`. Then go to Step 7.

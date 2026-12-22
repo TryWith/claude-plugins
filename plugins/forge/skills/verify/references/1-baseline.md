@@ -1,10 +1,27 @@
 # Step 1: Fix the commit and the environment
 
 Goal: one commit SHA that the whole run is about, the checkout at exactly that commit, and
-a local environment that matches it. The commit is the newest commit of the PR **on GitHub**
-(`headRefOid`), not the one this checkout happens to be at: a person or `/forge:watch` may
+a local environment that matches it. Except with `--local` (1.0), the commit is the newest commit
+of the PR **on GitHub** (`headRefOid`), not the one this checkout happens to be at: a person or `/forge:watch` may
 have pushed since. Every result belongs to that one SHA; nothing is carried over from an
 earlier commit, however small the change was.
+
+## 1.0 With `--local`: the commit of the checkout
+
+The commit is not on GitHub yet, and that is the point: it is tried before it is pushed. Skip 1.1
+to 1.3; do not look for a PR, do not fetch, do not move the checkout.
+
+```bash
+git rev-parse HEAD
+git branch --show-current
+git -c core.quotepath=false status --porcelain --untracked-files=no
+```
+
+The first answer (40 hex characters) is `<sha>`. If the last prints anything, tracked files have
+changes: handle it as the first row of the table of 1.2 (a run on a changed tree is not a run of
+the commit). No branch (a detached HEAD) is no obstacle. In `targets.md` the commit was found as
+`local, before the push`: write these words as they are, in every language, because `/forge:retro` reads
+them (`references/2-analyze.md`). Go on with 1.4.
 
 ## 1.1 Find the PR and read its head
 
@@ -98,7 +115,7 @@ branch is not pushed).
 - **Nothing is pushed** (no remote branch), or `gh` could not be used and the user chose
   local evidence. Verify `HEAD`, write the evidence and `evidence/latest` as usual, set no
   status, and say so in the report: "no `forge/verify` was set, because the commit is not
-  on GitHub". In the chain write a `[unverified]` line (`verify: Step 1`) that names the
+  on GitHub" (a call that means to do this uses `--local`). In the chain write a `[unverified]` line (`verify: Step 1`) that names the
   missing step: push the branch (`/forge:finalize` does it), then run `/forge:verify` again.
 
 ## 1.4 The local environment
@@ -172,6 +189,6 @@ mkdir -p '<run>/evidence/<sha>/screens' '<run>/evidence/<sha>/logs'
 
 With the file tools write `<run>/evidence/<sha>/checklist.md` (2.2 gives its layout) and
 `<run>/evidence/<sha>/targets.md` with: the SHA, how it was found (PR head, remote branch,
-or local only), the time from `date`, and the environment lines of 1.4. From here on, if
+local only, or `local, before the push`), the time from `date`, and the environment lines of 1.4. From here on, if
 `git rev-parse HEAD` is not `<sha>` any more, the checkout moved under you: that is a
 restart (`SKILL.md`, "The head check").

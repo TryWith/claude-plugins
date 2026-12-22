@@ -75,7 +75,7 @@ The G numbers in the "gap" column match "What is added" at the end.
 | B-5 | Missed the edit screen in Figma | ✅ | Design 9.1 |
 | B-6 | There were not enough check cases on real devices | ✅ | Design 9.5 |
 | B-7 | Did not bring up on its own that the documents need fixing | ✅ | Design 8.3 (write back) |
-| B-8 | Did not put running everything locally before the push into the plan | ❌ | **Because the order was changed to "PR → verify", the push comes before the local checks** → G4 |
+| B-8 | Did not put running everything locally before the push into the plan | ❌ | **Because the order was changed to "PR → verify", the push comes before the local checks** → G4. Since 2026-12-22 the whole verification also comes before the push (design, chapter 15 Q5) |
 | B-9 | Treated 403 and 404 responses that matched the spec as bugs | ✅ | Design 9.1 |
 | B-10 | Did not cover screen × state × permission × transition | △ | The trace table is screen × state × action × permission. It has no transition column → G10 |
 | B-11 | Broke a Figma embed in Outline and did not check the display after writing | ❌ | → G3 |

@@ -17,10 +17,12 @@ flowchart TD
     trace --> design["<b>design（設計）</b><br/>設計書を書く"]
     design --> plan["<b>plan（計画）</b><br/>作業をタスクに分け、順番を決める"]
     plan --> implement["<b>implement（実装）</b><br/>タスクごとにテスト、実装、レビューを行う"]
-    implement --> finalize["<b>finalize（PR 作成）</b><br/>チェック、push、下書き PR の作成、コードレビュー"]
-    finalize --> verify["<b>verify（動作確認）</b><br/>最新のコミットでアプリを動かし、Figma と比較する"]
-    verify --> watch["<b>watch（CI・レビュー対応）</b><br/>CI の結果を待ち、修正し、レビューに返信する"]
-    watch -->|"新しいコミットあり"| verify
+    implement --> finalize["<b>finalize（レビュー）</b><br/>CI と同じチェックとコードレビューを行う。まだ push しない"]
+    finalize --> verify["<b>verify（動作確認）</b><br/>ブラウザ、シミュレーター、エミュレーター、<br/>実機でアプリを動かし、Figma と比較する"]
+    verify -->|"不具合あり：修正する"| finalize
+    verify --> pr["<b>finalize（PR 作成）</b><br/>確認したコミットを push し、結果を載せた下書き PR を作る"]
+    pr --> watch["<b>watch（CI・レビュー対応）</b><br/>CI の結果を待ち、修正し、レビューに返信する"]
+    watch -->|"修正した時：もう一度確認する"| verify
     watch -->|"問題なし、または要対応"| gate{{"<b>最終承認</b><br/>あなたが結果を見て返事をする"}}
     gate -->|"修正を依頼"| design
     gate -->|"承認"| after["決定事項を資料に反映する<br/>マージは指示があった時だけ"]
@@ -64,7 +66,7 @@ flowchart TD
 | 設計書を書く | `/forge:design 123` |
 | 設計書から実装計画を作る | `/forge:plan` |
 | 計画に沿って実装する | `/forge:implement` |
-| コミット、push、PR 作成、コードレビューを行う | `/forge:finalize` |
+| コードレビューとローカルでの動作確認を行い、push して PR を作る | `/forge:finalize` |
 | PR の最新のコミットを、実際の画面で動作確認する | `/forge:verify 456` |
 | CI とレビューの対応が終わるまで監視する | `/forge:watch 456` |
 | 問題点とその原因を振り返る | `/forge:retro 456` |

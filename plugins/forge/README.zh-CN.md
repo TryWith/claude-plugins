@@ -17,10 +17,12 @@ flowchart TD
     trace --> design["<b>design（设计）</b><br/>编写设计文档"]
     design --> plan["<b>plan（计划）</b><br/>拆分任务并确定顺序"]
     plan --> implement["<b>implement（开发）</b><br/>逐个任务编写测试、代码并评审"]
-    implement --> finalize["<b>finalize（创建 PR）</b><br/>运行检查，推送，创建草稿 PR，评审代码"]
-    finalize --> verify["<b>verify（功能测试）</b><br/>用最新提交运行应用，并与 Figma 对比"]
-    verify --> watch["<b>watch（处理 CI 和评审）</b><br/>等待 CI 结果，修复问题，回复评审"]
-    watch -->|"有新提交"| verify
+    implement --> finalize["<b>finalize（代码评审）</b><br/>运行与 CI 相同的检查并评审代码，此时还不推送"]
+    finalize --> verify["<b>verify（功能测试）</b><br/>在浏览器、模拟器或真机上运行应用，并与 Figma 对比"]
+    verify -->|"发现缺陷：修复"| finalize
+    verify --> pr["<b>finalize（创建 PR）</b><br/>推送已测试的提交，创建附有测试结果的草稿 PR"]
+    pr --> watch["<b>watch（处理 CI 和评审）</b><br/>等待 CI 结果，修复问题，回复评审"]
+    watch -->|"有修复：重新测试"| verify
     watch -->|"没有问题，或需要你处理"| gate{{"<b>最终批准</b><br/>你查看结果并回复"}}
     gate -->|"要求修改"| design
     gate -->|"批准"| after["把决定更新到文档<br/>只有你要求时才合并"]
@@ -64,7 +66,7 @@ flowchart TD
 | 编写设计文档 | `/forge:design 123` |
 | 根据设计文档制定开发计划 | `/forge:plan` |
 | 按计划开发 | `/forge:implement` |
-| 提交、推送、创建 PR 并评审代码 | `/forge:finalize` |
+| 评审代码，在本地完成测试，然后推送并创建 PR | `/forge:finalize` |
 | 在真实界面上测试 PR 的最新提交 | `/forge:verify 456` |
 | 持续关注 CI 和评审，直到全部处理完 | `/forge:watch 456` |
 | 回顾出现的问题及其原因 | `/forge:retro 456` |

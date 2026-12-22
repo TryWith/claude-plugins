@@ -28,8 +28,8 @@
 | `/forge:design [<issue>]` | 根据需求清单，在 `docs/forge/specs/` 中编写设计文档。只决定需求中尚未明确的内容。写明数据和界面状态保存在哪里、保存多久，以及输入上限和错误响应，并标明每条需求由设计的哪一部分覆盖。用 `/forge:review-design` 评审后提交。 |
 | `/forge:plan [<design>]` | 根据设计文档，在 `docs/forge/plans/` 中编写开发计划。每个任务列出对应的需求、要修改的文件，以及已确认可在当前环境运行的检查。确认每条需求都包含在某个任务中。用 `/forge:review-design` 评审后提交。 |
 | `/forge:implement [<plan>]` | 逐个完成计划中的任务。负责开发的子代理先编写测试，再编写代码；负责评审的子代理运行检查，并连同周边代码一起审查改动。只在本地提交，并逐个指定文件。 |
-| `/forge:finalize [<issue>]` | 在本地运行与 CI 相同的检查，指定文件提交并推送，然后创建草稿 PR。PR 描述根据需求清单和工作记录编写。接着反复运行 `/code-review --fix`；如果改动涉及安全，还会运行 `/security-review`。单独运行时，最后会运行 `/forge:watch`。 |
-| `/forge:verify [<PR>]` | 测试 PR 的最新提交。运行 CI 检查后，在浏览器、iOS 模拟器、Android 模拟器或真机上逐一查看需求清单中的所有界面和状态，并与 Figma 对比。结果按提交的 SHA 保存，同时设置提交状态 `forge/verify`，并更新 PR 描述中的测试结果。只有状态为 `success` 时，才将草稿 PR 设为可评审。不修改代码，也不推送。 |
+| `/forge:finalize [<issue>]` | 先在本地完成所有确认，最后才创建 PR。运行与 CI 相同的检查，指定文件提交，然后反复运行 `/code-review --fix`；如果改动涉及安全，还会运行 `/security-review`。接着用 `/forge:verify --local` 在浏览器、模拟器或真机上测试所有界面和状态。发现的缺陷会修复并重新测试，最多 2 次。之后才推送，并创建附有测试结果的草稿 PR。单独运行时，只有存在需求清单才会测试界面，最后会运行 `/forge:watch`。 |
+| `/forge:verify [<PR>]` | 测试 PR 的最新提交。运行 CI 检查后，在浏览器、iOS 模拟器、Android 模拟器或真机上逐一查看需求清单中的所有界面和状态，并与 Figma 对比。结果按提交的 SHA 保存，同时设置提交状态 `forge/verify`，并更新 PR 描述中的测试结果。只有状态为 `success` 时，才将草稿 PR 设为可评审。不修改代码，也不推送。加上 `--local` 时，在推送之前测试本地的提交，不向 GitHub 写入任何内容。加上 `--publish <PR>` 时，不重新测试，直接把该结果更新到 PR。 |
 | `/forge:watch [<PR>]` | 每 5 分钟检查一次 PR，直到连续两次确认 CI 已通过、所有评审评论都已回复，且没有「Changes requested」的评审。能修复的会修复，并指定文件提交。对评审评论先回复，再标为已解决。在 `/forge:develop` 中，每次推送后都会运行 `/forge:verify`。 |
 | `/forge:retro [<PR>]` | 根据工作记录进行复盘。统计返工、未验证事项、被更改的决定和评审意见的数量，指出每个问题本可以在哪个步骤避免，并提出改进建议。不会自动实施这些建议。最后生成 `retro.md`，以及一条只包含数量的 PR 评论（之后会更新同一条评论）。 |
 
@@ -54,7 +54,7 @@
 /forge:develop 123
 ```
 
-顺序为 Issue、trace、design、plan、implement、finalize、verify、watch、**最终批准**、retro。每个步骤完成后都会汇报，中途不会提问。需要做决定时，会按 Issue 中的决定、Figma、其他文档、现有代码的优先顺序采用临时方案，连同理由记录到 `gate.md`，并在最终批准时一并列出。
+顺序为 Issue、trace、design、plan、implement、finalize、verify、watch、**最终批准**、retro。**只有在本地完成测试之后才会创建 PR：** finalize 在推送之前运行 verify。如果有无法测试的项目（例如没有连接真机），PR 会保持草稿状态，并在描述中列出这些项目。每个步骤完成后都会汇报，中途不会提问。需要做决定时，会按 Issue 中的决定、Figma、其他文档、现有代码的优先顺序采用临时方案，连同理由记录到 `gate.md`，并在最终批准时一并列出。
 
 运行 `/forge:develop`，即表示你批准在本次工作中执行以下操作：切换到工作分支、提交、推送该分支、创建草稿 PR、回复评审评论，以及 `/forge:verify` 对 GitHub 的三项更新（提交状态 `forge/verify`、PR 描述中的测试结果，以及状态为 `success` 时将 PR 设为可评审）。这**不包括**：更新 Figma 或文档、创建新的 Issue、在最终批准后将 PR 设为可评审、还原对数据或容器所做的更改，以及合并。这些操作只会在最终批准之后、你提出要求时执行。
 

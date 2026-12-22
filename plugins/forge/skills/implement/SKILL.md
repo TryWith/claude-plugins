@@ -113,6 +113,11 @@ call it alone.
   source; output is not. The headings, column names, ID shapes, status words,
   tags and literals that other skills (and this skill's own subagents) read
   (defined below and in `references/`) stay exactly as written here.
+- **Use the ordinary words of that language.** Say what a developer who speaks it would say, and never
+  translate forge's own words literally. For a person the gate is the final approval before the merge,
+  the trace table is the list of requirements, a write-back is updating the documents, and the chain is
+  the whole workflow. This holds for reports, questions, the PR and its comments, and the free text of
+  `gate.md` lines; what other skills read stays as written here.
 
 ## The run directory
 

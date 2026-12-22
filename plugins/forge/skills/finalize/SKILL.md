@@ -1,14 +1,14 @@
 ---
 name: finalize
-description: Run the post-implementation workflow with git and gh alone — no other plugin. Runs the checks the CI runs on this machine before the first push, commits the changed files by name, pushes the branch, and opens (or updates) a draft PR whose body comes from the trace table, the design and the run's records (shared code touched, differences from the design, what the PR does not touch, links that could not be opened). Then the code-review --fix loop, a conditional security review, and, when called alone, the CI/review watch. In the forge develop chain it ends by handing the pushed commit to /forge:verify. Never merges, never marks the PR ready, never approves. Fifth step of the forge develop chain; also runs on its own.
+description: Run the post-implementation workflow with git and gh alone — no other plugin. Runs the checks the CI runs on this machine, commits the changed files by name, runs the code-review --fix loop and a conditional security review, and has /forge:verify try every screen on this machine (browser, simulator, emulator, real device), all before anything is pushed. Only then pushes the branch and opens (or updates) a draft PR whose body comes from the trace table, the design and the run's records (shared code touched, differences from the design, what the PR does not touch, links that could not be opened), and puts the verification result on it. When called alone it ends with the CI/review watch. Never merges, never marks the PR ready, never approves. Fifth step of the forge develop chain; also runs on its own.
 argument-hint: "[<issue number or URL>]"
 ---
 
 # /forge:finalize
 
-Take the committed or changed work on the current branch to a draft pull request that has
-been checked locally, reviewed and security-checked, with a body written from the run's
-records. Do **not** advance to the next step until the current one fully completes. It uses
+Take the committed or changed work on the current branch to a draft pull request that was
+checked, reviewed, security-checked and tried on its real screens **before** it was opened,
+with a body written from the run's records. Do **not** advance to the next step until the current one fully completes. It uses
 `git` and `gh` itself: it needs no other plugin to commit, push or open the PR. What it
 leaves is a pushed branch, a draft PR, and the files of the run (`gate.md` above all) that
 the later skills read, not this conversation.
@@ -26,14 +26,17 @@ A change gets worse after "it is done": a push that the CI rejects at once becau
 that the author could have run here was not run; a commit that stages the whole tree and so carries a scratch file or
 an environment file with it; a PR that says what was built but not where it differs
 from the design; a deferred review finding that lives only in a conversation; fixes pushed
-after "verified" was said, so the result belongs to another commit; a draft PR that is made
-ready before anyone has looked at a screen. So the checks run before the first push, the
-commit names its files, the body has a place for the differences and for what was left alone,
-every finding that was set aside is written down where a person will see it, and a push
-always ends in a new verification of the pushed commit.
+after "verified" was said, so the result belongs to another commit; a PR that is opened
+before anyone has looked at a screen or a device. So the checks, the reviews and the
+verification all run on local commits, the commit names its files, the body has a place for
+the differences and for what was left alone, every finding that was set aside is written down
+where a person will see it, and the one push of a call is of the commit that was verified.
 
 ## Rules (apply to every step)
 
+- **Nothing is pushed and no PR is opened before Step 6.** Steps 1 to 5 work on local commits
+  only. A branch pushed "just to see the CI", or a PR opened early to have something to verify,
+  breaks the one promise of this skill.
 - **What this skill does, and never does.** It commits the changed files by name, pushes
   the current branch to `origin`, creates or updates one draft PR, and posts one comment of
   deferred review findings. Calling `/forge:finalize` (or `/forge:develop`, which runs it)
@@ -98,6 +101,11 @@ always ends in a new verification of the pushed commit.
   is not. The file names, headings, column names, markers, tags, status words and commit-type
   prefixes that other skills, GitHub and the repository's tooling read (defined below and in
   `references/`) stay exactly as written here.
+- **Use the ordinary words of that language.** Say what a developer who speaks it would say, and never
+  translate forge's own words literally. For a person the gate is the final approval before the merge,
+  the trace table is the list of requirements, a write-back is updating the documents, and the chain is
+  the whole workflow. This holds for reports, questions, the PR and its comments, and the free text of
+  `gate.md` lines; what other skills read stays as written here.
 
 ## The run directory
 
@@ -122,7 +130,7 @@ The other forge skills and the forge hooks read these files by name. This skill 
 | `gate.md` | every skill | adds, and rewrites its own lines (format below) |
 | `progress.md`, `rulings.md` | `/forge:implement` | reads them (the trace rows each task built; the rulings) |
 | `environment.md`, `ledger.md` | `/forge:implement` | reads the first for the commands and the local targets; adds rows to the second (`references/1-checks.md`, 1.4) |
-| `evidence/latest`, `evidence/<sha>/result.json` | `/forge:verify` | reads them after verify has run (Step 5) |
+| `evidence/latest`, `evidence/<sha>/result.json` | `/forge:verify` | reads them after verify has run (Steps 5, 6 and 7) |
 | `finalize/` | this skill | scratch for this call (below); no other skill reads it |
 
 The design (`docs/forge/specs/`) and the plan (`docs/forge/plans/`) are committed in the
@@ -140,7 +148,8 @@ Whether a `<run>/active` exists that is not for another PR tells you which one y
 | A check still failing after 2 fix attempts | ask what to do | `[blocked]` line, no push, stop |
 | `/code-review` refused to Claude | ask the user to type it | `[blocked]` line, skip the review (not a stop) |
 | Medium and Low security findings | ask on the spot | `[decide]` lines, no stop |
-| After the last push | run `/forge:watch` | run `/forge:verify` on the pushed commit; `/forge:develop` runs watch after it |
+| Before the push | run `/forge:verify --local` when there is a `trace.md` | run `/forge:verify --local` always |
+| After the push | when Step 5 verified the commit, run `/forge:verify --publish`; then `/forge:watch` | run `/forge:verify --publish`; `/forge:develop` runs watch after it |
 | Ends with | a report in the conversation | control goes back to `/forge:develop`, which reads `gate.md` and the result of verify |
 
 Alone, if you cannot ask (no question tool, or a non-interactive run), behave as in the chain
@@ -153,11 +162,11 @@ it happens (a "stop" that a question to the user was answered with counts too):
 
 1. In the chain, write the `[blocked]` line that the step names. Alone, say in the conversation
    what stopped and why.
-2. Do not run the steps in between. Go to Step 5 and do **5.1** (when a PR exists, bring its body
-   up to date: the Summary then says what stopped), **5.2** (when a PR exists), **5.3** and
-   **5.5**. Skip only **5.4**: nothing is handed to `/forge:verify` after a stop (and, alone,
+2. Do not run the steps in between. Go to Step 7 and do **7.1** (when a PR exists, bring its body
+   up to date: the Summary then says what stopped), **7.2** (when a PR exists), **7.3** and
+   **7.5**. Skip only **7.4**: nothing is handed to `/forge:verify` after a stop (and, alone,
    `/forge:watch` is not run), so a draft PR stays a draft until a person has looked at it.
-3. A stop in Step 0, before `<run>` is known, has no Step 5 to do: report it and end.
+3. A stop in Step 0, before `<run>` is known, has no Step 7 to do: report it and end.
 
 Skipping a step on purpose (no `/code-review` in this session, no `/security-review`, a check that
 cannot run here) is not a stop: the work goes on and the gap is written down.
@@ -170,7 +179,7 @@ program is named here, once, and the references say "the guard":
 
 - guard: `node "${CLAUDE_PLUGIN_ROOT}/hooks/forge-guard.mjs"`. Its `check-head` prints a JSON
   line that holds `prHeadSha` (the PR's newest commit on GitHub) and `localHead` (the
-  checkout's commit); finalize reads those two (2.6 and Step 5).
+  checkout's commit); finalize reads those two (2.6 and Step 7).
 
 If the path in that command does not start with `/` (on Windows, with a drive letter such as
 `C:\`), or still contains `${`, your agent did not fill it in: look for the file at the same
@@ -180,7 +189,7 @@ say so in the report.
 
 ## Steps
 
-Work through the steps in order. Steps 1 to 4 each name a file under `references/`, relative to
+Work through the steps in order. Steps 1 to 6 each name a file under `references/`, relative to
 this skill's directory. Read it in full when the step is reached, not before (the one exception is
 Part A of 2.1 in `references/2-pull-request.md`, which sub-step 0.9 reads early). Append to
 `gate.md` the moment an item is known.
@@ -247,7 +256,7 @@ Part A of 2.1 in `references/2-pull-request.md`, which sub-step 0.9 reads early)
       - Two or more: you cannot tell which is yours. Name them (their paths) and stop. No line is
         written: none of them is known to be yours.
       - Exactly one. Its `pr` is null or absent: you are **in the chain**, and its directory is
-        `<run>` (Step 2 sets `pr` once the PR exists). Its `pr` is a number (an integer, or a
+        `<run>` (Step 6 sets `pr` once the PR exists). Its `pr` is a number (an integer, or a
         string of digits): ask GitHub for the open PRs whose head is the current branch,
 
         ```bash
@@ -310,56 +319,63 @@ Part A of 2.1 in `references/2-pull-request.md`, which sub-step 0.9 reads early)
 1. **Run the checks the CI runs, here.** `references/1-checks.md`. Build the list from the CI
    definition and the repository's rules, run it on the tree that will be pushed, fix what fails,
    and push nothing before it passes (G4).
-2. **Commit, push, and open or update the draft PR.** `references/2-pull-request.md`, and the body
-   in `references/3-body.md`. The changed files are named one by one (a commit list and an add
-   list); the branch and the base were validated in 0.9, and the branch is never the default
-   branch; the PR is a draft against the default branch; an existing PR of the branch is updated,
-   not duplicated; in the chain the PR number goes into `active`.
+2. **Commit, by file name.** `references/2-pull-request.md`, 2.1 Part B and 2.2. The changed files
+   are named one by one (a commit list and an add list). Nothing is pushed.
 3. **Code-review auto-fix loop.** `references/4-code-review.md`. `/code-review --fix` until it
-   reports nothing; every finding it skipped gets an outcome; deferred findings go on the PR (and,
-   in the chain, `gate.md`).
+   reports nothing; the fixes are local commits; every finding it skipped gets an outcome.
 4. **Security review, when the diff is security-relevant.** `references/5-security.md`. Critical
-   and High findings are fixed and pushed; Medium and Low go to `gate.md` in the chain.
-5. **Finish and hand over.** A stop from any earlier step comes here too, and does everything
-   below except 5.4 (see "How a stop ends").
-   1. **Refresh the PR body**, when a PR exists and either Step 3 or 4 pushed fixes or this call is
-      ending in a stop: `references/3-body.md`, 3.7. A stop is put in the Summary as one line that
-      says what stopped.
+   and High findings are fixed and committed; Medium and Low go to `gate.md` in the chain.
+5. **Verify here, before the push.** `references/6-verify.md`. `/forge:verify --local` runs the app
+   at this commit on every screen and state; a defect it finds is fixed, and the fix goes back
+   through Steps 3 to 5, at most twice.
+6. **Push, and open or update the draft PR.** `references/2-pull-request.md`, 2.3 to 2.7, and the
+   body in `references/3-body.md`. The commit pushed is the one Step 5 verified. The branch and the
+   base were validated in 0.9, and the branch is never the default branch; the PR is a draft
+   against the default branch; an existing PR of the branch is updated, not duplicated; in the
+   chain the PR number goes into `active`; the deferred review findings go on the PR.
+7. **Finish and hand over.** A stop from any earlier step comes here too, and does everything
+   below except 7.4 (see "How a stop ends").
+   1. **Refresh the PR body**, when a PR exists and this call is ending in a stop:
+      `references/3-body.md`, 3.7. The stop is put in the Summary as one line that says what
+      stopped.
    2. **The head check**, when a PR exists. The PR's newest commit on GitHub must be the commit of
       the checkout. In the chain run `<guard> check-head --run '<run>'` and compare `prHeadSha`
-      with `localHead` yourself (ignore `status` and the exit code: `status` compares with a
-      verification that has not run yet). With no answer from the guard, or alone, use `gh pr list`
-      (2.5 of `references/2-pull-request.md`) and `git rev-parse HEAD`. Different: someone pushed
-      since (a person, or `/forge:watch`); say so, do not say "done", and in the chain write a
-      `[blocked]` line (`finalize: Step 5`: the PR head moved while finalizing). A stop that was
-      itself about the push (2.4) already has its line: write no second one.
+      with `localHead` yourself (ignore `status` and the exit code). With no answer from the
+      guard, or alone, use `gh pr list` (2.5 of `references/2-pull-request.md`) and
+      `git rev-parse HEAD`. Different after a push: someone pushed since (a person, or
+      `/forge:watch`); say so, do not say "done", and in the chain write a `[blocked]` line
+      (`finalize: Step 7`: the PR head moved while finalizing). Different because this call stopped
+      before its push: that is expected, the stop already has its line, write no second one.
    3. **Rewrite your own `gate.md` lines** (in the chain) with the ones that are true now (the
-      table below).
-   4. **In the chain, and only when the call did not stop: hand back to `/forge:verify`.** Every
-      push of this call (the first push, the code-review fixes, the security fixes) has made the
-      pushed commit one that nothing has verified. Run `/forge:verify` once, on the final one, with
-      the Skill tool and the PR number as its argument. It takes the PR's newest commit as its
-      reference by itself, runs the checks and the screens, sets `forge/verify` and, only on
-      `success`, marks the PR ready; finalize does none of that. It is one run after the last push,
-      not one after each push: a run after each would check commits that the next fix replaces. If
-      the head moves during it, verify restarts by its own rules. If verify cannot be started (the
-      call is refused, the skill is not found), write a `[blocked]` line (`finalize: Step 5`) and
-      say that nothing verified the pushed commit. In the chain do not run `/forge:watch` here:
-      `/forge:develop` runs it after verify.
-      **Alone, and only when the call did not stop:** run `/forge:watch` with the Skill tool; it
-      watches CI and the review threads and ends with its own completion notification. If it pushes
-      fixes, nothing here verifies them: say so, and that `/forge:verify` does.
-   5. **Report**, in the conversation's language: the PR number and address and that it is a draft
-      (or that there is no PR yet); the commit it holds; the local checks line (what passed, what
-      was not run and why); the code review (iterations, what it applied, how many findings were
-      deferred and the address of the PR comment that holds them: `/forge:watch` and verify know
-      nothing of the triage, so an otherwise green run must not read as unqualified success); the
-      security review (skipped and why, or what it found and did); paths left out of the commit;
-      every line this skill wrote to `gate.md`; what stopped the call, if it stopped; in the chain,
-      the status that verify reported (read `evidence/latest` and `evidence/<sha>/result.json` of
-      the run: `status` and `unverified`), or that verify did not run and why. Alone, add one
-      line: `/forge:verify` checks every screen and state of the trace against its target and
-      marks the draft ready when it succeeds. In the chain control goes back to `/forge:develop`.
+      table below). When the call is ending in a stop, also delete the round counter, in the chain
+      and alone: `rm -f '<run>/finalize/rounds.md'`.
+   4. **Only when the call did not stop: put the verification on the PR.** The first that fits, with
+      the Skill tool, in the chain and alone:
+      - the user chose to push without a verification (6.2): neither call. Say that nobody tried the
+        screens.
+      - `evidence/latest` is the commit of the PR head: `/forge:verify --publish <n>`.
+      - it is not (nothing was pushed because the PR was already at `HEAD`, or someone pushed
+        since), and this is the chain or `<run>/trace.md` exists: `/forge:verify <n>`, in full.
+      - otherwise: neither call. Say that nobody tried the screens.
+
+      `--publish` checks
+      that the PR head is the commit it verified, sets `forge/verify`, writes the verification
+      part of the body and, only on `success`, marks the PR ready; it does not try the screens again.
+      When it returns, go on here in the same turn. If it cannot be started, write a `[blocked]` line (`finalize: Step 7`: the result of the verification is not on
+      the PR). In the chain do not run `/forge:watch` here: `/forge:develop` runs it.
+      **Alone,** then run `/forge:watch` with the Skill tool; it watches CI and the review threads
+      and ends with its own completion notification. If it pushes fixes, nothing here verifies
+      them: say so, and that `/forge:verify` does.
+   5. **Report**, in the conversation's language: what was verified before the push (the commit,
+      the status, how many entries passed, failed and were not checked, and on which targets; read
+      `evidence/latest` and `evidence/<sha>/result.json`), or that nothing was and why; the PR
+      number and address and that it is a draft or ready (or that there is no PR, and why); the
+      commit it holds; the local checks line (what passed, what was not run and why); the code
+      review (iterations, what it applied, how many findings were deferred and the address of the PR
+      comment that holds them: `/forge:watch` and verify know nothing of the triage, so an otherwise
+      green run must not read as unqualified success); the security review (skipped and why, or what
+      it found and did); paths left out of the commit; every line this skill wrote to `gate.md`; what
+      stopped the call, if it stopped. In the chain control goes back to `/forge:develop`.
 
 ## What the files look like
 
@@ -370,7 +386,7 @@ Part A of 2.1 in `references/2-pull-request.md`, which sub-step 0.9 reads early)
 text (the gate splits a line at its last ` -- `); the rest is in the conversation's language. A
 missing file means no items. This skill adds its lines, rewrites or removes only the lines that
 end `-- finalize: ...`, never edits another skill's line, and never writes `[waiting]`. Each call
-replaces **all** of its own lines with the ones that are true now (Step 5), and does not add a
+replaces **all** of its own lines with the ones that are true now (Step 7), and does not add a
 line whose text and `<where to look>` are already there. Nothing on a line is a secret value. It
 writes:
 
@@ -380,7 +396,9 @@ writes:
 | a check could not run or was not run here, for a reason a person should know (no environment record, a secret only the CI holds, a shared target); or none could be found | `[unverified]` | the check, why, and what preparation is missing; `finalize: Step 1 <check name>` |
 | a check still failed after two fix attempts, so nothing was pushed | `[blocked]` | the check, the cause or `cause not found: <what was tried>`, what was changed; `finalize: Step 1 <check name>` |
 | a changed path was left out of the commit (an environment file, a path that cannot be passed to git or holds a line break, a path this run did not make or a check left behind) | `[decide]` | the path and why; a person stages it if it belongs; `finalize: Step 2 <path>` |
-| the push or the PR was stopped (a refused push, a hook, a permission, the index holding other paths than the commit list, a fork, nothing to propose after the commit, the body or its markers unreadable) | `[blocked]` | what was stopped and why; it was recorded, not worked around; `finalize: Step 2` |
+| a commit was stopped (the index holding other paths than the commit list, a hook) | `[blocked]` | what was stopped and why; it was recorded, not worked around; `finalize: Step 2` |
+| nothing verified the commit (`/forge:verify` could not be started or ended with no result), or a CI check still fails after two rounds of fixing, so nothing was pushed | `[blocked]` | what happened, or the check and its cause; `finalize: Step 5` |
+| the push or the PR was stopped (a refused push, a hook, a permission, a fork, nothing to propose after the commit, `HEAD` is not the verified commit, the body or its markers unreadable) | `[blocked]` | what was stopped and why; it was recorded, not worked around; `finalize: Step 6` |
 | shared code that the trace did not list, or a use of it that nothing covers | `[decide]` | the component, the use, why; `finalize: shared <component>` |
 | files that the diff holds and the design's section 3 does not name, or the reverse | `[decide]` | the files; `finalize: design files` |
 | the code review did not converge (the cap, or three iterations with no fall) | `[decide]` | the trend and what is left open; `finalize: code review` |
@@ -390,7 +408,7 @@ writes:
 | `/security-review` was not available for a diff that is security-relevant | `[blocked]` | what was stopped; `finalize: Step 4` |
 | a Medium or Low security finding | `[decide]` | `[Medium] <summary>` or `[Low] <summary>` (the text of the line starts with the severity in brackets), no secret value; `finalize: security <file>:<line>` |
 | a Critical or High finding is still open after five rounds | `[blocked]` | `[Critical] <summary>` or `[High] <summary>`, no secret value; `finalize: security <file>:<line>` |
-| the PR head moved while finalizing, or `/forge:verify` could not be started | `[blocked]` | what happened; `finalize: Step 5` |
+| the PR head moved after the push, or the result of the verification could not be put on the PR | `[blocked]` | what happened; `finalize: Step 7` |
 
 A check that cannot run because a permission check or a failing tool stopped your attempt is
 `[blocked]`; one that cannot run because something is not there is `[unverified]`.
@@ -402,11 +420,12 @@ Scratch for this call, written with the file tools; no other skill reads it.
 | File | Holds | Used by |
 |---|---|---|
 | `checks.md`, `logs/` | the list of local checks and what each printed (`references/1-checks.md`) | this skill |
+| `rounds.md` | one `verify: <sha> <status>` line for each verification before the push (`references/6-verify.md`, 6.3); deleted after the push (2.6) and after a stop (7.3) | this skill |
 | `paths.txt`, `add-paths.txt`, `message.txt`, `staged.txt`, `paths.sorted` | the commit list (every path), the add list (the same without the paths whose deletion is already staged), the message of a commit, and the sorted lists that the index check compares (2.2, 3.5, 4.3) | `git add --pathspec-from-file` (add list), `diff` against the index (commit list), `git commit -F` with no pathspec (message) |
 | `status-before.txt` | the changed paths before Step 1 ran (0.9) | 2.1 Part B, to tell what the checks changed |
 | `pr-title.txt` | the PR title (2.3) | the `gh pr create` command, after a shape check |
 | `pr-block.md`, `pr-body.md`, `pr-body.before.md`, `pr-body.step1.md`, `pr-body.after.md`, `swap.awk`, `empty.md` | the body, the part between the finalize markers, and what builds the new body from the old (`references/3-body.md`, 3.6) | `gh pr create` and `gh pr edit` through `--body-file` |
-| `deferred.md`, `deferred-comment.md` | the findings of the code review that were deferred, and the comment that holds them (3.4, 3.8) | the PR comment of 3.8 |
+| `deferred.md`, `deferred-comment.md` | the findings of the code review that were deferred, and the comment that holds them (3.4, 3.8); kept until the comment is posted | the PR comment of 3.8 |
 
 ### Strings that something else reads
 

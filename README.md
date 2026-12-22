@@ -21,8 +21,8 @@ This repository is a plugin marketplace. There is one copy of each plugin, and e
 %%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart LR
     issue(["Issue"]) --> think["Read the sources,<br/>design, plan"]
-    think --> build["Implement,<br/>open a draft PR"]
-    build --> check["Test on real screens,<br/>handle reviews"]
+    think --> build["Implement, test<br/>on real screens"]
+    build --> check["Open the PR,<br/>handle reviews"]
     check --> gate{{"Your final approval"}}
     gate --> done["Merge,<br/>if you asked for it"]
 
