@@ -433,7 +433,7 @@ applied yourself in 3.4, and the attribution line if the session's instructions 
 Use the review's returned report for the list; if it came back without one, read the staged
 change (`git diff --cached`) and describe that. Never invent a summary. An empty commit list
 means there is nothing to commit: skip to 3.6. An empty add list is never given to git: then
-skip the `git add` and commit.
+skip the `git add` only; the check and the commit still run, as in 2.2.
 
 Before the push, run again the checks of Step 1 that these fixes can affect
 (at least format, lint and type check, and the tests of the changed files;

@@ -57,8 +57,8 @@ row for every task, resumed or reconciled if one was there before.
    files):
 
    ```bash
-   mkdir -p "<run>"
-   [ -f "<top>/.forge/.gitignore" ] || printf '*\n' > "<top>/.forge/.gitignore"
+   mkdir -p '<run>'
+   [ -f '<top>/.forge/.gitignore' ] || printf '*\n' > '<top>/.forge/.gitignore'
    ```
 6. **The trace and the answers.** The rows the reviewers check are the `T-` rows of
    `<run>/trace.md`. In the chain it exists; if it does not, write a `[blocked]`
@@ -400,8 +400,10 @@ and only on local targets.
    second command.) Work out which of the files a command reads, from the framework's
    rule and the setup documents (a test run that sets `APP_ENV=testing` reads
    `.env.testing` in place of `.env`); when you cannot tell, treat the target as
-   shared. A key the output does not list has no whole-word host name in it, or is in
-   a file that was not passed: its target is not known to be local. Config files (not
+   shared. A key the output does not list has no whole-word host name in it, is in a
+   file that was not passed, or is on a line that holds a control character other than a
+   tab, or a `\` (the program lists no key from such a line, and the other keys of that
+   file print as shared): its target is not known to be local. Config files (not
    environment files) are read as usual. Do not copy a password, key or token into any
    file you write, into a brief, into a report or into `gate.md`.
 4. **A command that would reach a shared target is not run.** That is every target that

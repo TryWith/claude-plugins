@@ -71,11 +71,10 @@ device, nothing is run on it: take its model from the `model:` field of `adb dev
 and put that in `targets.md`.
 
 The listing commands of this step (`adb devices`, `adb devices -l`, `xcrun devicectl list
-devices`) are run whatever is attached, and are used only to read ids, models and states:
-they install nothing, start nothing and send nothing to a device. Every other command that
-names a device (`adb -s`, `xcrun devicectl device ...`, Appium) is run only on an emulator or
-a simulator, or on a device whose id `.forge/devices` lists (3.3). A device that is not listed
-is not operated on at all.
+devices`) are run whatever is attached, and are used only to read ids, models and states.
+No other command is run on a device that is not listed. Every other command that names a
+device (`adb -s`, `xcrun devicectl device ...`, Appium) is run only on an emulator or a
+simulator, or on a device whose id `.forge/devices` lists (3.3).
 
 For `devicectl.json`, as the command prints it in the version checked here (699.4; the layout
 can change between Xcode versions, and then the table the command prints is the fallback):

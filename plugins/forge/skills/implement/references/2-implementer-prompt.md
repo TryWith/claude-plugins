@@ -244,7 +244,7 @@ The named commit. <add> lists the paths to add (created or changed, still on dis
 name only the existing ones to `cat`. The commit gets no pathspec: it takes the index, and
 the check before it says the index holds what the task names:
 
-  git --literal-pathspecs rm -r -q --ignore-unmatch --pathspec-from-file='<del>'
+  git --literal-pathspecs rm -q --ignore-unmatch --pathspec-from-file='<del>'
   git --literal-pathspecs add --pathspec-from-file='<add>'
   git -c core.quotepath=false diff --cached --no-renames --name-only -z | tr '\0' '\n' | LC_ALL=C sort > '<run>/tasks/staged.txt'
   cat '<add>' '<del>' | LC_ALL=C sort | diff - '<run>/tasks/staged.txt'
@@ -256,6 +256,9 @@ staged before you began, or by a tool): do not commit, do not unstage it, and re
 BLOCKED with the path. A line that starts with `<` is a listed path that you did not
 change: commit, and name it in the report. If the `rm` stops on a file with changes of
 its own, or a hook fails, read why and report it; do not use `-f` or `--no-verify`.
+`Delete:` names files: a directory in <del> makes the `rm` stop with nothing removed
+(`fatal: not removing '<path>' recursively without -r`); do not add `-r`, report BLOCKED
+with the path.
 
 A task whose `Files:` line is `none` is a check-only task: it has no test to write and no
 commit. Do steps 5 and 7 only (step 7 runs the checks and reports `git rev-parse HEAD`),
@@ -415,7 +418,7 @@ Both variants use these commands. <add> lists the paths to add, <del> the paths 
 delete; leave out the command of a list file that does not exist, and name only the
 existing ones to `cat`:
 
-  git --literal-pathspecs rm -r -q --ignore-unmatch --pathspec-from-file='<del>'
+  git --literal-pathspecs rm -q --ignore-unmatch --pathspec-from-file='<del>'
   git --literal-pathspecs add --pathspec-from-file='<add>'
   git -c core.quotepath=false diff --cached --no-renames --name-only -z | tr '\0' '\n' | LC_ALL=C sort > '<run>/tasks/staged.txt'
   cat '<add>' '<del>' | LC_ALL=C sort | diff - '<run>/tasks/staged.txt'
@@ -423,7 +426,9 @@ existing ones to `cat`:
 
 A `diff` line that starts with `>` is a path in the index that the lists do not name: do
 not commit, do not unstage it, report BLOCKED with the path. A line that starts with `<`
-is a listed path you did not change: commit, and name it in the report.
+is a listed path you did not change: commit, and name it in the report. `<del>` names
+files: a directory in it makes the `rm` stop with nothing removed (`not removing '<path>'
+recursively without -r`); do not add `-r`, report BLOCKED with the path.
 
   amend: <add> = <run>/tasks/task-<n>-paths-fix.txt, no <del>, <message> =
   <run>/tasks/task-<n>-message.txt, and the last command is the `--amend` one. Here
@@ -451,6 +456,7 @@ finding's text. It has none of `'`, `"`, a backtick, `$` or a backslash, and is 
 by the attribution line if the session's instructions require one.
 
 Check the result as 2.3 does: `HEAD` is the reported SHA, the tree is clean, the files of
-the commit are the task's `Files:` (for a new commit, exactly those in the fix's paths file,
-each in some task's `Files:` or under a ruling), and one check run by you agrees. Update
-`progress.md` (`fixing <k>`, and the new short SHA in Commit).
+the commit are the task's `Files:` (for a new commit, exactly those in the fix's paths file
+and its delete-paths file: the first's paths appear in the commit and the second's are
+removed by it, each in some task's `Files:` or under a ruling), and one check run by you
+agrees. Update `progress.md` (`fixing <k>`, and the new short SHA in Commit).
