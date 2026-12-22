@@ -15,7 +15,10 @@ two do not match: a limit, a message, a label, an order, a state, a permission,
 a number format, a flow. It can be Issue against Figma, Figma against a
 document, a document against another document, or a source's statement about
 the current system against what the code does (a document says the API returns
-one thing; the code returns another).
+one thing; the code returns another). It is also what Figma or a document shows
+against what the screen does today, where the Issue does not ask for that change:
+the text of an empty state, for example. Found here it is one decision; found by
+verify it is a failed screen.
 
 Not a difference: the Issue asks to change what the code does today. That is the
 work (the row's `code today:` note shows it).

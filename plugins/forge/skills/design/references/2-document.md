@@ -393,7 +393,9 @@ Run these, and say in the report that you ran them:
    "same as above"; a cell that does not apply says `not applicable: <reason>`.
 5. **Every `path:line` and every path named as existing was opened** in this
    session; every file to be created says `(new)`.
-6. **Every limit in section 6 has a source**, and every `D-` limit has a Basis.
+6. **Every limit in section 6 has a source**, and every `D-` limit has a Basis. Every
+   `D-` row that picks a UI component names the component rule in its Basis, or says
+   `no component rule found` (1.4 of `references/1-questions.md`).
 7. **The documents item of section 8 is not empty.** It lists at least one
    `to update:` line, or says `not applicable: <reason>` with what you searched;
    and every row of Sources found in the repository of an API definition, schema,

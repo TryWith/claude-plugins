@@ -94,11 +94,20 @@ One row per distinct behaviour, by screen, state, action and permission:
      <n>` (`<n>` counts the comments from 1, oldest first). Several sources are
      separated by `;`. A cell that cites code: open the file and check the line
      first.
-   - **Notes**: exact copy and limits when a source gives them, `code today:`
+   - **Notes**: exact copy and limits when a source gives them (below), `code today:`
      from the step before, `source not read: <Link>` for an unopened source
      (the Link value), `see P-001` where sources disagree, `unspecified`,
      `withdrawn`. A cell stays on one line: text with line breaks goes in joined
      with `<br>`, or quoted with `\n`.
+   - **Text and controls the user sees** (a message, a label, a button, an empty
+     state): open the source again and quote what it says, then quote what the
+     screen says today after `code today:`. Two quotes, even when they are the
+     same. Never write the current text in Transition or Notes under the address
+     of a source that says something else, and do not leave out a control that only
+     one of the two has. A shared component counts: when Figma describes the state in
+     the component or in an annotation and not on the screen's own frame, that is the
+     source. When the two differ and the Issue does not ask for the change, it is a
+     difference (`3-provisional.md`, 3.1): put `see P-<number>` in Notes.
 6. **Number the rows** `T-001`, `T-002`, ... in reading order (by surface, then
    state). On a later run keep every existing ID.
 
@@ -189,7 +198,8 @@ claims that you did not look.
 
 Before Step 6: every surface you listed has rows or a "States considered, no
 row" line for every state in the list; every row has a Source or says `none`,
-and a `code today:` note; every cited `path:line` was opened; every `see P-`
+and a `code today:` note; every row with text the user sees and a source for it
+quotes both the source and today's text; every cited `path:line` was opened; every `see P-`
 points to a row that will exist. Check Shared code touched the same way: each
 component's search was run (run one of them again and compare the count), each
 use in Used by has a row in Covered by rows or says `not covered`, and each

@@ -80,12 +80,12 @@ forge は Claude Code 向けに作られているため、Claude Code の機能�
 | マーケットプレイスの追加 | ✅ | ✅ | ✅ | ✅ |
 | forge のインストール | ✅ | ✅ | 未確認 | ✅ |
 | `review-design`・`review-pr` | ✅ | ✅ レポートのみ | ✅ レポートのみ | ✅ レポートのみ |
-| `develop`・`trace`・`design`・`plan`・`implement`・`verify`・`retro` | 未実行 | 未確認 | 未確認 | 未確認 |
-| `finalize`・`watch`（コマンドからスキルに変更） | 未実行 | 未確認 | 未確認 | 未確認 |
-| フック：古い確認結果のまま終了するのを防ぐフックと、承認前のマージを防ぐフック | 未実行 | manifest に `"hooks": {}`（効果は未確認） | 未確認 | 未確認 |
+| `develop`・`trace`・`design`・`plan`・`implement`・`verify`・`retro` | 通しで 1 回実行 | 未確認 | 未確認 | 未確認 |
+| `finalize`・`watch`（コマンドからスキルに変更） | 通しで 1 回実行 | 未確認 | 未確認 | 未確認 |
+| フック：古い確認結果のまま終了するのを防ぐフックと、承認前のマージを防ぐフック | 一部確認 | manifest に `"hooks": {}`（効果は未確認） | 未確認 | 未確認 |
 
 - **レポートのみ**：指摘を 1 件ずつ確認するための質問ツールがないため、`review-design` はレポートを出力して終了します。
-- **未実行**：静的なチェックと単体テストは成功していますが、どのエージェントでも、最初から最後まで通して実行したことはありません。
+- **通しで 1 回実行**：実際の Issue で、全工程を 1 回実行しました。その後の変更（PR を作る前に動作確認する順番など）は、静的なチェックと単体テストだけを行っています。
 - **未確認**：そのエージェントでは、まだ試していません。
 - **フックは Claude Code だけです。** ほかのエージェントでも、各スキルの指示とコミットステータス `forge/verify` は利用できます。
 
@@ -93,7 +93,7 @@ forge は Claude Code 向けに作られているため、Claude Code の機能�
 <summary>確認した範囲の詳細</summary>
 
 - **レポートのみ** — `AskUserQuestion` がないエージェントでは、`review-design` は指摘を 1 件ずつ確認せず、レポートを出力して終了します。Codex では、最後まで実行できることを確認しました。Cursor と Grok では、スキルが一覧に表示され、読み込めることまで確認しています（最後までの実行は未確認）。この ✅ は、`review-design` と `review-pr` が forge の文書、リンク、実機、`forge/verify` に対応する前の結果です。その後、評価テスト（`plugins/forge/evals/BASELINE.md`）は再実行しておらず、判定パターンのチェックだけを行っています。
-- **未実行** — 新しいスキル、作り直した `finalize` と `watch`、フックは、`claude plugin validate --strict` に合格しています。フックとスクリプトには `node --test` のテストがあります。ただし、新しいスキルを最初から最後まで通して実行したことは、どのエージェントでもまだありません。
+- **通しで 1 回実行** — 2026-12-22 に、Web アプリの Issue で `/forge:develop` を実行し、Issue の確認から最終承認、振り返りまで進みました。マージと実機での確認は含みません。また、動作確認の前に PR を作る、以前の順番での実行です。新しい各工程の単独実行は未確認です。`PreToolUse` フックは動作し、マージではないコマンドを 2 回拒否しました。実際のマージを拒否する場面と、`Stop` フックが終了を防ぐ場面は未確認です。スキルとフックは `claude plugin validate --strict` に合格しており、フックとスクリプトには `node --test` のテストがあります。
 - **`finalize`・`watch`** は以前はコマンドで、Codex はコマンドを読みませんでした。現在はスキルなので、ほかのエージェントも `review-design` と同じように読み込みますが、動作は未確認です。この 2 つは Claude Code の機能（`/code-review`・`/security-review`）を使用し、`/forge:develop` ではサブエージェントと Claude Code の iOS シミュレーターのツールも使用します。いずれも、Codex・Cursor・Grok では未確認です。
 - **フックは Claude Code だけです。** forge のフック（`plugins/forge/hooks/hooks.json`）は、Claude Code の `Stop` と `PreToolUse` の 2 つのイベントを使用します。Codex の manifest には、フックを読み込ませないために `"hooks": {}` と書いていますが、Codex がこの指定に従うかは未確認です。Cursor と Grok が `hooks/hooks.json` を読み込むかどうかも未確認です。設計書（`docs/forge/specs/2026-12-21-forge-develop-design.md` の 12 章、英語）には、Cursor のドキュメントをもとに、`stop` は通知だけを行い、`beforeShellExecution` ならコマンドを拒否できる可能性があると記載していますが、どちらも試していません。フックが動作しない環境でも、各スキルの指示とコミットステータス `forge/verify`（設定した場合はブランチ保護も）は利用できます。ただし、これらもまだ実行していません。
 - **スキルの中の `${CLAUDE_PLUGIN_ROOT}`** — `develop`・`finalize`・`verify`・`watch` は、実行するスクリプトの場所をこの変数で指定しています。Claude Code が `SKILL.md` を読み込む時に、実際のパスに置き換えることを前提としています。置き換えられなかった場合は、エージェントが自分でスクリプトを探すように指示しています。実際のセッションでの置き換えは、まだ確認していません。

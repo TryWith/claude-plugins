@@ -458,3 +458,10 @@ The first run on a real Issue (StoreBuddy, 2026-12-22) went from the Issue to th
 | L2 | The design and the plan were committed in a repository that keeps the same kind of document out of git | design looks at what git ignores and at the repository's rules first. Where such documents are kept out, they stay on the machine and `<run>/local-docs.md` holds their paths and versions. At the gate a person can also ask to take them out of the PR |
 | L3 | 2 of the 7 "unverified" lines had been settled by verify, and 2 were the same item | The gate sorts the lines into open, settled (with the proof), repeated and out of date. None is dropped |
 | L4 | The report was long, and the two decisions that mattered stood next to dozens of details | The conversation gets a short report: the result, at most five decisions with a recommendation, what was not checked, and a reply that can be sent as it is. Everything else is in `<run>/gate-report.md` |
+
+The look-back of the same run (`/forge:retro`) proposed two more. The user asked for both on 2026-12-23. Its third proposal, about CI that does not run on a draft, is covered by L1.
+
+| L | What happened | What changed |
+|---|---|---|
+| L5 | trace wrote today's text of an empty state under the address of a Figma node that says something else, so the difference was found only in implement and failed in verify | trace quotes the text of the source and today's text separately, and a difference the Issue does not ask about becomes a `P-` row |
+| L6 | design chose a component without looking at the repository's rule for choosing components, and the review in implement found it | design searches for that rule before a `D-` row picks a component, and names the rule, or `no component rule found`, in the Basis |

@@ -104,6 +104,14 @@ already does the same kind of thing, and let that answer if it can:
 - **Where state lives**: where the same kind of thing (a draft, a setting, a
   filter) is already kept, and for how long.
 - **Permissions**: the policy or role table for the neighbouring surfaces.
+- **UI components**: before a decision picks one (a select or radio buttons, a dialog
+  or a page, a new part or a shared one), search the repository's documents and
+  `CLAUDE.md` for the rule that says which component goes with which condition or
+  shape of data: the design system, Figma and front-end conventions. Search for the
+  names of the candidates and of the kind of input. Cite the rule in the Basis with
+  its `path:line`, or write `no component rule found` and where you searched. A
+  choice that goes against the rule says so in the Basis and why, and its `[decide]`
+  line says it too.
 
 Open the file and the line before you cite it (`path:line`). What the repository
 does becomes the default of the decision, and its `path:line` becomes the Basis.
