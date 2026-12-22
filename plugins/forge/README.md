@@ -2,137 +2,137 @@
 
 **English** | [日本語](./README.ja.md) | [中文](./README.zh-CN.md)
 
-Give forge a GitHub Issue number, and it takes the Issue to a verified pull request: it reads the sources, designs, plans, writes the code, opens the PR, checks it on real screens and answers the reviews. It waits for you once, before the merge, and it never merges unless you say so.
+Give forge a GitHub Issue number, and the AI takes it to a tested pull request: it reads the sources, designs, plans, implements, opens the PR, tests it on real screens and handles the reviews. It waits for your approval once, before the merge, and it does not merge unless you tell it to.
 
-It is a plugin for AI coding agents, written for Claude Code.
+It is a plugin for AI coding agents, built for Claude Code.
 
-> **Not run end to end yet.** This applies to the whole chain, to every step of it called on its own, and to the hooks. [What works where](../../README.md#what-works-where) says what was checked.
+> **Not yet run from start to finish.** This applies to the full workflow, to each step run on its own, and to the hooks. [Support by agent](../../README.md#support-by-agent) lists what has been checked.
 
-## How it works
+## Workflow
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart TD
-    issue(["GitHub Issue"]) --> trace["<b>trace</b><br/>Open every link, build the trace table"]
+    issue(["GitHub Issue"]) --> trace["<b>trace</b> (requirements)<br/>Open every link, list the requirements"]
     trace --> design["<b>design</b><br/>Write the design document"]
-    design --> plan["<b>plan</b><br/>Split it into ordered tasks"]
-    plan --> implement["<b>implement</b><br/>Test first, then code, then review, task by task"]
-    implement --> finalize["<b>finalize</b><br/>Run the CI checks, push, open a draft PR, review"]
-    finalize --> verify["<b>verify</b><br/>Run the app on the newest commit, compare with Figma"]
-    verify --> watch["<b>watch</b><br/>Wait for CI, fix, answer the reviews"]
-    watch -->|"a new commit"| verify
-    watch -->|"all clear, or needs a person"| gate{{"<b>GATE</b><br/>You read the result and answer"}}
-    gate -->|"ask for a change"| design
-    gate -->|"approve"| after["Write back the decisions<br/>Merge, only if you asked for it"]
-    after --> retro["<b>retro</b><br/>Look back at the run"]
+    design --> plan["<b>plan</b><br/>Split the work into ordered tasks"]
+    plan --> implement["<b>implement</b><br/>Test, code and review each task"]
+    implement --> finalize["<b>finalize</b> (pull request)<br/>Run checks, push, open a draft PR, review the code"]
+    finalize --> verify["<b>verify</b> (testing)<br/>Run the app on the latest commit, compare with Figma"]
+    verify --> watch["<b>watch</b> (CI and reviews)<br/>Wait for CI, fix problems, reply to reviews"]
+    watch -->|"new commit"| verify
+    watch -->|"all clear, or needs you"| gate{{"<b>Final approval</b><br/>You check the result and reply"}}
+    gate -->|"request changes"| design
+    gate -->|"approve"| after["Update the documents with the decisions<br/>Merge only if you asked for it"]
+    after --> retro["<b>retro</b> (retrospective)<br/>Look back at how it went"]
 
     classDef person fill:#fde68a,stroke:#b45309,stroke-width:3px,color:#111827
     class gate person
 ```
 
-The yellow box is the only place where it waits for you. If it cannot go on (a tool is missing, a step did not finish), it stops earlier and says why.
+It waits for your reply only at the yellow box, the final approval. If it cannot continue, for example because a tool is missing or a step did not finish, it stops earlier and tells you why.
 
-## Quick start
+## Getting started
 
-1. **Install** (Claude Code; for other agents see [Install](../../README.md#install)):
+1. **Install it** (Claude Code; for other agents see [Install](../../README.md#install)).
 
    ```bash
    /plugin marketplace add TryWith/trywith-dev-agent-plugins
    /plugin install forge@trywith-dev
    ```
 
-2. **Open Claude Code in the repository**, best in a git worktree of its own, and give it the Issue number:
+2. **Open Claude Code in your repository** and give it the Issue number. A dedicated git worktree is recommended.
 
    ```bash
    /forge:develop 123
    ```
 
-3. **Wait for the gate.** It reports after each step and asks nothing on the way. A question it would have asked is decided provisionally and shown to you at the gate.
+3. **Wait for the final approval.** forge reports after each step and does not ask questions along the way. When a decision is needed, it makes a provisional one and shows you all of them at the final approval.
 
-4. **Answer at the gate** in your own words. See [At the gate](#at-the-gate).
+4. **Check the result and reply** in your own words. See [Final approval](#final-approval).
 
-If the session was closed or summarised, or the run stopped, call `/forge:develop` with no number. It picks the run up where it was.
+If you closed the conversation, it was summarized, or the work stopped, run `/forge:develop` without a number to resume.
 
-**You need** `git`, `gh` (signed in), `node`, `jq`, and a CI on the repository. No other plugin is needed. [Full list](./docs/guide.md#requirements)
+**You need** `git`, `gh` (logged in), `node`, `jq`, and CI on the repository. No other plugin is required. [Full requirements](./docs/guide.md#requirements)
 
-## Which command to use
+## Commands
 
-| You want to | Command |
+| What you want to do | Command |
 |---|---|
-| Take an Issue all the way to a verified PR | `/forge:develop 123` |
-| Know what an Issue really asks for, with every link opened | `/forge:trace 123` |
-| Write the design document | `/forge:design 123` |
-| Turn the design into a plan of tasks | `/forge:plan` |
-| Build the plan | `/forge:implement` |
-| Commit, push, open the PR and review the code | `/forge:finalize` |
-| Check the PR's newest commit on real screens | `/forge:verify 456` |
-| Watch CI and reviews until all is clear | `/forge:watch 456` |
-| Look back at what went wrong and why | `/forge:retro 456` |
-| Judge whether a design or a plan is ready | `/forge:review-design` |
-| Prepare someone's PR for your final review | `/forge:review-pr 456` |
+| Take an Issue all the way to a tested PR | `/forge:develop 123` |
+| Open every link in an Issue and list its requirements | `/forge:trace 123` |
+| Write a design document | `/forge:design 123` |
+| Turn the design into an implementation plan | `/forge:plan` |
+| Implement the plan | `/forge:implement` |
+| Commit, push, open a PR and review the code | `/forge:finalize` |
+| Test the latest commit of a PR on real screens | `/forge:verify 456` |
+| Watch CI and reviews until everything is resolved | `/forge:watch 456` |
+| Review what went wrong and why | `/forge:retro 456` |
+| Check whether a design or plan is ready to implement | `/forge:review-design` |
+| Have a PR examined before your final review | `/forge:review-pr 456` |
 
-`123` is an Issue number and `456` a PR number. Called on its own, a step asks you on the spot instead of waiting for the gate. [What each step does](./docs/guide.md#the-steps)
+`123` is an example Issue number and `456` an example PR number. When you run a step on its own, it asks questions right away instead of saving them for the final approval. [About each step](./docs/guide.md#steps)
 
-## At the gate
+## Final approval
 
-You are shown the verified commit, what passed and failed, the screens next to Figma, and a list of open items:
+forge shows you the commit it tested, what passed and failed, screenshots compared with Figma, and a list of open items:
 
 | Tag | Meaning |
 |---|---|
-| `[decide]` | It made a choice in your place |
-| `[unopened]` | A link nobody could read |
-| `[unverified]` | Something it could not check |
-| `[blocked]` | An action that was refused |
-| `[follow-up]` | Something outside this Issue |
-| `[waiting]` | Something only a person can finish |
+| `[decide]` | A provisional decision made for you |
+| `[unopened]` | A link that could not be opened |
+| `[unverified]` | Something that could not be checked |
+| `[blocked]` | An action that was denied |
+| `[follow-up]` | Something outside the scope of this Issue |
+| `[waiting]` | Something only a person can do |
 
-Then you answer:
+Check them and reply.
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart LR
-    gate{{"Your answer"}} -->|"Approve"| a["PR marked ready, decisions written back"]
-    gate -->|"Approve, and squash merge"| b["The same, then one merge<br/>of the commit you approved"]
-    gate -->|"Change this"| c["Back to design or plan,<br/>then to the gate again"]
+    gate{{"Your reply"}} -->|"Approve"| a["Mark the PR ready for review,<br/>update the documents"]
+    gate -->|"Approve and squash merge"| b["Do the same, then merge<br/>the approved commit"]
+    gate -->|"Request changes"| c["Redo from design or plan,<br/>then ask for final approval again"]
 
     classDef person fill:#fde68a,stroke:#b45309,stroke-width:3px,color:#111827
     class gate person
 ```
 
-If a check failed, the PR stays a draft even when you approve. If the PR moved after your approval, forge does not merge and asks you to approve the new commit. [More about the gate](./docs/guide.md#the-gate-where-the-chain-waits-for-you)
+If a check failed, the PR stays a draft even if you approve. If new commits were added to the PR after your approval, forge does not merge and asks you to approve again. [More about the final approval](./docs/guide.md#final-approval)
 
-## What it does without asking
+## What forge does on its own
 
-| Calling `/forge:develop` allows | Only after the gate, on your words |
+| Done automatically when you run `/forge:develop` | Done only after the final approval, when you ask |
 |---|---|
-| Switching to a work branch, commits, pushes of that branch | Merging |
-| Creating the draft PR and writing its body | Writing back to Figma or documents |
-| Replying in review threads | Creating new Issues |
-| Setting the status `forge/verify`, and marking the PR ready when it is `success` | Marking the PR ready after the gate |
-| | Undoing what the run did to data or containers |
+| Switching to a work branch, committing, and pushing that branch | Merging |
+| Creating the draft PR and writing its description | Updating Figma or documents |
+| Replying to review comments | Creating new Issues |
+| Setting the commit status `forge/verify`, and marking the PR ready for review when it is `success` | Marking the PR ready for review after the final approval |
+| | Reverting changes made to data or containers |
 
-On Claude Code, hooks also refuse a merge you did not approve while a run is live. They have limits; to have GitHub enforce it, use branch protection. [Guards](./docs/guide.md#guards) · [Branch protection](./docs/guide.md#branch-protection-optional)
+On Claude Code, hooks also help prevent unapproved merges while `/forge:develop` is working. They cannot catch every merge, so set up branch protection if you need GitHub to enforce it. [Preventing unintended merges](./docs/guide.md#preventing-unintended-merges) · [Branch protection](./docs/guide.md#branch-protection-optional)
 
-## Where the files go
+## Where files are saved
 
-| Where | What | Kept? |
+| Location | Contents | Kept? |
 |---|---|---|
-| `docs/forge/specs/`, `docs/forge/plans/` | The design document and the plan | Yes, committed with the PR |
-| The PR on GitHub | The trace table, the check results, the status `forge/verify` | Yes |
-| `.forge/` in the worktree | Captured screens, the full link list, the retrospective | **No.** Not in git, and gone when you delete the worktree |
+| `docs/forge/specs/`, `docs/forge/plans/` | Design document and plan | Yes, committed with the PR |
+| The PR on GitHub | Requirements list, test results, commit status `forge/verify` | Yes |
+| `.forge/` in the worktree | Screenshots, list of links, retrospective | **No.** It is not tracked by git and is deleted with the worktree |
 
-Copy what you want to keep from `.forge/` before you delete the worktree. [Full list](./docs/guide.md#where-the-artifacts-go)
+Copy anything you want to keep from `.forge/` before you delete the worktree. [Full list of files](./docs/guide.md#where-files-are-saved)
 
-## More
+## Learn more
 
-The [guide](./docs/guide.md) has the details:
+The [guide](./docs/guide.md) covers:
 
-- [What each step does](./docs/guide.md#the-steps) and [calling a step on its own](./docs/guide.md#calling-a-step-on-its-own)
-- [Checking on a real phone or tablet: first-time setup](./docs/guide.md#real-devices-first-time-setup)
-- [`/forge:review-design`](./docs/guide.md#forgereview-design) and [`/forge:review-pr`](./docs/guide.md#forgereview-pr): options, and use in a hook or CI
-- [Output language](./docs/guide.md#output-language): forge answers in the language you talk to it in
-- [Dependencies](./docs/guide.md#dependencies) and [requirements](./docs/guide.md#requirements)
+- [Each step](./docs/guide.md#steps) and [running a step on its own](./docs/guide.md#running-a-step-on-its-own)
+- [Setting up a real phone or tablet for testing](./docs/guide.md#setting-up-real-devices)
+- [`/forge:review-design`](./docs/guide.md#forgereview-design) and [`/forge:review-pr`](./docs/guide.md#forgereview-pr): options, and use in hooks and CI
+- [Output language](./docs/guide.md#output-language): forge replies in the language of your conversation
+- [Features it uses](./docs/guide.md#features-it-uses) and [requirements](./docs/guide.md#requirements)
 
 ## Credits
 
-The order of the flow follows [SuperPowers](https://github.com/obra/superpowers) v7.1.0 (obra/superpowers, MIT). forge takes the ideas and writes them in its own words; it copies none of SuperPowers' text, and it does not need SuperPowers installed.
+The order of the steps is based on [SuperPowers](https://github.com/obra/superpowers) v7.1.0 (obra/superpowers, MIT). Only the ideas were adopted; no text was copied. You do not need to install SuperPowers.

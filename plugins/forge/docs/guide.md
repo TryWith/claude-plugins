@@ -2,38 +2,38 @@
 
 **English** | [日本語](./guide.ja.md) | [中文](./guide.zh-CN.md)
 
-The details behind the [forge README](../README.md). Start there; come here when you need one of these.
+This guide supplements the [forge README](../README.md). Read the README first, then look up the topics you need here.
 
-- [The steps](#the-steps)
-- [Calling a step on its own](#calling-a-step-on-its-own)
-- [Run the whole chain](#run-the-whole-chain)
-- [The gate: where the chain waits for you](#the-gate-where-the-chain-waits-for-you)
-- [Where the artifacts go](#where-the-artifacts-go)
-- [Guards](#guards)
-- [Real devices: first-time setup](#real-devices-first-time-setup)
+- [Steps](#steps)
+- [Running a step on its own](#running-a-step-on-its-own)
+- [Running the full workflow](#running-the-full-workflow)
+- [Final approval](#final-approval)
+- [Where files are saved](#where-files-are-saved)
+- [Preventing unintended merges](#preventing-unintended-merges)
+- [Setting up real devices](#setting-up-real-devices)
 - [Branch protection (optional)](#branch-protection-optional)
-- [Dependencies](#dependencies)
+- [Features it uses](#features-it-uses)
 - [`/forge:review-design`](#forgereview-design)
 - [`/forge:review-pr`](#forgereview-pr)
 - [Output language](#output-language)
 - [Requirements](#requirements)
 
-## The steps
+## Steps
 
-The order `/forge:develop` runs them in. Each one also runs on its own.
+These are in the order `/forge:develop` runs them. You can also run each one on its own.
 
 | Skill | What it does |
 |---|---|
-| `/forge:trace <issue>` | Opens every link in the Issue and lists each one with whether it opened, and why not when it did not. Writes a trace table: one row for each screen, state, action, permission and transition, with the source of each. Every difference between sources that it settled provisionally is recorded. |
-| `/forge:design [<issue>]` | Turns the trace table into a design document under `docs/forge/specs/`. Decides only what the trace leaves open, says where and for how long each piece of state lives, lists input limits and error responses, and maps every trace row to the part of the design that handles it. Reviews it with `/forge:review-design` and commits it. |
-| `/forge:plan [<design>]` | Turns the design into a plan of ordered tasks under `docs/forge/plans/`. Each task names the trace rows it satisfies, the files it touches and the checks that were confirmed to run here. Proves that every trace row lands in a task. Reviews it with `/forge:review-design` and commits it. |
-| `/forge:implement [<plan>]` | Builds the plan task by task. An implementer subagent writes the test first, and a reviewer subagent runs the task's checks itself and reads the code around the diff. Commits locally only, by file name. |
-| `/forge:finalize [<issue>]` | Runs on this machine the checks the CI runs, commits by file name, pushes, and opens a draft PR whose body is written from the trace table and the run's records. Then the `/code-review --fix` loop and, when the diff touches something security-relevant, `/security-review`. Called alone, it ends by running `/forge:watch`. |
-| `/forge:verify [<PR>]` | Verifies the newest commit of the PR: the CI's checks, then every screen and state of the trace table on a browser, the iOS simulator, an Android emulator or a real device, compared with Figma. Keeps the evidence under that commit's SHA, sets the commit status `forge/verify`, rewrites the verification part of the PR body, and marks the draft ready only when the status is `success`. It changes no code and pushes nothing. |
-| `/forge:watch [<PR>]` | Checks the PR every 5 minutes until CI is green, every review thread is answered and no "changes requested" review is active, on two checks in a row. Fixes what can be fixed, commits by file name, and replies in a thread before resolving it. In the chain it runs `/forge:verify` after each push. |
-| `/forge:retro [<PR>]` | Looks back at a run from what it recorded: counts rework, unverified items, overturned decisions and review findings, says for each problem which step could have stopped it, and proposes fixes. It applies none. Writes `retro.md` and one PR comment of counts that it edits in place. |
+| `/forge:trace <issue>` | Opens every link in the Issue and lists whether each one opened, and why not if it did not. Creates a requirements list, with one row for each screen, state, action, permission and screen transition, and the source of each. In the files and the PR, this list has the heading `Trace table`. Records every provisional decision made where sources conflict. |
+| `/forge:design [<issue>]` | Creates a design document in `docs/forge/specs/` from the requirements list. Decides only what the requirements leave open. Describes where data and screen state are kept and for how long, input limits, and error responses, and shows which part of the design covers each requirement. Reviews the document with `/forge:review-design` and commits it. |
+| `/forge:plan [<design>]` | Creates an implementation plan in `docs/forge/plans/` from the design. Each task lists the requirements it covers, the files it changes, and checks that are confirmed to run in this environment. Confirms that every requirement belongs to a task. Reviews the plan with `/forge:review-design` and commits it. |
+| `/forge:implement [<plan>]` | Implements the plan one task at a time. One subagent writes the tests first and then the code; another runs the checks and reviews the change together with the surrounding code. Commits locally only, naming each file. |
+| `/forge:finalize [<issue>]` | Runs the same checks as CI on your machine, commits the files by name, pushes, and opens a draft PR. The PR description is written from the requirements list and the work records. Then it repeats `/code-review --fix`, and also runs `/security-review` if the change affects security. When run on its own, it finishes by running `/forge:watch`. |
+| `/forge:verify [<PR>]` | Tests the latest commit of the PR. After the CI checks, it goes through every screen and state in the requirements list in a browser, the iOS simulator, an Android emulator or a real device, and compares them with Figma. Saves the results by commit SHA, sets the commit status `forge/verify`, and updates the test results in the PR description. Marks a draft PR ready for review only when the status is `success`. It does not change code or push. |
+| `/forge:watch [<PR>]` | Checks the PR every 5 minutes until two checks in a row find that CI has passed, every review comment has a reply, and no "Changes requested" review remains. Fixes what it can and commits the files by name. Replies to a review comment before resolving it. Within `/forge:develop`, it runs `/forge:verify` after each push. |
+| `/forge:retro [<PR>]` | Looks back at the work using its records. Counts rework, unchecked items, reversed decisions and review findings, identifies which step could have prevented each problem, and suggests improvements. It does not apply them. Leaves `retro.md` and one PR comment that contains only the counts and is updated in place. |
 
-## Calling a step on its own
+## Running a step on its own
 
 ```bash
 /forge:trace 123
@@ -46,94 +46,94 @@ The order `/forge:develop` runs them in. Each one also runs on its own.
 /forge:retro 456
 ```
 
-Alone, a skill asks you on the spot where the chain would write the question into `gate.md` and go on. If the file it needs from an earlier step is missing, it does the smallest earlier step itself instead of asking you to run it first: `/forge:design 123` with no trace file starts by tracing, and `/forge:verify` with no trace file does the trace and nothing else before it.
+Within `/forge:develop`, questions are saved to `gate.md` and the work continues. When you run a step on its own, it asks you right away. If a file from an earlier step is missing, it does the minimum earlier work needed. For example, `/forge:design 123` without a requirements list starts by creating one. `/forge:verify` also creates only the requirements list first.
 
-## Run the whole chain
+## Running the full workflow
 
 ```bash
 /forge:develop 123
 ```
 
-The chain is Issue, trace, design, plan, implement, finalize, verify, watch, **gate**, retro. It reports after each step without being asked, and it asks nothing on the way: a question it would have asked is decided provisionally (the Issue's decisions first, then Figma, then documents, then the code as it is now), recorded with its reason in `gate.md`, and put to you at the gate.
+The order is Issue, trace, design, plan, implement, finalize, verify, watch, **final approval**, retro. forge reports after each step and asks no questions along the way. When a decision is needed, it makes a provisional one, giving priority to decisions in the Issue, then Figma, then other documents, then the current code. It saves the decision and the reason to `gate.md` and shows you all of them at the final approval.
 
-One pass of `/forge:develop` over an Issue is called a run here. Calling `/forge:develop` is your approval, for that run only, of: switching to a work branch, commits, pushes of that branch, creating the draft PR, replies in review threads, and the three things `/forge:verify` writes to GitHub (the status `forge/verify`, the verification part of the PR body, and the ready mark when the status is `success`). It is **not** approval of writing back to Figma or any document, creating a new Issue, marking a PR ready after the gate, undoing what the run did to data or containers, or merging. Each of those happens only after the gate, on your words.
+By running `/forge:develop`, you approve the following, for that run only: switching to a work branch, committing, pushing that branch, creating the draft PR, replying to review comments, and three GitHub updates by `/forge:verify` (the commit status `forge/verify`, the test results in the PR description, and marking the PR ready for review when the status is `success`). This does **not** include updating Figma or documents, creating new Issues, marking the PR ready for review after the final approval, reverting changes to data or containers, or merging. forge does those only after the final approval, when you ask.
 
-If the conversation is summarised or you start a new session, call `/forge:develop` with no argument: when exactly one run is live in the worktree, it picks that run up from its files.
+To continue after the conversation was summarized, or in a new session, run `/forge:develop` without an argument. If exactly one run is in progress in the worktree, forge resumes it from the saved files.
 
-One run at a time in each worktree: if another run is already live in the same worktree (another Issue's, or another repository's), `/forge:develop` stops and names it instead of starting a second one, and the merge guard below refuses any merge while more than one run is live there. Runs in different worktrees do not see each other: each worktree keeps its own runs under its own `.forge/`, and neither the check nor the guard looks into another worktree. An abandoned run ends when you delete its `active` file.
+Each worktree can have one run in progress at a time. If another run is in progress in the same worktree, for another Issue or another repository, `/forge:develop` stops and tells you which one instead of starting a new run. While two or more are in progress, the hook described below denies every merge. Runs in other worktrees are not checked, because each worktree keeps its own records in its own `.forge/`. To end an abandoned run, delete its `active` file.
 
-## The gate: where the chain waits for you
+## Final approval
 
-The chain waits for a person only here, before the merge. It tells you:
+This is the only point where `/forge:develop` waits for your reply. It comes before the merge. forge shows you:
 
-- the verified commit: its SHA, which is the PR's newest commit, and what `forge/verify` shows on it;
-- the counts of what passed, failed and could not be checked, and the screens it captured next to Figma;
-- every open item of `gate.md`, grouped by tag: `[decide]` (a choice made in your place), `[unopened]` (a link nobody could read), `[unverified]`, `[blocked]` (an action that was refused), `[follow-up]` (something outside this Issue, with a draft Issue title) and `[waiting]` (something only a person can finish);
-- the data and containers the run created, changed or removed, with their values before the change.
+- The SHA of the commit it tested, which is the latest commit of the PR, and the state of `forge/verify` on it.
+- How many items passed, failed or could not be checked, and the screenshots compared with Figma.
+- Every item in `gate.md`, grouped by tag: `[decide]` (a provisional decision made for you), `[unopened]` (a link that could not be opened), `[unverified]` (something that could not be checked), `[blocked]` (an action that was denied), `[follow-up]` (something outside the scope of this Issue, with a suggested Issue title) and `[waiting]` (something only a person can do).
+- The data and containers it created, changed or deleted, with their previous values.
 
-You answer in the conversation. **Approve**, and forge sets `forge/verify` to `success` if you accepted what was unverified (a `failure` stays a `failure`), marks the PR ready (not while the status is `failure`), writes the decisions back to Figma or the documents, creates the follow-up Issues you named, restores the data you named, and runs `/forge:retro`. **Ask for a change**, and it re-runs from the earliest step the change concerns and comes back to the gate.
+Reply in the conversation. If you **approve**, forge sets `forge/verify` to `success` if you accepted the unchecked items (a `failure` does not change), marks the PR ready for review (not if the status is `failure`), updates Figma or the documents with the decisions, creates the Issues you selected, restores the data you selected, and runs `/forge:retro`. If you **request changes**, it starts again from the earliest step affected and then asks for your final approval again.
 
-**forge never merges unless you say so in the conversation.** Ask for it at the gate, with the method (squash, merge or rebase), and `/forge:develop` runs one `gh pr merge` on the commit you approved. Without that request nothing is merged. A merge on a PR that moved after your approval is refused: it asks you to approve the new commit. Call `/forge:retro` again after the merge to bring its comment up to date.
+**forge does not merge unless you tell it to.** To merge, name the method (squash, merge or rebase) at the final approval. `/forge:develop` then runs `gh pr merge` once, on the commit you approved. If new commits were added to the PR after your approval, it does not merge and asks you to approve again. Run `/forge:retro` again after the merge to bring its comment up to date.
 
-The chain also stops, with no gate, when it cannot go on: `git`, `gh` or `jq` is missing, the PR's newest commit cannot be read, another run is live, or a step is not done. It says what is missing or what was refused and ends its turn. Once you have fixed that, call `/forge:develop` again: it picks the run up.
+forge also stops before the final approval when it cannot continue: `git`, `gh` or `jq` is missing, the latest commit of the PR cannot be read, another run is in progress, or a step did not finish. It tells you what is missing or what was denied. Fix that and run `/forge:develop` again to resume.
 
-## Where the artifacts go
+## Where files are saved
 
-The main artifacts, by where they live:
+The main files, by location:
 
-| Where | What | In git |
+| Location | Contents | Tracked by git |
 |---|---|---|
-| `docs/forge/specs/`, `docs/forge/plans/` | the design document and the plan | yes, committed with the PR |
-| `.forge/develop/<owner>/<repo>/<key>/` in the worktree | `trace.md` (the link list, the provisional decisions and the trace table), `gate.md`, `rulings.md`, `progress.md`, `ledger.md`, `evidence/<SHA>/` (captured screens, the Figma comparison, the result), `retro.md`, and the control files of the run (`active`, `stage`, `approval`, `answers.md`) | no: `.forge/.gitignore` holds `*` |
-| GitHub | the commit status `forge/verify`, the PR body (trace table, shared code touched, differences from the design, what the PR does not touch, links that could not be opened, the verification part), the replies in review threads, a comment on a review that asks for changes (`/forge:watch`), a comment that lists the review findings `/forge:finalize` deferred (only when it deferred some), and one retro comment of counts | — |
-| Figma, Outline, other documents | the decisions written back | only after the gate, on your words |
+| `docs/forge/specs/`, `docs/forge/plans/` | Design document and plan | Yes, committed with the PR |
+| `.forge/develop/<owner>/<repo>/<key>/` in the worktree | `trace.md` (list of links, provisional decisions, requirements list), `gate.md`, `rulings.md`, `progress.md`, `ledger.md`, `evidence/<SHA>/` (screenshots, comparison with Figma, results), `retro.md`, and the files that track progress (`active`, `stage`, `approval`, `answers.md`) | No (`.forge/.gitignore` contains `*`) |
+| GitHub | The commit status `forge/verify`; the PR description (requirements list, shared code changed, differences from the design, what the PR does not change, links that could not be opened, test results); replies to review comments; a comment by `/forge:watch` on reviews that request changes; a comment listing the review findings `/forge:finalize` postponed, if any; one retrospective comment with only the counts | — |
+| Figma, Outline, other documents | Decisions added to them | Only after the final approval, when you ask |
 
-`<key>` is `issue-<n>`. A skill called alone on a PR with no Issue uses `pr-<n>`, and then the branch name with `/` turned into `-`.
+`<key>` is `issue-<n>`. A step run on its own for a PR with no Issue uses `pr-<n>`. If there is no PR either, it uses the branch name with `/` replaced by `-`.
 
-**What is lost when the worktree is deleted.** Everything under `.forge/` goes with it: `retro.md` (the analysis), `trace.md` (the full link list, the provisional decisions and the trace table) and `evidence/` (the captured screens and the Figma comparison). What stays on GitHub is which commit was verified and what the checks found (`forge/verify` and the PR body), a copy of the trace table in the PR body, as it was when the body was last written, and the counts in the retro comment. Copy what you want to keep before you delete the worktree.
+**What you lose when you delete the worktree.** Everything in `.forge/` is deleted with it: `retro.md` (the analysis), `trace.md` (list of links, provisional decisions, requirements list) and `evidence/` (screenshots and the comparison with Figma). GitHub keeps which commit was tested and the results (`forge/verify` and the PR description), the requirements list as it was when the PR description was last updated, and the counts in the retrospective comment. Copy anything you want to keep before you delete the worktree.
 
-## Guards
+## Preventing unintended merges
 
-Three layers keep two failures from getting through: a "verified" that belongs to an older commit, and a merge before you approved.
+Three mechanisms help prevent two mistakes: treating test results from an old commit as current, and merging before you approve.
 
-1. **The instructions in each skill.** They check that the commit they talk about is the PR's newest commit before they say "done", hand you a result, or write the PR body.
-2. **The commit status `forge/verify`**, set by `/forge:verify` on the commit it checked. A new commit has no such status until it is verified again, on any agent where `gh` works.
-3. **Claude Code hooks** (`hooks/hooks.json`, run with `node`). They act only while `/forge:develop` has a run live (a file `active` in the run directory), so your other work is not touched.
-   - The `Stop` hook refuses to end the turn at the verify, watch or gate step only when the run has a verification record and the PR's newest commit is not the last verified commit. With no record yet, or when `gh` cannot read the PR, it lets the turn end.
-   - The `PreToolUse` hook refuses `gh pr merge` unless you approved the PR's current newest commit, and accepts one plain command form only. While a run is live, that command must carry `--match-head-commit <approved full SHA>` (all 40 characters, unquoted), so that GitHub itself refuses the merge if a commit was pushed after the hook read the PR. It also refuses a command that has both `gh` and the word `merge` while a run is live, even if no merge is meant: put such text in a file, or in a command without `gh`.
+1. **Instructions in each skill.** Before reporting completion, showing results or writing the PR description, the skill checks that it is talking about the latest commit of the PR.
+2. **The commit status `forge/verify`.** `/forge:verify` sets it on the commit it tested. A new commit does not have it until it is tested again. This works on any agent that can use `gh`.
+3. **Claude Code hooks** (`hooks/hooks.json`, run with `node`). They act only while a `/forge:develop` run is in progress (its directory contains a file named `active`), so they do not affect your other work.
+   - The `Stop` hook prevents the AI from ending its turn during verify, watch or the final approval, but only when test results exist and the latest commit of the PR is not the last one tested. If there are no results yet, or `gh` cannot read the PR, it allows the turn to end.
+   - The `PreToolUse` hook denies `gh pr merge` unless you approved the current latest commit of the PR. It accepts only a single command in a fixed form. While a run is in progress, the command must include `--match-head-commit <SHA of the approved commit>` (all 40 characters, without quotes), so that GitHub refuses the merge if a commit is pushed after the hook's check. While a run is in progress, it also denies any command that contains both `gh` and the word `merge`, even if it is not a merge. Put such text in a file, or in a command without `gh`.
 
-The hooks stop a merge before the gate. They cannot tell whether the approval file was written honestly, they do not see a merge made through `curl`, the GraphQL API or an MCP tool, and Claude Code does not block a command when its hook fails to start or times out. If you need the human review enforced, use branch protection, below.
+The hooks prevent merges before the final approval. They cannot tell whether the approval record is truthful, and they do not detect merges made with `curl`, the GraphQL API or an MCP tool. Claude Code also does not block a command when a hook fails to start or times out. To require a human review, set up branch protection as described below.
 
-## Real devices: first-time setup
+## Setting up real devices
 
-forge can drive a real phone or tablet in `/forge:verify` and `/forge:review-pr`. It does so only when all three of these hold:
+`/forge:verify` and `/forge:review-pr` can operate a real phone or tablet. They do so only when all three conditions are met:
 
-1. the PR changes a screen of a mobile app (for `/forge:review-pr`, also: a completion criterion of the Issue names a test on a device);
-2. you did the first-time setup below;
-3. the device's id is listed in `.forge/devices`.
+1. The PR changes a screen of a mobile app. For `/forge:review-pr`, this also applies when the Issue's completion criteria require testing on a device.
+2. You have completed the setup below.
+3. The device ID is registered in `.forge/devices`.
 
-If the first does not hold (the PR changes no mobile screen and, for `/forge:review-pr`, no criterion names a device test), no device is needed and the result is *not needed*. If the first holds and the second or third does not, the check is reported as unverified with the missing step named. It is never skipped quietly. An Android emulator and the iOS simulator are not real devices: they need no listing in `.forge/devices` (the emulator has to be running, and Xcode set up).
+If the first condition is not met, no device is needed and the result is "not needed". If it is met but the second or third is not, the result is "unverified", with the missing setup listed. It is never skipped without telling you. Android emulators and the iOS simulator are not real devices and do not need to be registered in `.forge/devices`. Start the emulator beforehand, and have Xcode ready to use.
 
-**Use test devices only.** forge installs the build under test over the existing app and operates only that app. It never uninstalls the app, clears its data, changes a setting of the device, or signs in with a person's own account. Use a device kept for testing, with no personal accounts or data on it.
+**Use dedicated test devices only.** forge installs the build under test over the existing app and operates only that app. It does not uninstall the app, clear its data, change device settings, or sign in with a personal account. Because an AI operates the device, use one that has no personal accounts or data on it.
 
 **Android**
 
-1. Install the Android platform tools, so that `adb` works.
-2. On the device, open Settings, About phone, and tap *Build number* seven times to unlock Developer options. In Developer options, turn on *USB debugging*.
-3. Connect it by USB and accept the *Allow USB debugging?* prompt for this Mac.
-4. `adb devices` must list the device as `device`, not `unauthorized`.
+1. Install the Android platform tools so that `adb` works.
+2. On the device, open Settings > About phone and tap *Build number* seven times to enable Developer options. In Developer options, turn on *USB debugging*.
+3. Connect the device by USB and allow this Mac when *Allow USB debugging?* appears.
+4. Run `adb devices` and confirm that the device is shown as `device`, not `unauthorized`.
 
 **iOS**
 
-1. Install Xcode. On the device (iOS 16 or later), open Settings, Privacy & Security, and turn on *Developer Mode*. The device restarts.
-2. Connect it by USB and tap *Trust This Computer*.
+1. Install Xcode. On the device (iOS 16 or later), open Settings > Privacy & Security and turn on *Developer Mode*. The device restarts.
+2. Connect the device by USB and tap *Trust* when *Trust This Computer?* appears.
 3. Install Appium and its XCUITest driver: `npm install -g appium`, then `appium driver install xcuitest`. Start it with `appium`.
-4. Sign WebDriverAgent: `appium driver run xcuitest open-wda` opens its project in Xcode; choose your team under *Signing & Capabilities* of the `WebDriverAgentRunner` target.
-5. `xcrun devicectl list devices` must list the device.
+4. Sign WebDriverAgent: `appium driver run xcuitest open-wda` opens its project in Xcode. Select your team under *Signing & Capabilities* of the `WebDriverAgentRunner` target.
+5. Run `xcrun devicectl list devices` and confirm that the device is listed.
 
-Appium's own pages cover the details: [device setup](https://github.com/appium/appium-xcuitest-driver/blob/master/docs/getting-started/device-setup.md) (it also asks you to turn on *UI Automation* under Settings, Developer) and [provisioning profile](https://github.com/appium/appium-xcuitest-driver/blob/master/docs/getting-started/provisioning-profile/index.md).
+For details, see the Appium documentation: [device setup](https://github.com/appium/appium-xcuitest-driver/blob/master/docs/getting-started/device-setup.md) (which also has you turn on *UI Automation* under Settings > Developer) and [provisioning profile](https://github.com/appium/appium-xcuitest-driver/blob/master/docs/getting-started/provisioning-profile/index.md).
 
-**List the device.** Put its id, one per line, in `.forge/devices` at the top of the worktree you run in: the `adb` serial from `adb devices`, or the `identifier` from `xcrun devicectl list devices`. The file belongs to one worktree, so a new worktree needs its own copy. Keep it out of git: `/forge:review-pr` does not read a `.forge/devices` that the PR's own commit carries.
+**Register the device.** Write the device ID, one per line, in `.forge/devices` at the top of the worktree you use. For Android, use the serial number shown by `adb devices`; for iOS, use the `identifier` shown by `xcrun devicectl list devices`. Each worktree needs its own file. Do not add it to git: `/forge:review-pr` ignores a `.forge/devices` that is part of the PR's commits.
 
 ```bash
 mkdir -p .forge && printf '*\n' > .forge/.gitignore
@@ -142,132 +142,128 @@ printf '%s\n' '<device id>' >> .forge/devices
 
 ## Branch protection (optional)
 
-forge never changes a repository's settings. If you want GitHub itself to hold the line, set a branch protection rule (or a ruleset) on the default branch yourself:
+forge never changes repository settings. To have GitHub prevent unintended merges as well, set up a branch protection rule (or a ruleset) on the default branch:
 
-1. Under Settings, Branches (or Rules), add a rule for the default branch.
-2. Turn on *Require a pull request before merging*, with at least one approval. forge opens the PR from your account and GitHub does not let you approve your own PR, so the approval has to come from another person.
-3. Turn on *Require status checks to pass before merging* and add `forge/verify`. It is a commit status, not a GitHub Actions check. If GitHub does not offer the name in its list, let `/forge:verify` set it on one PR first. GitHub offers only checks that completed in the past 7 days, so after a quiet week the name may be missing from the list again (GitHub's documented behaviour; not checked here).
+1. Under Settings > Branches (or Rules), add a rule for the default branch.
+2. Turn on *Require a pull request before merging* and require at least one approval. forge creates the PR from your account, and GitHub does not let you approve your own PR, so another person must approve it.
+3. Turn on *Require status checks to pass before merging* and add `forge/verify`. It is a commit status, not a GitHub Actions check. If it is not in the list, run `/forge:verify` on any PR first. GitHub lists only checks completed in the past 7 days, so it may disappear from the list after a week without use. This is documented by GitHub and has not been checked with forge.
 
-With that rule, a commit whose status is `pending` (nothing failed, something is unverified) or `failure` cannot be merged. If you accept the unverified items at the gate, forge sets `success` and writes the count of accepted items in the status description.
+With this rule, a commit whose status is `pending` (nothing failed, but some items are unchecked) or `failure` cannot be merged. If you accept the unchecked items at the final approval, forge sets the status to `success` and records how many you accepted in its description.
 
-## Dependencies
+## Features it uses
 
 forge needs no other plugin. It uses two Claude Code features:
 
-| Command | Source | Used by |
+| Command | Provided by | Used by |
 |---------|--------|---------|
-| `/code-review --fix` | Claude Code built-in | `/forge:finalize` |
-| `/security-review` | Claude Code bundled skill | `/forge:finalize` |
+| `/code-review --fix` | Built into Claude Code | `/forge:finalize` |
+| `/security-review` | Skill bundled with Claude Code | `/forge:finalize` |
 
-`/forge:trace`, `/forge:verify` and the write-back after the gate also use the Figma, document, browser and simulator tools that your session has; forge installs none of them. When one is missing, a link is reported as not opened, or a check as unverified, with what is missing.
+`/forge:trace`, `/forge:verify` and the document updates after the final approval also use the Figma, document, browser and simulator tools available in your session. forge does not install them. If one is missing, the link is reported as not opened, or the test as unverified, with what is missing.
 
-> **About `/code-review`:** whether Claude is allowed to start it is a runtime
-> feature gate, not a fixed property of your Claude Code version. `/forge:finalize`
-> simply tries. If the session allows it, the review starts on its own. If the
-> session refuses it, then alone, `/forge:finalize` pauses and asks you to type
-> `/code-review --fix` (once per review iteration) and resumes by itself; in the
-> chain it writes a `[blocked]` line into `gate.md` and skips the review. If the
-> command is not available at all, the review is skipped and the gap is written
-> down. Nothing else changes.
+> **About `/code-review`:** Whether the AI can start it depends on a runtime
+> setting, not on your version of Claude Code. `/forge:finalize` first tries to
+> start it. If that is denied and you are running the step on its own, it pauses
+> and asks you to type `/code-review --fix`, once per review, then resumes by
+> itself when the review ends. Within `/forge:develop`, it records a `[blocked]`
+> item in `gate.md` and skips the review. If the command is not available at all,
+> it records that the review was skipped and continues.
 
-> **About SuperPowers:** forge does not need it. `/forge:review-design` also reads
-> the specs and plans SuperPowers writes, and a `READY` SuperPowers plan is handed
-> to `superpowers:subagent-driven-development` or `superpowers:executing-plans`
-> if you have them.
+> **About SuperPowers:** forge does not need it. `/forge:review-design` can also
+> review designs and plans written with SuperPowers. If a SuperPowers plan is
+> judged `READY`, it is passed to `superpowers:subagent-driven-development` or
+> `superpowers:executing-plans` when they are installed.
 
 ## `/forge:review-design`
 
-It reads a spec or a plan and says whether it is ready to implement. `/forge:design` and `/forge:plan` call it themselves; call it by hand on any other document.
+Reads a design document (spec) or a plan and decides whether it is ready to implement. `/forge:design` and `/forge:plan` use it automatically. Run it yourself for any other document.
 
 ```bash
-# Review the newest design document and go through the findings as cards.
-# When a feature's spec and plan share a date, it normally asks which one you mean first.
+# Review the latest design document and go through the findings one by one.
+# If a feature's spec and plan have the same date, it normally asks which one to review.
 /forge:review-design
 
-# Report only: for a hook or a CI gate
+# Only output a report (for hooks and CI)
 /forge:review-design docs/forge/specs/2026-08-29-foo-design.md --report-only
 ```
 
-**What it reads.** The documents forge writes (`docs/forge/specs/`, `docs/forge/plans/`) and the ones SuperPowers writes (`superpowers:brainstorming`, `superpowers:writing-plans`).
+**Documents it can review.** Those written by forge (`docs/forge/specs/`, `docs/forge/plans/`) and by SuperPowers (`superpowers:brainstorming`, `superpowers:writing-plans`).
 
 **What it checks.**
 
-- Ten perspectives: completeness, internal consistency, grounding against this repository, blind spots, buildability, scope, assumptions, alternatives, YAGNI, and acceptance criteria.
+- Ten aspects: completeness, internal consistency, consistency with the repository, blind spots, whether it is concrete enough to build, scope, basis for assumptions, alternatives considered, YAGNI (no unnecessary features), and acceptance criteria.
 - Input limits and error responses.
-- The combinations of data states.
-- The documents and API definitions that the change makes untrue.
-- Who else uses the shared code that changes.
-- For a forge document only: that the design or plan carries every row of the trace table. This needs the trace file, which exists only in the checkout that ran `/forge:trace`. Without it the check is skipped, the report says so in one line, and the skip is not a failure.
+- Combinations of data states.
+- Documents and API definitions that the change makes outdated.
+- Other places that use the shared code being changed.
+- For forge documents only: whether the design or plan covers every row of the requirements list. This needs a file that exists only in the checkout where `/forge:trace` was run. Without it, the check is skipped and the report says so in one line. This does not count as a failure.
 
-**The verdict.** `READY` only when no `Blocker`, no `Major` and no unresolved `Ask` remain.
+**Verdict.** `READY` only when there are no `Blocker`, `Major` or unresolved `Ask` items.
 
-**After the verdict.** Each finding comes to you as a multiple-choice card: apply this fix or keep the text, and for a design decision, which alternative. It then applies your answers in one batch and reviews again, up to 3 rounds. The first card also offers the full report instead.
+**After the verdict.** It shows each finding as a multiple-choice question: apply the fix or keep the text, or, for a design decision, which option to take. It then applies all your answers and reviews again, up to 3 times. The first question also lets you view the full report instead.
 
-**In a hook or CI.**
+**In hooks and CI.**
 
-- `--report-only` stops at the report and changes nothing. A run that cannot ask a question (`claude -p`, a hook, an eval sandbox) falls back to it on its own.
-- For a fully unattended run, also pass a path whose type is clear: under `specs/` or `plans/`, or ending in `-design.md`, but not carrying both components. Without one it may still ask which document to review, or what type it is.
-- `--fix` is still accepted and changes nothing.
-- **Upgrading from 1.x:** add `--report-only` to a job that ran `/forge:review-design <path>` with no flag. It keeps working without one only because a headless session has no question tool.
+- With `--report-only`, it only outputs the report and changes no files. It does this automatically where it cannot ask questions (`claude -p`, a hook, an eval sandbox).
+- To run fully unattended, also give a path that shows the document type: under `specs/` or `plans/`, or ending in `-design.md`, but not containing both `specs/` and `plans/`. Otherwise it may ask which document to review or what type it is.
+- `--fix` is still accepted but has no effect.
+- **Upgrading from 1.x:** Add `--report-only` to jobs that ran `/forge:review-design <path>` with no option. They still work without it, but only because an unattended session has no tool for asking questions.
 
 ## `/forge:review-pr`
 
-It prepares a pull request for its final review by a human. It checks everything an AI can check and hands you only what needs a person. It never decides the verdict, and it posts nothing to GitHub unless you ask.
+Prepares a PR for its final human review. It checks everything an AI can check and shows you only what needs a person. It does not decide whether to approve, and it posts nothing to GitHub unless you ask.
 
 ```bash
 /forge:review-pr https://github.com/OWNER/REPO/pull/123
 /forge:review-pr 123 --no-env
 ```
 
-**What it reads.** The PR, the completion criteria of its linked Issues, **every link in those Issues** (a link that does not open is reported with its reason), the repository's own rules (`CLAUDE.md`, `REVIEW.md`, setup docs), and every first-pass review.
+**What it reads.** The PR, the completion criteria of related Issues, **every link in those Issues** (links that do not open are reported with the reason), the repository's rules (`CLAUDE.md`, `REVIEW.md`, setup instructions), and all earlier reviews.
 
-**What it checks.** Code, tests, CI logs and Issue lookups. After one confirmation, it also builds a local environment and runs E2E and browser checks. When the PR's newest commit has a `forge/verify` status, it uses that result. It drives a real device only when the device is set up and listed ([Real devices](#real-devices-first-time-setup)).
+**What it checks.** Code, tests, CI logs and the Issues. After asking you once, it also builds a local environment and runs E2E tests and browser checks. If the latest commit of the PR has a `forge/verify` status, it uses that result. It operates a real device only when the device is set up and registered ([Setting up real devices](#setting-up-real-devices)).
 
-**What you get.** Two Markdown files; the run prints their full paths.
+**Output.** Two Markdown files. Their full paths are shown when it runs.
 
-1. A package that opens with **the reviewer's complete to-do list**: decisions, hands-on checks with expected results, and spot-checks of the AI's evidence. The full checklist follows as an appendix.
-2. A draft of the review text.
+1. A document that opens with **the complete list of what the reviewer needs to do**: decisions to make, steps to try with expected results, and spot checks of the AI's findings. The full checklist is at the end.
+2. A draft of the review comment.
 
-They are under `.forge/review-pr/` of the worktree, or `.git/forge/review-pr/` in a primary checkout. Files under `.forge/` are not tracked by git and go away with the worktree.
+They are saved in `.forge/review-pr/` in the worktree, or in `.git/forge/review-pr/` in a regular checkout. Files in `.forge/` are not tracked by git and are deleted with the worktree.
 
-**What it does to your machine.**
+**Effect on your machine.**
 
-- Building an environment runs the PR's code on your machine, so it asks first. `--no-env` skips it.
-- In a git worktree, it checks the PR head out there, detached and with git hooks off. It stops if tracked files have uncommitted changes.
-- If the PR changes Claude Code settings or `CLAUDE.md`, the head stays off disk until you agree to run the PR's code.
-- In a primary checkout it checks nothing out.
-- It checks the head commit again before you submit.
+- Building an environment runs the PR's code on your machine, so it asks first. Use `--no-env` to skip this.
+- In a git worktree, it checks out the latest commit of the PR there (detached HEAD, with git hooks disabled). It stops if tracked files have uncommitted changes.
+- If the PR changes Claude Code settings or `CLAUDE.md`, it does not check out the commit until you agree to run the PR's code.
+- In a regular checkout, it does not check anything out.
+- Before you submit the review, it checks the latest commit of the PR again.
 
 ## Output language
 
-Messages, notifications, commit message bodies and review replies come back in the language of your conversation. Nothing to configure — talk to Claude in Japanese and the output is Japanese; in English and it is English.
+Messages, notifications, commit message bodies and review replies are written in **the language of your conversation**. There is nothing to configure: write in Japanese and the output is Japanese; write in English and it is English.
 
-> **Removed in 1.6:** earlier versions read a `FORGE_LANG` environment variable
-> (`FORGE_LANG=en /forge:finalize`, or `export FORGE_LANG=en`). It is no longer
-> read anywhere, and setting it now does nothing at all. Nothing replaces it —
-> the conversation's language is the answer, and a variable that only restated
-> that was a second place for the same fact. If a shell profile still carries
-> `export FORGE_LANG=…`, the line can go.
+> **Removed in 1.6:** Earlier versions let you set the language with the
+> `FORGE_LANG` environment variable (`FORGE_LANG=en /forge:finalize`, or
+> `export FORGE_LANG=en`). It is no longer used and has no effect. There is no
+> replacement, because forge follows the language of the conversation. If your
+> shell profile still contains `export FORGE_LANG=…`, you can delete that line.
 
-> **Not translated:** a handful of strings stay English in every language,
-> because something reads them mechanically rather than a person reading them —
-> Conventional Commits prefixes (`fix:` etc.), all emoji, command and file
-> names, and the internal keys each skill reads back out of its own
-> output. A CI gate greps `/forge:review-design`'s output for `Verdict:`
-> and `NOT READY`; translating those would break it.
+> **Text that is not translated:** Text that programs read stays in English in
+> every language: Conventional Commits prefixes (such as `fix:`), all emoji,
+> command names, file names, and the keys each skill reads back from its own
+> output. For example, translating `Verdict:` or `NOT READY` would break a CI job
+> that searches the output of `/forge:review-design` for them.
 >
-> This is deliberately not a list. Every such string is marked where it is
-> defined in the skill file, alongside what reads it — a roster kept here as
-> well would be a second copy, and a copy of a fact like this drifts out of date
-> the first time a key is added.
+> There is no list of them here. Each one is defined in the skill's own files,
+> along with what reads it. A separate list would become outdated when a key is
+> added.
 
 ## Requirements
 
-- **`git`** and a **git repository**: forge resolves every path from the repository root. `/forge:review-design` needs nothing else on this list.
-- **`gh`**, installed and authenticated with access to the repository: every skill that reads or writes a PR, an Issue or a status.
-- **`node`**: runs the hooks and the scripts the skills call. forge has no packages to install.
-- **`jq`**: the skills read their JSON records with it.
-- A **CI** such as GitHub Actions on the repository, for `/forge:finalize`, `/forge:verify` and `/forge:watch` to have checks to run and watch.
-- **macOS** only for the desktop notification at the end of `/forge:watch` when it is called alone; without `osascript` the terminal report carries the message.
-- `/forge:review-pr` has to be run inside a local clone of the PR's repository (a fork works if one of its remotes points at that repository), ideally in a git worktree of it, where the PR head is checked out for you (in a primary checkout it only fetches the head). Building a verification environment additionally needs whatever the repository's own setup docs require.
-- Browsers, simulators, emulators and devices for `/forge:verify` are the ones the app under test needs; what is missing is reported as unverified, with the preparation named.
+- **`git`** and a **git repository**: forge resolves paths from the repository root. This is all you need if you only use `/forge:review-design`.
+- **`gh`**, installed and logged in with an account that can access the repository: used by every skill that works with PRs, Issues or commit statuses.
+- **`node`**: runs the hooks and the scripts the skills use. There are no packages to install.
+- **`jq`**: the skills use it to read JSON records.
+- **CI** on the repository, such as GitHub Actions: `/forge:finalize`, `/forge:verify` and `/forge:watch` run its checks and read its results.
+- **macOS**: needed only for the desktop notification when `/forge:watch`, run on its own, finishes. Without `osascript`, you get only the report in the terminal.
+- Run `/forge:review-pr` inside a local clone of the PR's repository. A fork works if one of its remotes points to that repository. A worktree is recommended: there it checks out the latest commit of the PR, while in a regular checkout it only fetches it. Building an environment for testing also needs whatever the repository's setup instructions require.
+- `/forge:verify` needs the browsers, simulators, emulators or devices that the app requires. If something is missing, the result is "unverified", with the preparation needed.
