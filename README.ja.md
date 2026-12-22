@@ -4,33 +4,33 @@
 
 AI コーディングエージェント向けの開発用プラグイン集です。**Claude Code・Codex・Cursor・Grok** に対応します。
 
-このリポジトリはプラグインのマーケットプレイスです。プラグインの本体はここに 1 つだけ置き、各エージェントはそれぞれ用の目録を読みます。そのため、同じスキルを 4 つのエージェントに入れられます。
+このリポジトリはプラグインのマーケットプレイスです。プラグインの本体は 1 つだけで、各エージェントは専用のカタログファイルを読み込みます。そのため、同じスキルを 4 つのエージェントで利用できます。
 
 | 名前 | 値 | 使う場面 |
 |---|---|---|
 | リポジトリ | `TryWith/trywith-dev-agent-plugins` | マーケットプレイスを追加する時 |
-| マーケットプレイス | `trywith-dev` | プラグインを入れる時（`<プラグイン>@trywith-dev`） |
+| マーケットプレイス | `trywith-dev` | プラグインをインストールする時（`<プラグイン>@trywith-dev`） |
 
 ## 提供プラグイン
 
 | プラグイン | できること |
 |---|---|
-| [`forge`](./plugins/forge/README.ja.md) | GitHub の Issue から、確認済みの Pull Request まで進めます。あなたを待つのは、マージの前の 1 回だけです。設計書のレビューと、人が最終レビューする前の PR の準備もできます。 |
+| [`forge`](./plugins/forge/README.ja.md) | GitHub の Issue から、動作確認済みの Pull Request ができるまでを AI が進めます。あなたの承認を待つのは、マージ前の 1 回だけです。設計書のレビューや、PR の最終レビューの準備もできます。 |
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart LR
-    issue(["Issue"]) --> think["資料を読み、<br/>設計し、計画を立てる"]
-    think --> build["コードを書き、<br/>下書き PR を作る"]
-    build --> check["実際の画面で確かめ、<br/>レビューに答える"]
-    check --> gate{{"あなたが承認"}}
-    gate --> done["マージは、<br/>頼まれた時だけ"]
+    issue(["Issue"]) --> think["資料の確認、<br/>設計、計画"]
+    think --> build["実装、<br/>下書き PR の作成"]
+    build --> check["実際の画面で動作確認、<br/>レビュー対応"]
+    check --> gate{{"あなたの最終承認"}}
+    gate --> done["指示があれば<br/>マージ"]
 
     classDef person fill:#fde68a,stroke:#b45309,stroke-width:3px,color:#111827
     class gate person
 ```
 
-入れたら、`/forge:develop <Issue 番号>` から始めてください。全体の流れと工程ごとのコマンドは、[forge の README](./plugins/forge/README.ja.md) にあります。
+インストールしたら、`/forge:develop <Issue 番号>` を実行してください。全体の流れとコマンドの一覧は、[forge の README](./plugins/forge/README.ja.md) を参照してください。
 
 ## インストール
 
@@ -55,56 +55,56 @@ grok plugin marketplace add TryWith/trywith-dev-agent-plugins
 grok plugin install forge --trust
 ```
 
-Grok が「複数のマーケットプレイスが `forge` を提供している」と言った時は、表示された指定を付けて `grok plugin install forge@<指定> --trust` で入れてください。
+複数のマーケットプレイスに `forge` があると Grok に表示された場合は、表示された識別子を付けて `grok plugin install forge@<識別子> --trust` を実行してください。
 
 ### Cursor
 
-自分用には次を実行します。
+個人で使う場合は、次を実行します。
 
 ```bash
 cursor-agent plugin marketplace add https://github.com/TryWith/trywith-dev-agent-plugins
 ```
 
-そのあと、`cursor-agent` の対話画面で `/plugins` から forge を入れます。チームで使う場合は、管理者が Cursor のダッシュボードで、このリポジトリをチーム用マーケットプレイスとして取り込みます。
+そのあと、`cursor-agent` の対話画面で `/plugins` から forge をインストールします。チームで使う場合は、管理者が Cursor のダッシュボードで、このリポジトリをチーム用マーケットプレイスとして取り込みます。
 
 ### 更新
 
 マーケットプレイスの更新は、エージェントごとのコマンドで行います。たとえば Claude Code では `/plugin marketplace update trywith-dev` です。
 
-## エージェントごとに動くもの
+## エージェント別の対応状況
 
-forge は Claude Code 向けに書かれていて、Claude Code の機能を呼ぶ部分はほかのエージェントでは動かないことがあります。この表は、確かめたものと確かめていないものを分けて書いています。
+forge は Claude Code 向けに作られているため、Claude Code の機能を使う部分は、ほかのエージェントでは動作しないことがあります。確認済みのものと未確認のものを、次の表に示します。
 
 | | Claude Code | Codex | Cursor | Grok |
 |---|---|---|---|---|
 | マーケットプレイスの追加 | ✅ | ✅ | ✅ | ✅ |
 | forge のインストール | ✅ | ✅ | 未確認 | ✅ |
 | `review-design`・`review-pr` | ✅ | ✅ レポートのみ | ✅ レポートのみ | ✅ レポートのみ |
-| `develop`・`trace`・`design`・`plan`・`implement`・`verify`・`retro` | まだ動かしていない | 未確認 | 未確認 | 未確認 |
-| `finalize`・`watch`（スキルになった） | まだ動かしていない | 未確認 | 未確認 | 未確認 |
-| フック：古い確認で終わらせない Stop フックと、マージの番人 | まだ動かしていない | manifest に `"hooks": {}`（効くかは未確認） | 未確認 | 未確認 |
+| `develop`・`trace`・`design`・`plan`・`implement`・`verify`・`retro` | 未実行 | 未確認 | 未確認 | 未確認 |
+| `finalize`・`watch`（コマンドからスキルに変更） | 未実行 | 未確認 | 未確認 | 未確認 |
+| フック：古い確認結果のまま終了するのを防ぐフックと、承認前のマージを防ぐフック | 未実行 | manifest に `"hooks": {}`（効果は未確認） | 未確認 | 未確認 |
 
-- **レポートのみ**：指摘を 1 件ずつ尋ねるための質問ツールがそのエージェントに無いので、`review-design` はレポートを出して止まります。
-- **まだ動かしていない**：静的な検査と単体の試験は通っていますが、この印のものは、どのエージェントでも最初から最後まで動かしたことがありません。
+- **レポートのみ**：指摘を 1 件ずつ確認するための質問ツールがないため、`review-design` はレポートを出力して終了します。
+- **未実行**：静的なチェックと単体テストは成功していますが、どのエージェントでも、最初から最後まで通して実行したことはありません。
 - **未確認**：そのエージェントでは、まだ試していません。
-- **フックは Claude Code だけです。** ほかのエージェントでも、各スキルの指示文とコミットの状態表示 `forge/verify` は使えます。
+- **フックは Claude Code だけです。** ほかのエージェントでも、各スキルの指示とコミットステータス `forge/verify` は利用できます。
 
 <details>
-<summary>何をどこまで確かめたか（くわしい説明）</summary>
+<summary>確認した範囲の詳細</summary>
 
-- **レポートのみ** — `AskUserQuestion` が無いエージェントでは、`review-design` は指摘を 1 件ずつ尋ねず、レポートを出して止まります。Codex では最後まで走らせて確かめました。Cursor と Grok では、スキルが一覧に出て読めることまで確かめています（最後まで走らせるのは未確認）。この ✅ は、`review-design` と `review-pr` が forge 自身の文書・リンク・端末・`forge/verify` に対応する前のものです。評価（`plugins/forge/evals/BASELINE.md`）はそれ以来、パターンの検査しか流していません。
-- **まだ動かしていない** — 新しいスキル、スキルに作り直した `finalize` と `watch`、そしてフックは `claude plugin validate --strict` を通り、フックとスクリプトのコードには `node --test` の試験があります。ただし、新しいスキルは、どのエージェントでも、最初から最後まで動かしたことがまだありません。
-- **`finalize`・`watch`** は以前はコマンドで、Codex はコマンドを読みませんでした。今はスキルなので、ほかのエージェントも `review-design` と同じように読みます。そこで動くかは確かめていません。この 2 つは Claude Code の機能（`/code-review`・`/security-review`）を呼び、通しではサブエージェントと Claude Code の iOS Simulator ツールも使います。Codex・Cursor・Grok では、そのどれも確かめていません。
-- **フックは Claude Code だけです。** forge のフック（`plugins/forge/hooks/hooks.json`）は、Claude Code の `Stop` と `PreToolUse` の 2 つの契機を使います。Codex の manifest には、Codex にフックを読み込ませないために `"hooks": {}` と書いてありますが、Codex がそれに従うかは確かめていません。Cursor と Grok が `hooks/hooks.json` を読むかは、確かめていません。設計書（`docs/forge/specs/2026-12-21-forge-develop-design.md` の 12 章。英語で書かれた文書です）は、Cursor の説明書きから、`stop` は知らせるだけで、`beforeShellExecution` ならコマンドを拒めそうだと記録していますが、どちらも試していません。フックが動かない所でも、各スキルの指示文とコミットの状態表示 `forge/verify`（設定すればブランチ保護も）は効きます。ただし、これらもまだ動かしていません。
-- **スキルの中の `${CLAUDE_PLUGIN_ROOT}`** — `develop`・`finalize`・`verify`・`watch` は、呼ぶスクリプトをこの変数で指しています。Claude Code が `SKILL.md` を読み込む時にこの変数を置き換える、という想定です。置き換わっていなければ、エージェント自身にスクリプトを探させる書き方にしてあります。この置き換えは、実際のセッションではまだ確かめていません。
-- **Cursor での forge のインストール** — マーケットプレイスを追加すると forge が一覧に出ますが、そこから入れるのは未確認です。`plugins/forge` の写しを `~/.cursor/plugins/local/` に置くと読み込まれます（シンボリックリンクでは読み込まれません）。
-- **Grok と Cursor は Claude Code のプラグインも読みます。** Grok は Claude Code が取り込んだマーケットプレイス（`~/.claude/plugins/marketplaces/`）のスキルを読み、自分で入れたものより優先します。Cursor の CLI は Claude Code が入れたプラグイン（`~/.claude/plugins/cache/`）を読みます。Claude Code も使う場合は、Claude Code も `trywith-dev` にしておくと、どのエージェントも同じ forge を使います。
+- **レポートのみ** — `AskUserQuestion` がないエージェントでは、`review-design` は指摘を 1 件ずつ確認せず、レポートを出力して終了します。Codex では、最後まで実行できることを確認しました。Cursor と Grok では、スキルが一覧に表示され、読み込めることまで確認しています（最後までの実行は未確認）。この ✅ は、`review-design` と `review-pr` が forge の文書、リンク、実機、`forge/verify` に対応する前の結果です。その後、評価テスト（`plugins/forge/evals/BASELINE.md`）は再実行しておらず、判定パターンのチェックだけを行っています。
+- **未実行** — 新しいスキル、作り直した `finalize` と `watch`、フックは、`claude plugin validate --strict` に合格しています。フックとスクリプトには `node --test` のテストがあります。ただし、新しいスキルを最初から最後まで通して実行したことは、どのエージェントでもまだありません。
+- **`finalize`・`watch`** は以前はコマンドで、Codex はコマンドを読みませんでした。現在はスキルなので、ほかのエージェントも `review-design` と同じように読み込みますが、動作は未確認です。この 2 つは Claude Code の機能（`/code-review`・`/security-review`）を使用し、`/forge:develop` ではサブエージェントと Claude Code の iOS シミュレーターのツールも使用します。いずれも、Codex・Cursor・Grok では未確認です。
+- **フックは Claude Code だけです。** forge のフック（`plugins/forge/hooks/hooks.json`）は、Claude Code の `Stop` と `PreToolUse` の 2 つのイベントを使用します。Codex の manifest には、フックを読み込ませないために `"hooks": {}` と書いていますが、Codex がこの指定に従うかは未確認です。Cursor と Grok が `hooks/hooks.json` を読み込むかどうかも未確認です。設計書（`docs/forge/specs/2026-12-21-forge-develop-design.md` の 12 章、英語）には、Cursor のドキュメントをもとに、`stop` は通知だけを行い、`beforeShellExecution` ならコマンドを拒否できる可能性があると記載していますが、どちらも試していません。フックが動作しない環境でも、各スキルの指示とコミットステータス `forge/verify`（設定した場合はブランチ保護も）は利用できます。ただし、これらもまだ実行していません。
+- **スキルの中の `${CLAUDE_PLUGIN_ROOT}`** — `develop`・`finalize`・`verify`・`watch` は、実行するスクリプトの場所をこの変数で指定しています。Claude Code が `SKILL.md` を読み込む時に、実際のパスに置き換えることを前提としています。置き換えられなかった場合は、エージェントが自分でスクリプトを探すように指示しています。実際のセッションでの置き換えは、まだ確認していません。
+- **Cursor での forge のインストール** — マーケットプレイスを追加すると forge が一覧に表示されますが、そこからのインストールは未確認です。`plugins/forge` のコピーを `~/.cursor/plugins/local/` に置くと読み込まれます（シンボリックリンクは不可）。
+- **Grok と Cursor は Claude Code のプラグインも読み込みます。** Grok は Claude Code が取り込んだマーケットプレイス（`~/.claude/plugins/marketplaces/`）のスキルを読み込み、Grok にインストールしたものより優先します。Cursor の CLI は、Claude Code にインストールされたプラグイン（`~/.claude/plugins/cache/`）を読み込みます。Claude Code も使う場合は、`trywith-dev` のものに揃えておくと、どのエージェントでも同じ forge が使われます。
 
 </details>
 
-## 旧マーケットプレイス `trywith` から移る場合
+## 旧マーケットプレイス `trywith` からの移行
 
-このリポジトリの旧名は `TryWith/claude-plugins`、マーケットプレイスの旧名は `trywith` です。一度だけ登録し直してください。
+このリポジトリの旧名は `TryWith/claude-plugins`、マーケットプレイスの旧名は `trywith` です。次のコマンドで、一度だけ登録し直してください。
 
 ```bash
 /plugin marketplace remove trywith
@@ -114,7 +114,7 @@ forge は Claude Code 向けに書かれていて、Claude Code の機能を呼�
 
 ## コントリビュート
 
-プラグインの足し方は [`CLAUDE.md`](./CLAUDE.md) の *Adding a plugin* に従ってください。要点は、`plugins/` にディレクトリを 1 つ作り、エージェントごとの定義ファイルと 3 つの目録のエントリを書いて、次を通すことです。
+プラグインを追加する手順は、[`CLAUDE.md`](./CLAUDE.md) の *Adding a plugin* を参照してください。`plugins/` にディレクトリを作り、エージェントごとの manifest と、3 つのカタログファイルへの登録を追加した後、次のチェックを実行します。
 
 ```bash
 node scripts/check-marketplace.mjs

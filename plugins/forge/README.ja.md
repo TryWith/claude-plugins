@@ -2,137 +2,137 @@
 
 [English](./README.md) | **日本語** | [中文](./README.zh-CN.md)
 
-GitHub の Issue 番号を渡すと、確認済みの Pull Request まで進めるプラグインです。資料を読み、設計し、計画を立て、コードを書き、PR を作り、実際の画面で確かめ、レビューに答えます。あなたを待つのはマージの前の 1 回だけで、あなたが言わない限りマージしません。
+GitHub の Issue 番号を渡すと、動作確認済みの Pull Request ができるまでを AI が進めるプラグインです。資料の確認、設計、計画、実装、PR の作成、実際の画面での動作確認、レビューへの対応までを行います。あなたの承認を待つのはマージ前の 1 回だけで、指示がない限りマージはしません。
 
-AI コーディングエージェント向けで、Claude Code 用に書かれています。
+AI コーディングエージェント向けのプラグインで、Claude Code 用に作られています。
 
-> **まだ最初から最後まで動かしたことがありません。** 通しの全体、単独で呼んだ各工程、フックのどれも同じです。確かめたものは[エージェントごとに動くもの](../../README.ja.md#エージェントごとに動くもの)に書いてあります。
+> **最初から最後まで通して実行したことは、まだありません。** 全工程の連続実行、各工程の単独実行、フックのいずれも同じです。確認済みの範囲は[エージェント別の対応状況](../../README.ja.md#エージェント別の対応状況)に記載しています。
 
 ## 全体の流れ
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart TD
-    issue(["GitHub の Issue"]) --> trace["<b>trace（照合）</b><br/>リンクを全部開き、照合表を作る"]
+    issue(["GitHub の Issue"]) --> trace["<b>trace（要件の整理）</b><br/>リンクをすべて開き、要件一覧を作る"]
     trace --> design["<b>design（設計）</b><br/>設計書を書く"]
-    design --> plan["<b>plan（計画）</b><br/>順番のついたタスクに分ける"]
-    plan --> implement["<b>implement（実装）</b><br/>タスクごとに、試験・コード・レビュー"]
-    implement --> finalize["<b>finalize（仕上げ）</b><br/>CI の検査を手元で流し、push、下書き PR、コードレビュー"]
-    finalize --> verify["<b>verify（確認）</b><br/>最新のコミットでアプリを動かし、Figma と比べる"]
-    verify --> watch["<b>watch（監視）</b><br/>CI を待ち、直し、レビューに答える"]
-    watch -->|"新しいコミット"| verify
-    watch -->|"問題なし、または人が必要"| gate{{"<b>関門</b><br/>あなたが結果を見て返事をする"}}
-    gate -->|"直しを頼む"| design
-    gate -->|"承認"| after["決まったことを資料に書き戻す<br/>マージは、頼まれた時だけ"]
+    design --> plan["<b>plan（計画）</b><br/>作業をタスクに分け、順番を決める"]
+    plan --> implement["<b>implement（実装）</b><br/>タスクごとにテスト、実装、レビューを行う"]
+    implement --> finalize["<b>finalize（PR 作成）</b><br/>チェック、push、下書き PR の作成、コードレビュー"]
+    finalize --> verify["<b>verify（動作確認）</b><br/>最新のコミットでアプリを動かし、Figma と比較する"]
+    verify --> watch["<b>watch（CI・レビュー対応）</b><br/>CI の結果を待ち、修正し、レビューに返信する"]
+    watch -->|"新しいコミットあり"| verify
+    watch -->|"問題なし、または要対応"| gate{{"<b>最終承認</b><br/>あなたが結果を見て返事をする"}}
+    gate -->|"修正を依頼"| design
+    gate -->|"承認"| after["決定事項を資料に反映する<br/>マージは指示があった時だけ"]
     after --> retro["<b>retro（振り返り）</b><br/>今回の進め方を振り返る"]
 
     classDef person fill:#fde68a,stroke:#b45309,stroke-width:3px,color:#111827
     class gate person
 ```
 
-あなたを待つのは黄色の箱だけです。先へ進めない時（ツールが無い、工程が終わらなかったなど）は、その前でも止まって理由を伝えます。
+あなたの返事を待つのは、黄色の「最終承認」だけです。ツールが足りない、工程が完了しなかったなどの理由で続けられない時は、途中でも停止して理由を伝えます。
 
-## 使い始める
+## 使い方
 
-1. **入れる**（Claude Code の場合。ほかのエージェントは[インストール](../../README.ja.md#インストール)を見てください）。
+1. **インストールします**（Claude Code の場合。ほかのエージェントは[インストール](../../README.ja.md#インストール)を参照）。
 
    ```bash
    /plugin marketplace add TryWith/trywith-dev-agent-plugins
    /plugin install forge@trywith-dev
    ```
 
-2. **対象のリポジトリで Claude Code を開き**、Issue 番号を渡します。専用の git worktree で開くのがおすすめです。
+2. **対象のリポジトリで Claude Code を開き**、Issue 番号を渡します。専用の git worktree で開くことをおすすめします。
 
    ```bash
    /forge:develop 123
    ```
 
-3. **関門まで待ちます。** 工程が終わるたびに報告し、途中では何も聞きません。聞くはずだったことは仮に決めて、関門でまとめて見せます。
+3. **最終承認まで待ちます。** 工程が終わるたびに報告があり、途中で質問されることはありません。判断が必要なことは仮に決めて進め、最終承認の時にまとめて提示します。
 
-4. **関門で返事をします。** 普通の言葉で大丈夫です。[関門ですること](#関門ですること)を見てください。
+4. **結果を見て返事をします。** 普段の言葉で構いません。[最終承認ですること](#最終承認ですること)を参照してください。
 
-会話を閉じた時、要約された時、途中で止まった時は、番号なしで `/forge:develop` を呼びます。続きから再開します。
+会話を閉じた時、会話が要約された時、途中で停止した時は、番号を付けずに `/forge:develop` を実行すると、続きから再開します。
 
-**必要なもの**は、`git`、`gh`（サインイン済み）、`node`、`jq`、リポジトリの CI です。ほかのプラグインは要りません。[全部の一覧](./docs/guide.ja.md#前提条件)
+**必要なもの**は、`git`、`gh`（ログイン済み）、`node`、`jq`、リポジトリの CI です。ほかのプラグインは不要です。[詳しい動作環境](./docs/guide.ja.md#動作環境)
 
-## どのコマンドを使うか
+## コマンド一覧
 
-| したいこと | コマンド |
+| やりたいこと | コマンド |
 |---|---|
-| Issue から確認済みの PR まで全部進める | `/forge:develop 123` |
-| リンクを全部開いて、Issue が求めていることを洗い出す | `/forge:trace 123` |
+| Issue から動作確認済みの PR まで、すべて任せる | `/forge:develop 123` |
+| Issue のリンクをすべて開き、要件を整理する | `/forge:trace 123` |
 | 設計書を書く | `/forge:design 123` |
-| 設計書をタスクの計画にする | `/forge:plan` |
-| 計画どおりに実装する | `/forge:implement` |
-| コミット・push・PR 作成・コードレビューをする | `/forge:finalize` |
-| PR の最新のコミットを実際の画面で確かめる | `/forge:verify 456` |
-| CI とレビューが片付くまで見張る | `/forge:watch 456` |
-| 何がなぜうまくいかなかったかを振り返る | `/forge:retro 456` |
-| 設計書や計画書が、実装に進める状態かを判定する | `/forge:review-design` |
-| だれかの PR を、自分が最終レビューする前に下調べする | `/forge:review-pr 456` |
+| 設計書から実装計画を作る | `/forge:plan` |
+| 計画に沿って実装する | `/forge:implement` |
+| コミット、push、PR 作成、コードレビューを行う | `/forge:finalize` |
+| PR の最新のコミットを、実際の画面で動作確認する | `/forge:verify 456` |
+| CI とレビューの対応が終わるまで監視する | `/forge:watch 456` |
+| 問題点とその原因を振り返る | `/forge:retro 456` |
+| 設計書や計画書が、実装に進める内容かを判定する | `/forge:review-design` |
+| 自分が最終レビューする PR を、事前に調べてもらう | `/forge:review-pr 456` |
 
-`123` は Issue 番号、`456` は PR 番号です。工程を単独で呼ぶと、関門を待たずにその場で質問します。[各工程がすること](./docs/guide.ja.md#工程)
+`123` は Issue 番号、`456` は PR 番号の例です。工程を単独で実行した時は、最終承認を待たずにその場で質問します。[各工程の内容](./docs/guide.ja.md#各工程の内容)
 
-## 関門ですること
+## 最終承認ですること
 
-確かめたコミット、通ったものと失敗したもの、Figma と並べた画面、そして残っている項目の一覧が出ます。
+動作確認したコミット、成功・失敗の結果、スクリーンショットと Figma の比較、未解決の項目の一覧が表示されます。
 
 | タグ | 意味 |
 |---|---|
-| `[decide]` | あなたの代わりに決めたこと |
-| `[unopened]` | 誰も読めなかったリンク |
-| `[unverified]` | 確かめられなかったこと |
-| `[blocked]` | 拒まれた操作 |
-| `[follow-up]` | この Issue の外のこと |
-| `[waiting]` | 人にしか終えられないこと |
+| `[decide]` | あなたの代わりに仮に決めたこと |
+| `[unopened]` | 開けなかったリンク |
+| `[unverified]` | 確認できなかったこと |
+| `[blocked]` | 拒否された操作 |
+| `[follow-up]` | この Issue の範囲外のこと |
+| `[waiting]` | 人にしかできないこと |
 
-それを見て、返事をします。
+内容を確認して、返事をします。
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart LR
-    gate{{"あなたの返事"}} -->|"承認します"| a["PR をレビュー可にし、<br/>決まったことを資料に書き戻す"]
-    gate -->|"承認し、squash でマージ"| b["同じことをしてから、<br/>承認したコミットを 1 回だけマージ"]
-    gate -->|"ここを直して"| c["設計か計画に戻ってやり直し、<br/>もう一度関門へ"]
+    gate{{"あなたの返事"}} -->|"承認"| a["PR をレビュー可能にし、<br/>決定事項を資料に反映する"]
+    gate -->|"承認して squash マージ"| b["上と同じ処理の後、<br/>承認したコミットをマージする"]
+    gate -->|"修正を依頼"| c["設計または計画からやり直し、<br/>もう一度、最終承認に進む"]
 
     classDef person fill:#fde68a,stroke:#b45309,stroke-width:3px,color:#111827
     class gate person
 ```
 
-失敗した検査がある時は、承認しても PR は下書きのままです。承認の後に PR が動いていた時は、マージせず、新しいコミットの承認を求めます。[関門のくわしい説明](./docs/guide.ja.md#関門通しが人を待つ所)
+失敗したチェックがある場合は、承認しても PR は下書きのままです。承認後に PR へ新しいコミットが追加されていた場合は、マージせずに、もう一度承認を求めます。[最終承認の詳細](./docs/guide.ja.md#最終承認)
 
-## 聞かずにすること・しないこと
+## 自動で行うこと・指示が必要なこと
 
-| `/forge:develop` を呼ぶと、聞かずにすること | 関門の後、あなたが言った時だけすること |
+| `/forge:develop` を実行すると自動で行うこと | 最終承認の後、指示があった時だけ行うこと |
 |---|---|
 | 作業用ブランチへの切り替え、コミット、そのブランチの push | マージ |
-| 下書き PR の作成と、本文の記入 | Figma や資料への書き戻し |
-| レビューのスレッドへの返信 | 新しい Issue の作成 |
-| 状態表示 `forge/verify` の設定と、`success` の時に PR を「レビュー可」にすること | 関門の後に PR を「レビュー可」にすること |
+| 下書き PR の作成と本文の記入 | Figma や資料への反映 |
+| レビューコメントへの返信 | 新しい Issue の作成 |
+| コミットステータス `forge/verify` の設定と、`success` の時に PR をレビュー可能にすること | 最終承認の後に PR をレビュー可能にすること |
 | | データやコンテナに加えた変更を元に戻すこと |
 
-Claude Code では、run（`/forge:develop` の 1 回の通し）が動いている間、承認していないマージをフックでも拒みます。ただし限界があるので、GitHub の側で必ず守らせたい時はブランチ保護を使ってください。[歯止め](./docs/guide.ja.md#歯止め)・[ブランチ保護](./docs/guide.ja.md#ブランチ保護任意)
+Claude Code では、`/forge:develop` の実行中に承認されていないマージが行われないよう、フックでも防ぎます。ただし、すべてのマージを防げるわけではありません。GitHub 側で確実に防ぐには、ブランチ保護を設定してください。[誤ったマージを防ぐ仕組み](./docs/guide.ja.md#誤ったマージを防ぐ仕組み)・[ブランチ保護](./docs/guide.ja.md#ブランチ保護任意)
 
-## ファイルの置き場所
+## ファイルの保存場所
 
-| 場所 | 中身 | 残るか |
+| 場所 | 内容 | 保存されるか |
 |---|---|---|
 | `docs/forge/specs/`・`docs/forge/plans/` | 設計書と計画書 | 残る（PR と一緒にコミット） |
-| GitHub の PR | 照合表、確認の結果、状態表示 `forge/verify` | 残る |
-| worktree の `.forge/` | 撮った画面、リンク一覧の全部、振り返り | **残らない。** git に入らず、worktree を消すと一緒に消える |
+| GitHub の PR | 要件一覧、動作確認の結果、コミットステータス `forge/verify` | 残る |
+| worktree の `.forge/` | スクリーンショット、リンクの一覧、振り返り | **残らない。** git の管理対象外で、worktree を削除すると消える |
 
-`.forge/` の中で残したいものは、worktree を消す前に写しておいてください。[全部の一覧](./docs/guide.ja.md#生成物の置き場所)
+`.forge/` に残しておきたいファイルがある場合は、worktree を削除する前にコピーしてください。[保存されるファイルの一覧](./docs/guide.ja.md#ファイルの保存場所)
 
-## もっとくわしく
+## 詳しい説明
 
-詳しい説明は[手引き](./docs/guide.ja.md)にあります。
+[詳細ガイド](./docs/guide.ja.md)に、次の内容を記載しています。
 
-- [各工程がすること](./docs/guide.ja.md#工程)と[工程を単独で呼ぶ時の動き](./docs/guide.ja.md#工程を単独で呼ぶ)
-- [実機のスマートフォンやタブレットで確かめるための、初回の準備](./docs/guide.ja.md#実機の初回の準備)
-- [`/forge:review-design`](./docs/guide.ja.md#forgereview-design) と [`/forge:review-pr`](./docs/guide.ja.md#forgereview-pr)：オプションと、フックや CI での使い方
-- [出力言語](./docs/guide.ja.md#出力言語)：話しかけた言語で返ります
-- [依存するもの](./docs/guide.ja.md#依存するもの)と[前提条件](./docs/guide.ja.md#前提条件)
+- [各工程の内容](./docs/guide.ja.md#各工程の内容)と[工程の単独実行](./docs/guide.ja.md#工程の単独実行)
+- [実機のスマートフォンやタブレットで動作確認するための初期設定](./docs/guide.ja.md#実機の初期設定)
+- [`/forge:review-design`](./docs/guide.ja.md#forgereview-design) と [`/forge:review-pr`](./docs/guide.ja.md#forgereview-pr) のオプションと、フックや CI での使い方
+- [出力言語](./docs/guide.ja.md#出力言語)：会話で使っている言語で出力します
+- [使用する機能](./docs/guide.ja.md#使用する機能)と[動作環境](./docs/guide.ja.md#動作環境)
 
-## 出典
+## 謝辞
 
-流れの順番は、[SuperPowers](https://github.com/obra/superpowers) v7.1.0（obra/superpowers、MIT）に沿っています。考え方だけを取り入れて自分の言葉で書いており、SuperPowers の文章は写していません。SuperPowers を入れる必要もありません。
+工程の順番は [SuperPowers](https://github.com/obra/superpowers) v7.1.0（obra/superpowers、MIT）を参考にしています。取り入れたのは考え方だけで、文章は流用していません。SuperPowers のインストールは不要です。
