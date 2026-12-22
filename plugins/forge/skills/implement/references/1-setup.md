@@ -20,7 +20,9 @@ row for every task, resumed or reconciled if one was there before.
    The address is searched for only when it holds nothing but `A-Za-z0-9._:/-` and
    starts with `https://`. Any other shape: alone, ask for the plan path; in the
    chain write a `[blocked]` line (`implement: Step 1`) and stop.
-2. **Find the design.** Use the Grep tool over `docs/forge/specs/` (glob
+2. **Find the design.** When `<run>/local-docs.md` exists (the repository keeps these
+   documents out of git), its `- Design:` and `- Plan:` lines are the two paths: skip the
+   searches here and in sub-step 3. Otherwise use the Grep tool over `docs/forge/specs/` (glob
    `*-design.md`) with the pattern `^- Issue: <address>$`, the `.` of the address
    written `\.`, so that `.../issues/1` does not match `.../issues/12`. One file is
    the design. Several: alone, ask which; in the chain take the one with the latest
@@ -88,7 +90,9 @@ row for every task, resumed or reconciled if one was there before.
    updates the plan in place). In the chain write a `[blocked]` line
    (`implement: Step 1`) and stop. Never guess at a missing line: a task with no
    `Files:` line has no list of files to stage.
-3. **Is the plan what was committed?** The plan's path has only the characters
+3. **Is the plan what was committed?** With `<run>/local-docs.md` it is not meant to be: the
+   version is `local <the 12 characters of its Plan version line>`, there is no `[decide]`
+   line, and neither document is ever staged. Otherwise: the plan's path has only the characters
    `A-Za-z0-9._/-` (Step 0 or the search checked it); put it in single quotes:
 
    ```bash
@@ -168,6 +172,9 @@ row for every task, resumed or reconciled if one was there before.
 A worktree that was made from the default branch does not hold the commits that the
 design and the plan were made in. Check that both files are in `HEAD` (paths in
 single quotes, with the shapes that 1.1 and Step 0 checked):
+
+With `<run>/local-docs.md`, only look whether both files are on disk (one is not: the last case below), and
+leave out the first two commands: these files are not meant to be in `HEAD`.
 
 ```bash
 git cat-file -e 'HEAD:<design path>'
@@ -475,7 +482,7 @@ only if it is 7 to 40 characters of `0-9` and `a-f`).
 1. **No `progress.md`, or one for a different plan.** Write it (layout in `SKILL.md`)
    with a row for every task: `withdrawn` for a task whose heading says so, `pending` for
    the others, `none` in Commit, and the task's `Trace rows:` copied. `Plan` is the plan's
-   path, `Plan at` the SHA or `uncommitted` of 1.2, `Branch` the branch you are on,
+   path, `Plan at` the SHA, `local ...` or `uncommitted` of 1.2, `Branch` the branch you are on,
    `Final review` `not started`, `Updated` the time from `date`. A `progress.md` whose
    `Plan:` is another file belongs to another run: alone, name it and stop; in the chain,
    rename it first to `progress.<YYYYMMDD-HHMMSS from date>.md` (never delete it).

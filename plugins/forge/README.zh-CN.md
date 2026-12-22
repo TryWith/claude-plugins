@@ -77,7 +77,7 @@ flowchart TD
 
 ## 最终批准
 
-forge 会列出测试过的提交、通过和失败的结果、与 Figma 对比的截图，以及尚未解决的事项：
+forge 会显示一份简短的报告，包括结果、需要你决定的事项及建议，以及可以直接发送的回复示例。尚未解决的事项带有以下标签：
 
 | 标签 | 含义 |
 |---|---|
@@ -88,7 +88,7 @@ forge 会列出测试过的提交、通过和失败的结果、与 Figma 对比�
 | `[follow-up]` | 不属于此 Issue 范围的事项 |
 | `[waiting]` | 只有人才能完成的事项 |
 
-确认后回复即可。
+确认后回复即可。如果报告中有失败的项目，批准即表示你也接受这些失败。
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 420}}}%%
@@ -119,7 +119,7 @@ flowchart LR
 
 | 位置 | 内容 | 是否保留 |
 |---|---|---|
-| `docs/forge/specs/`、`docs/forge/plans/` | 设计文档和计划 | 保留（随 PR 一起提交） |
+| `docs/forge/specs/`、`docs/forge/plans/` | 设计文档和计划 | 保留（随 PR 一起提交；如果仓库不用 git 管理这类文档，则仅保留在本地） |
 | GitHub 上的 PR | 需求清单、测试结果、提交状态 `forge/verify` | 保留 |
 | worktree 中的 `.forge/` | 截图、链接列表、复盘 | **不保留。** 不受 git 管理，删除 worktree 时一并删除 |
 

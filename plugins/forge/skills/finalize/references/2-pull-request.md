@@ -95,6 +95,15 @@ git symbolic-ref --short refs/remotes/origin/HEAD
 
 ### Part B: the changed files (Step 2)
 
+When `<run>/local-docs.md` exists, first take its two paths out of git if they are in it (the person asked
+for that at the gate, or the repository's rule was found late). The files stay on disk. Name only the paths
+that the first command prints; when it prints nothing, there is nothing to do:
+
+```bash
+git ls-files -- '<design path>' '<plan path>'
+git rm --cached -- '<each path it printed>'
+```
+
 ```bash
 git -c core.quotepath=false status --porcelain -z -uall --no-renames | tr '\0' '\n'
 ```
@@ -108,6 +117,7 @@ line break in it: that whole path is left out, as the table says. Decide each pa
 | Path | What to do |
 |---|---|
 | its last component is `.env`, or starts with `.env.` (`.env.example`, `.env.sample`, `.env.dist` and `.env.template` are not meant) | **never stage it**, and never open it: it may hold production settings. Name it in the report; in the chain also write a `[decide]` line (`finalize: Step 2 <path>`: left out of the commit; a person stages it if it belongs) |
+| the design or the plan, when `<run>/local-docs.md` exists | with a `D ` line: commit that deletion, as the row on `git rm --cached` below says. Otherwise **never stage it**: it stays out of git. No gate line; say it in the report |
 | the path holds a `"`, a backslash, or a line break (name a path with a line break by the part before the break) | cannot be passed to git safely: leave it out, name it in the report, and in the chain write the same `[decide]` line |
 | a path that has a `??` line **and** a `D ` line (a file removed with `git rm --cached`, still on disk: the user stopped tracking it) | the deletion is the change: it is one path, on the commit list once, from the `D ` line, and never on the add list. The `??` line is the file left on disk, not a new file: adding it would track the file again |
 | in the chain, and none of the following: in the `Files:` of a task of the plan; the design or plan file that Step 0 found; a tracked file whose edit appeared during Step 1 (it is in the status now and not in `<run>/finalize/status-before.txt`, with `M` in a column: a formatter or a fix); a path that you created or deleted yourself as the fix of a failing check (checks.md says which) | this run did not make it, or a check left it behind (a cache, a build output): leave it out, name it, same `[decide]` line |

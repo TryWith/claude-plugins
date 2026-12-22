@@ -66,6 +66,22 @@ read on the last `Verdict:` line, with the run number, and not the one you expec
 
 ## 4.2 Commit it (Step 7)
 
+**When `<run>/local-docs.md` exists** (`/forge:design` wrote it: the repository keeps these documents
+out of git), do not commit the plan. Write the plan's two lines in that file with the file tools, and
+leave its other lines alone: `- Plan: <path>` and `- Plan version: <first 12 characters of
+git hash-object '<path>'> <date -u +%Y-%m-%dT%H:%M:%SZ>` (only when the plan's text changed). Then keep a
+copy of the design this plan was built from, so that a later call can see what changed, and go to 4.3:
+
+```bash
+cp '<design path>' '<run>/design-at-plan.md'
+```
+
+Alone, with no such file, decide it here, the first that holds: `git ls-files -- docs/forge/specs
+docs/forge/plans` prints a path (commit); `git check-ignore '<plan path>' docs/superpowers/specs/x-design.md
+docs/superpowers/plans/x.md` prints a path, or the repository's own rules (`CLAUDE.md`, `AGENTS.md`, the
+contributing document) keep such documents out of git (leave the plan uncommitted and say so); otherwise
+commit. To commit it:
+
 1. **Check the branch.** `<owner>/<repo>` is the run's repository, written with
    letters, digits, `.`, `_` and `-` only. With no run, leave `'<owner>/<repo>'` out
    of the second command: `gh` then uses the checkout's repository.

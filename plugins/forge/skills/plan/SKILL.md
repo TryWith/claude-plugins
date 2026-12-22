@@ -150,7 +150,8 @@ by other forge skills and by the forge hooks, so their names are fixed:
 | `doc-terms.txt` | this skill (scratch file; no other skill reads it) | the names that a task changes, one per line, to search the documents for (`references/1-tasks.md`, 1.4) |
 
 The design document and the plan are not in the run directory. They are
-committed: the design is in `docs/forge/specs/`, the plan goes to
+committed (or only on this machine, when `<run>/local-docs.md` exists: it then holds their paths):
+the design is in `docs/forge/specs/`, the plan goes to
 `docs/forge/plans/` (`references/2-write.md`, 2.1).
 
 ### Alone or in the chain

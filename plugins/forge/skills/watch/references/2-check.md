@@ -70,6 +70,7 @@ rows, prints one JSON line and keeps it in `<state>/ci.json` (3.1 and 3.3 read b
 ```bash
 CHECKS="$(gh pr checks <n> -R '<owner>/<repo>' --json name,state,bucket,link)"
 printf '%s' "$CHECKS" | jq -e 'type == "array"' >/dev/null 2>&1 || CHECKS='[]'
+CHECKS="$(printf '%s' "$CHECKS" | jq -c 'map(select(.name != "forge/verify"))')"
 API_BLOCKED="$(gh api 'repos/<owner>/<repo>/commits/<head>/check-runs' --paginate \
   --jq '.check_runs[]
         | select(.status == "waiting" or .status == "requested" or .conclusion == "action_required")
@@ -93,6 +94,10 @@ printf '%s' "$CHECKS" | jq -c --slurpfile blocked '<state>/blocked.json' --argjs
 (`gh --jq` takes no `--argjson` (cli/cli#10263), so the filter that needs one is a standalone
 `jq`. A PR with no checks at all makes `gh pr checks` print something that is not a JSON array;
 the second line turns that into an empty list, and `total` says 0.)
+
+The third line leaves out `forge/verify`, the commit status that `/forge:verify` sets. It is this
+plugin's own result, not a CI run with a log to read: a `failure` there is a difference the person
+decides on at the gate, and it would otherwise hold the loop at ❌. The evidence check reports it.
 
 Read the line. `fail` holds the failing checks that are neither blocked nor parked; `pending`
 the checks still running (the same exclusions); `blocked` the checks that wait for a person;

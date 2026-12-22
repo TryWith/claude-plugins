@@ -40,7 +40,7 @@ them.
   and, in the chain, `<run>/stage`. (When Step 1 calls `/forge:trace`, that skill
   writes its own files; this skill writes none of them.) It never edits
   `trace.md` or `answers.md`, and it makes no push, PR, comment, or edit of an
-  Issue, Figma or a document. It commits the design document, by name, and
+  Issue, Figma or a document. It commits the design document, by name (or keeps it local where the repository does not want it in git), and
   nothing else. When `/forge:develop` runs the chain, calling it counts as
   approval for commit, push, PR creation and replies to review comments, and
   never for writing back to Figma or a document, or for merging. This skill uses
@@ -136,8 +136,10 @@ by other forge skills and by the forge hooks, so their names are fixed:
 | `answers.md` | `/forge:develop`, after the gate (lines `- <T-, P-, D- or PL- id>: <decision> (user decision <YYYY-MM-DD>)`) | reads it when it exists, and applies each `T-`, `P-` and `D-` line (`references/2-document.md`, 2.1); skips the `PL-` lines, which belong to `/forge:plan`; never writes it. No file means no answers |
 | `gate.md` | every skill | adds and, for its own lines, rewrites lines (format below) |
 
-The design document is not in the run directory. It is committed, and it lives
-in `docs/forge/specs/` (`references/2-document.md`, 2.1).
+The design document is not in the run directory. It lives in `docs/forge/specs/`
+(`references/2-document.md`, 2.1). It is committed, unless the repository keeps such
+documents out of git: then it stays on this machine, and `<run>/local-docs.md` holds its
+path and version (2.6).
 
 ### Alone or in the chain
 

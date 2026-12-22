@@ -23,11 +23,14 @@ in the section it would have filled, never guessed.
   the shape `https://github.com/<owner>/<repo>/issues/<digits>`, with nothing else in
   it. With no trace, use the Issue that Step 0 found (the argument, or the Issue
   that the PR already closes); with none, there is no Issue.
-- **The design**: the file under `docs/forge/specs/` (glob `*-design.md`) that has the
+- With `<run>/local-docs.md`, the design and the plan are the paths on its `- Design:` and `- Plan:`
+  lines. They are not in the repository, so the body does not link them or name their paths: it says in
+  one line that the design was kept on the author's machine.
+- **The design**, otherwise: the file under `docs/forge/specs/` (glob `*-design.md`) that has the
   line `- Issue: <address>`, the address written as it is in the trace and its `.`
   written `\.` in the pattern, so that `/issues/1` does not match `/issues/12`. More
   than one: take the one with the latest date in its name and say so in the report.
-- **The plan**: the file under `docs/forge/plans/` that has the line
+- **The plan**, otherwise: the file under `docs/forge/plans/` that has the line
   ``**Spec:** `<the design's path>` ``.
 - **The diff**: what this branch adds to the base (`<default>` is from 2.1):
 

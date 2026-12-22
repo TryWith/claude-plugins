@@ -121,10 +121,12 @@ language. This skill writes:
 | `approval` | JSON, below. Written only after the person approved, and never read back as a reason to approve | the merge hook (`sha`), retro (`sha`, `at`, `unverifiedAccepted`) |
 | `answers.md` | the person's answers at the gate, one line each, below | design, plan, implement, retro |
 | `gate.md` | the list of what a person must see; every skill adds its own lines. This skill adds only `-- develop:` lines | this skill (the gate), retro |
+| `gate-report.md` | the full gate report (`references/2-gate.md`, 2.2); written again for each gate | the person |
 | `develop/` | this skill's scratch: `log.md`, and the lists of the write-backs (`references/2-gate.md`, 2.6). No other skill reads it | this skill |
 
 It reads, and never writes: `trace.md`, `progress.md`, `rulings.md`, `ledger.md`, `environment.md`,
-`evidence/` (and `evidence/latest`, `evidence/<sha>/result.json`), `watch/`, `finalize/`, `retro.md`.
+`local-docs.md` (written here only when the person asks at the gate for the design and the plan to
+leave the PR, 2.4), `evidence/` (and `evidence/latest`, `evidence/<sha>/result.json`), `watch/`, `finalize/`, `retro.md`.
 
 Defined by another skill, and read or set by this one:
 
@@ -212,11 +214,12 @@ append its log line (`references/3-resume.md`, 3.1) and give the progress report
    still to be called: the PR head is not verified, or its result is not on GitHub.
 7. **Watch, and the way back to verify.** `/forge:watch <pr>`, then the head check; not verified:
    verify and watch again, at most twice (1.7).
-8. **The gate.** `references/2-gate.md`, 2.1 and 2.2. Write `stage` `gate`, report, end the turn. This is
+8. **The gate.** `references/2-gate.md`, 2.1 and 2.2. Write `stage` `gate`, write the full report to
+   `gate-report.md`, give the person the short one, end the turn. This is
    the only place the run waits.
 9. **After the reply.** `references/2-gate.md`, 2.3 to 2.10: a fix request sends the run back to the
    earliest step it concerns (stage back, re-run from there, gate again); an approval is followed, in
-   order, by the status, the ready mark, the write-backs, the links in the PR body, the follow-up
+   order, by the status, the ready mark and the CI it starts, the write-backs, the links in the PR body, the follow-up
    Issues, the data and containers, the merge if the person asked for it, retro, and the removal of
    `active`.
 
@@ -242,11 +245,12 @@ Written by this skill after the person approved the gate in the conversation (2.
 tools:
 
 ```json
-{"sha": "<the 40-hex PR head the person approved>", "at": "<time from date, UTC, ...Z>", "text": "<their approving words>", "unverifiedAccepted": 0}
+{"sha": "<the 40-hex PR head the person approved>", "at": "<time from date, UTC, ...Z>", "text": "<their approving words>", "unverifiedAccepted": 0, "failuresAccepted": 0}
 ```
 
 `text` is the person's words as they wrote them, cut at 500 characters. `unverifiedAccepted` is the
-`unverified` number of the `result.json` of that commit (0 when none). The merge hook lets a merge
+`unverified` number of the `result.json` of that commit (0 when none), `failuresAccepted` its number
+of `fail` entries, which the gate report named. The merge hook lets a merge
 through only while `sha` equals the PR head.
 
 ### `answers.md`

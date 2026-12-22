@@ -12,11 +12,13 @@ Read with the Read and Grep tools, never a shell:
 - **The trace**: `<run>/trace.md`. The rows of the Trace table that are not marked
   `withdrawn` in Notes; the `Shared code touched` table; the Provisional decisions; the
   `- Issue:` line of its header (the Issue address).
-- **The design**: the file under `docs/forge/specs/` (glob `*-design.md`) that has the line
+- With `<run>/local-docs.md`, the design and the plan are the paths on its `- Design:` and
+  `- Plan:` lines.
+- **The design**, otherwise: the file under `docs/forge/specs/` (glob `*-design.md`) that has the line
   `- Issue: <address>` (the address as written in the trace, the `.` of it written `\.` in
   the pattern, so that `/issues/1` does not match `/issues/12`). More than one: take the one
   with the latest date in its name and say so in the report.
-- **The plan**: the file under `docs/forge/plans/` that has the line
+- **The plan**, otherwise: the file under `docs/forge/plans/` that has the line
   ``**Spec:** `<the design's path>` ``.
 
 What each gives:

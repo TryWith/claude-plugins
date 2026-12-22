@@ -156,7 +156,8 @@ these:
 | `evidence/latest`, `evidence/<sha>/result.json` | `/forge:verify` | reads them for the evidence check (below) |
 | `watch/` | this skill | its state and scratch (below); `last-report.md` stays for the next call |
 
-The design (`docs/forge/specs/`) and the plan (`docs/forge/plans/`) are committed in the
+The design (`docs/forge/specs/`) and the plan (`docs/forge/plans/`) are committed (or only on this machine, when `<run>/local-docs.md` exists: it then holds their paths)
+in the
 repository, not in the run directory. `<state>` below is `<run>/watch`.
 
 ### Alone or in the chain

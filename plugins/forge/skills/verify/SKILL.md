@@ -164,7 +164,8 @@ fixed. This skill touches these:
 | `evidence/latest` | this skill | writes the SHA of the commit it verified (below) |
 | `verify.md` | this skill | scratch for this call: `restarts`, `started` and, after a changed tree, the `tree` lines ("The head check"); `/forge:retro` reads the `restarts:` line, and its name stays as written |
 
-The design (`docs/forge/specs/`) and the plan (`docs/forge/plans/`) are committed in the
+The design (`docs/forge/specs/`) and the plan (`docs/forge/plans/`) are committed (or only on this machine, when `<run>/local-docs.md` exists: it then holds their paths)
+in the
 repository, not in the run directory. One more file is read here and written by nobody
 here: `<top>/.forge/devices`, one real-device id per line, which the person who owns the
 test devices writes once (ignored by git, being under `.forge/`). A real device is used

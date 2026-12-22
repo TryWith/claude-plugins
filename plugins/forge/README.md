@@ -77,7 +77,7 @@ If you closed the conversation, it was summarized, or the work stopped, run `/fo
 
 ## Final approval
 
-forge shows you the commit it tested, what passed and failed, screenshots compared with Figma, and a list of open items:
+forge shows you a short report: the result, the decisions you need to make with a recommendation for each, and a suggested reply you can send as it is. Open items are marked with these tags:
 
 | Tag | Meaning |
 |---|---|
@@ -88,7 +88,7 @@ forge shows you the commit it tested, what passed and failed, screenshots compar
 | `[follow-up]` | Something outside the scope of this Issue |
 | `[waiting]` | Something only a person can do |
 
-Check them and reply.
+Check them and reply. If the report lists failures, approving also accepts them.
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 420}}}%%
@@ -119,7 +119,7 @@ On Claude Code, hooks also help prevent unapproved merges while `/forge:develop`
 
 | Location | Contents | Kept? |
 |---|---|---|
-| `docs/forge/specs/`, `docs/forge/plans/` | Design document and plan | Yes, committed with the PR |
+| `docs/forge/specs/`, `docs/forge/plans/` | Design document and plan | Yes, committed with the PR (on your machine only if the repository keeps such documents out of git) |
 | The PR on GitHub | Requirements list, test results, commit status `forge/verify` | Yes |
 | `.forge/` in the worktree | Screenshots, list of links, retrospective | **No.** It is not tracked by git and is deleted with the worktree |
 

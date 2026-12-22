@@ -20,7 +20,8 @@ docs/forge/specs/<date>-<topic>-design.md
   single quotes (2.6).
 - The path has a `specs/` component and ends in `-design.md`, so
   `/forge:review-design` types it as a spec without asking.
-- **An earlier document for this Issue.** Once `trace.md` exists (Step 1), look in
+- **An earlier document for this Issue.** If `<run>/local-docs.md` exists (2.6), the
+  file on its `- Design:` line is it. Otherwise, once `trace.md` exists (Step 1), look in
   `docs/forge/specs/` for a `*-design.md` file whose `- Issue:` line holds the
   Issue address from the trace. Use the Grep tool with that address as a fixed
   string, not a shell command. If there is one, update that file in place: keep
@@ -62,7 +63,7 @@ docs/forge/specs/<date>-<topic>-design.md
   from the changed rows only**: search the document for every place that cites a
   changed ID (the Grep tool), change those places and what depends on them, and
   leave the rest as it is. Then the checks of 2.4, the review of 2.5 and the
-  commit of 2.6, which is an update.
+  commit of 2.6 (or its new version line in `local-docs.md`), which is an update.
 - Write the document with the Write and Edit tools. The directory is created by
   the first write.
 
@@ -463,7 +464,45 @@ section 10 lists it. Do not run a fourth time, and do not report the document as
 ready. Report the verdict you read on the last `Verdict:` line, with the run
 number, and not the one you expect.
 
-## 2.6 Commit it (Step 7)
+## 2.6 Commit it, or keep it local (Step 7)
+
+**First decide whether the repository wants such a document in git.** It is a working
+document, and some repositories keep those out. Take the first that holds:
+
+1. `<run>/local-docs.md` exists: **local** (decided before, or the person asked for it).
+2. `git ls-files -- docs/forge/specs docs/forge/plans` prints a path: **commit** (the
+   repository already holds such documents).
+3. git ignores this kind of file: one of these prints a path. The second and third are
+   where another tool puts the same kind of document:
+
+   ```bash
+   git check-ignore 'docs/forge/specs/<date>-<topic>-design.md' docs/superpowers/specs/x-design.md docs/superpowers/plans/x.md
+   ```
+
+   **Local.**
+4. The repository's own rules (`CLAUDE.md`, `AGENTS.md`, the contributing document) say
+   that design or plan documents are not committed: **local**.
+5. Otherwise: **commit**.
+
+**Local**: do not commit the file, do not change `.gitignore`, and skip the rest of 2.6.
+Write `<run>/local-docs.md` with the file tools, keeping the plan's lines when they are there:
+
+```
+- Why: <the rule that was found, with the file it is in>
+- Design: <path>
+- Design version: <first 12 characters of git hash-object '<path>'> <date -u +%Y-%m-%dT%H:%M:%SZ>
+- Plan: <path>
+- Plan version: <the same two values, for the plan>
+```
+
+This skill writes the first three lines, `/forge:plan` the last two. READ BY plan, implement,
+finalize, verify, watch, retro and develop: the file exists only when the documents stay out of git,
+and it is where those skills get the paths (a search tool may skip a file that git ignores). The
+labels stay as written, in every language. A version line changes only when the document's text has
+changed. Say in the report that the document stays on this machine and goes with the worktree. It
+needs no `gate.md` line: it follows the repository's rule.
+
+**Commit:**
 
 1. **Check the branch.** `<owner>/<repo>` is the run's repository (Step 0), written
    with letters, digits, `.`, `_` and `-` only:

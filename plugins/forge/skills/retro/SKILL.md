@@ -153,7 +153,8 @@ run's records and changes none of them but its own lines of `gate.md`:
 | `gate.md` | every skill | reads it, and adds and rewrites its own lines (format below) |
 | `retro.md`, `retro/` | this skill | writes them (`references/3-report.md`; the state below) |
 
-The design (`docs/forge/specs/`) and the plan (`docs/forge/plans/`) are committed in the repository,
+The design (`docs/forge/specs/`) and the plan (`docs/forge/plans/`) are committed (or only on this machine, when `<run>/local-docs.md` exists: it then holds their paths)
+in the repository,
 not in the run directory. `<state>` below is `<run>/retro`.
 
 ### Alone or in the chain
@@ -361,7 +362,7 @@ Each is defined where it is used, with what reads it. They stay as written, in e
 | `not counted` | `references/2-analyze.md` (2.1) | people |
 | `active` (the key `pr`) and `stage` (its first word, `retro` in the chain) | the guard (`hooks/forge-guard.mjs`); `/forge:develop` writes `retro` | this skill (reads both, writes neither). The Stop hook acts on `verify`, `watch` and `gate` only, so with `retro` it lets the turn end |
 | `status`, `unverified` and the `result` of each entry in `result.json`; the `evidence/latest` SHA | `/forge:verify` | this skill |
-| the lines of `answers.md`; the keys of `approval` (`sha`, `at`, `unverifiedAccepted`) | `/forge:develop`; `/forge:design` and `/forge:plan` define the line | this skill |
+| the lines of `answers.md`; the keys of `approval` (`sha`, `at`, `unverifiedAccepted`, `failuresAccepted`) | `/forge:develop`; `/forge:design` and `/forge:plan` define the line | this skill |
 | the headings and markers of the PR body (`forge:finalize`, `forge:verify`, `Differences from the design`, `Unopened links`, ...) | `/forge:finalize` (`references/3-body.md`, 3.4) | this skill (1.3, 2.1) |
 | the rows of `asked.tsv` (id, a tab, the reply id or `-`, a tab, the head) | `/forge:watch` | this skill |
 | the file names `task-<n>-findings-<k>.md`, `final-findings.md`, `task-<n>-sendbacks.md`, `lessons.md`, `minor.md`; one heading to a finding in a findings file; the lines `send-back: <what was missing>` and `re-send: <why>` (two different things, counted apart), `- Task <n>: ...` and `[minor] ...`; the heading `Task <n>` in `minor.md` | `/forge:implement` (`references/2-implementer-prompt.md` 2.4, `references/3-reviewer-prompt.md` 3.4, `references/4-final-review.md` 4.4) | this skill |

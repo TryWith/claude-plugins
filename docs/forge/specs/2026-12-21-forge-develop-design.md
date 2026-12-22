@@ -330,7 +330,7 @@ The flow in watch that replies to the thread and then resolves it (lines 453 and
 
 | Kind | Where | Committed |
 |---|---|---|
-| Design and plan documents | `docs/forge/specs/`, `docs/forge/plans/` | Yes (they go into the PR) |
+| Design and plan documents | `docs/forge/specs/`, `docs/forge/plans/` | Yes (they go into the PR), unless the repository keeps such documents out of git (chapter 17, L2) |
 | Trace table, records, screenshots, progress, gate list, retrospective | `.forge/develop/<owner>/<repo>/<Issue>/` | No. `.forge/.gitignore` (whose content is `*`) keeps `git add` from picking them up (the same way as `review-pr`) |
 | PR body, `forge/verify`, replies to review comments, the retrospective comment | GitHub | — |
 | Writing back what was decided | Figma, Outline and so on | Only after the approval at the gate |
@@ -438,7 +438,7 @@ We checked the 87 post-mortem items of the 2 StoreBuddy sessions against this de
 | G1 | When shared components or reused code are changed or deleted, find every place that uses them, and put them in the trace table, the scope of verification, and the impact section of the PR body. Do not answer about the impact before looking | trace, plan, implement (reviewer), verify, finalize |
 | G2 | Do not dismiss a difference or a doubt yourself as "out of scope", "it was already like that" or "it is a shared component". Add all of them to `gate.md`. For things outside the scope, hand over at the gate where to follow them up (a draft Issue). The Issue is created after approval | All of them, the gate of develop |
 | G3 | Writing back to documents: before rewriting, make a list of the hits, split into "replace / same word but a different thing / quote of an old sentence". After writing, check the display on screen (a screenshot for Figma, and whether the embed is displayed for Outline). Also look for other documents that say the same thing, and fix them | The write back in develop |
-| G4 | Before the first push, run every CI-equivalent check locally. Create the PR as a draft. Change it to "ready for review" when verify is `success`, or after approval at the gate. The whole verification also runs before that push (chapter 15 Q5) | finalize, verify, develop |
+| G4 | Before the first push, run every CI-equivalent check locally. Create the PR as a draft. Change it to "ready for review" when verify is `success`, or after approval at the gate (also when a failure was accepted: chapter 17, L1). The whole verification also runs before that push (chapter 15 Q5) | finalize, verify, develop |
 | G5 | Check that a test really fails. Write in the record that it fails on the code before the fix, and that it fails when the protecting mechanism (a lock and so on) is removed | implement (implementer and reviewer) |
 | G6 | How to check: try to reproduce in the environment where it happened (the browser type and so on). Write the limits of how the check was done (replaced network calls, only the in-app browser, and so on) in the record and in the PR body. Check first whether the verification steps written in the plan can be executed | verify, plan |
 | G7 | A ledger of the environment and data, `<run>/ledger.md`: when main is merged in, rebuild the environment (migrations and so on). Write the data and containers that were created, changed or deleted, together with the values before the change. When it ends, say at the gate whether to restore them or keep them | implement, verify, develop |
@@ -447,3 +447,14 @@ We checked the 87 post-mortem items of the 2 StoreBuddy sessions against this de
 | G10 | Add a "transition" column to the trace table (screen × state × action × permission × transition). Make the combinations of data states (published state × save, delete × reference, and so on) items to check in the design and in review-design | trace, design, review-design |
 | G11 | Put what was learned in the earlier task (the points the review corrected) into the next task's instructions. When touching a file that is not in the instructions, write the reason in `rulings.md` | implement |
 | G12 | Rules for reports: when asking someone to choose, write out what each option means. When changing course, say that the earlier proposal is withdrawn. When a watch times out, do not repeat the same report; write only what changed. retro gives its numbers after reading all the records | All of them, watch, retro |
+
+## 17. What was changed after the first live run (L1–L4)
+
+The first run on a real Issue (StoreBuddy, 2026-12-22) went from the Issue to the gate without a question. Besides the order of verification and PR (chapter 15 Q5), it showed four things to change. The user asked for all four.
+
+| L | What happened | What changed |
+|---|---|---|
+| L1 | One entry failed because the design and Figma disagree about an older display. The PR had to stay a draft on `failure`, and that repository runs no CI on a draft, so nothing could move the PR on | Approving a report that names failures accepts them. The PR becomes ready, `forge/verify` stays `failure`, and develop reads the CI that starts then before it does anything else. A CI that fails leads back to watch and to a new gate; nothing is merged on a CI that failed or is unfinished |
+| L2 | The design and the plan were committed in a repository that keeps the same kind of document out of git | design looks at what git ignores and at the repository's rules first. Where such documents are kept out, they stay on the machine and `<run>/local-docs.md` holds their paths and versions. At the gate a person can also ask to take them out of the PR |
+| L3 | 2 of the 7 "unverified" lines had been settled by verify, and 2 were the same item | The gate sorts the lines into open, settled (with the proof), repeated and out of date. None is dropped |
+| L4 | The report was long, and the two decisions that mattered stood next to dozens of details | The conversation gets a short report: the result, at most five decisions with a recommendation, what was not checked, and a reply that can be sent as it is. Everything else is in `<run>/gate-report.md` |

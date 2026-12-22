@@ -134,7 +134,8 @@ The other forge skills and the forge hooks read these files by name. This skill 
 | `finalize/` | this skill | scratch for this call (below); no other skill reads it |
 
 The design (`docs/forge/specs/`) and the plan (`docs/forge/plans/`) are committed in the
-repository, not in the run directory.
+repository (or only on this machine, when `<run>/local-docs.md` exists: it then holds their paths), not in
+the run directory.
 
 ### Alone or in the chain
 
@@ -297,7 +298,9 @@ Part A of 2.1 in `references/2-pull-request.md`, which sub-step 0.9 reads early)
       printf 'finalize\n' > '<run>/stage'
       ```
 
-   8. **Find the design and the plan** (each may be missing; say so, never guess). The Issue
+   8. **Find the design and the plan** (each may be missing; say so, never guess). When
+      `<run>/local-docs.md` exists, its `- Design:` and `- Plan:` lines are the paths, and these
+      files are never committed. Otherwise search. The Issue
       address is the `- Issue:` line of `<run>/trace.md`, read with the Read tool; with no trace,
       the Issue address of the argument or of the PR (sub-step 6). Use it only if it has nothing
       but `A-Za-z0-9._:/-` and starts with `https://`. The design is the file under

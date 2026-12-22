@@ -64,14 +64,14 @@ Each worktree can have one run in progress at a time. If another run is in progr
 
 ## Final approval
 
-This is the only point where `/forge:develop` waits for your reply. It comes before the merge. forge shows you:
+This is the only point where `/forge:develop` waits for your reply. It comes before the merge. forge first shows a short report: the result, the decisions you need to make with a recommendation for each, what could not be checked, and a suggested reply you can send as it is. The full report is saved as `gate-report.md` in the run's folder. It contains:
 
 - The SHA of the commit it tested, which is the latest commit of the PR, and the state of `forge/verify` on it.
 - How many items passed, failed or could not be checked, and the screenshots compared with Figma.
-- Every item in `gate.md`, grouped by tag: `[decide]` (a provisional decision made for you), `[unopened]` (a link that could not be opened), `[unverified]` (something that could not be checked), `[blocked]` (an action that was denied), `[follow-up]` (something outside the scope of this Issue, with a suggested Issue title) and `[waiting]` (something only a person can do).
+- Every item in `gate.md`, grouped by tag. Repeated items, and items that a later step resolved, are listed separately: `[decide]` (a provisional decision made for you), `[unopened]` (a link that could not be opened), `[unverified]` (something that could not be checked), `[blocked]` (an action that was denied), `[follow-up]` (something outside the scope of this Issue, with a suggested Issue title) and `[waiting]` (something only a person can do).
 - The data and containers it created, changed or deleted, with their previous values.
 
-Reply in the conversation. If you **approve**, forge sets `forge/verify` to `success` if you accepted the unchecked items (a `failure` does not change), marks the PR ready for review (not if the status is `failure`), updates Figma or the documents with the decisions, creates the Issues you selected, restores the data you selected, and runs `/forge:retro`. If you **request changes**, it starts again from the earliest step affected and then asks for your final approval again.
+Reply in the conversation. If you **approve**, forge sets `forge/verify` to `success` if you accepted the unchecked items (a `failure` does not change), marks the PR ready for review, waits for the CI that starts then, updates Figma or the documents with the decisions, creates the Issues you selected, restores the data you selected, and runs `/forge:retro`. If the report lists failures, approving also accepts them, and the PR still becomes ready for review. If CI then fails, forge fixes what it can and asks for your approval again. To keep the PR a draft, say so in your reply. If you **request changes**, it starts again from the earliest step affected and then asks for your final approval again.
 
 **forge does not merge unless you tell it to.** To merge, name the method (squash, merge or rebase) at the final approval. `/forge:develop` then runs `gh pr merge` once, on the commit you approved. If new commits were added to the PR after your approval, it does not merge and asks you to approve again. Run `/forge:retro` again after the merge to bring its comment up to date.
 
@@ -83,7 +83,7 @@ The main files, by location:
 
 | Location | Contents | Tracked by git |
 |---|---|---|
-| `docs/forge/specs/`, `docs/forge/plans/` | Design document and plan | Yes, committed with the PR |
+| `docs/forge/specs/`, `docs/forge/plans/` | Design document and plan | Yes, committed with the PR. If the repository keeps such working documents out of git, they stay on your machine |
 | `.forge/develop/<owner>/<repo>/<key>/` in the worktree | `trace.md` (list of links, provisional decisions, requirements list), `gate.md`, `rulings.md`, `progress.md`, `ledger.md`, `evidence/<SHA>/` (screenshots, comparison with Figma, results), `retro.md`, and the files that track progress (`active`, `stage`, `approval`, `answers.md`) | No (`.forge/.gitignore` contains `*`) |
 | GitHub | The commit status `forge/verify`; the PR description (requirements list, shared code changed, differences from the design, what the PR does not change, links that could not be opened, test results); replies to review comments; a comment by `/forge:watch` on reviews that request changes; a comment listing the review findings `/forge:finalize` postponed, if any; one retrospective comment with only the counts | — |
 | Figma, Outline, other documents | Decisions added to them | Only after the final approval, when you ask |

@@ -64,14 +64,14 @@
 
 ## 最终批准
 
-`/forge:develop` 只在合并前的这一处等待你回复。它会列出：
+`/forge:develop` 只在合并前的这一处等待你回复。它会先显示一份简短的报告：结果、需要你决定的事项及建议、未能验证的内容，以及可以直接发送的回复示例。完整报告以 `gate-report.md` 保存在工作记录目录中，内容如下：
 
 - 测试过的提交的 SHA（即 PR 的最新提交），以及该提交上 `forge/verify` 的状态。
 - 通过、失败和未能验证的数量，以及与 Figma 对比的截图。
-- `gate.md` 中的所有事项，按标签分组：`[decide]`（替你做出的临时决定）、`[unopened]`（无法打开的链接）、`[unverified]`（未能验证的内容）、`[blocked]`（被拒绝的操作）、`[follow-up]`（不属于此 Issue 范围的事项，附建议的 Issue 标题）、`[waiting]`（只有人才能完成的事项）。
+- `gate.md` 中的所有事项，按标签分组；重复的事项和已在后续步骤中解决的事项会单独列出：`[decide]`（替你做出的临时决定）、`[unopened]`（无法打开的链接）、`[unverified]`（未能验证的内容）、`[blocked]`（被拒绝的操作）、`[follow-up]`（不属于此 Issue 范围的事项，附建议的 Issue 标题）、`[waiting]`（只有人才能完成的事项）。
 - 工作中创建、修改或删除的数据和容器，以及更改前的值。
 
-请在对话中回复。**批准**后，forge 会：如果你接受了未验证的事项，将 `forge/verify` 设为 `success`（`failure` 不会改变）；将 PR 设为可评审（状态为 `failure` 时除外）；把决定更新到 Figma 或文档；创建你选定的 Issue；还原你选定的数据；最后运行 `/forge:retro`。**要求修改**时，会从受影响的最早步骤重新开始，然后再次请求最终批准。
+请在对话中回复。**批准**后，forge 会：如果你接受了未验证的事项，将 `forge/verify` 设为 `success`（`failure` 不会改变）；将 PR 设为可评审，并等待随后启动的 CI 的结果；把决定更新到 Figma 或文档；创建你选定的 Issue；还原你选定的数据；最后运行 `/forge:retro`。如果报告中有失败的项目，批准即表示你也接受这些失败，PR 仍会设为可评审。如果随后的 CI 失败，forge 会修复能修复的问题，并再次请求你批准。如果希望 PR 保持草稿状态，请在回复中说明。**要求修改**时，会从受影响的最早步骤重新开始，然后再次请求最终批准。
 
 **没有你的指示，forge 不会合并。** 如需合并，请在最终批准时指定方式（squash、merge 或 rebase）。`/forge:develop` 会对你批准的提交运行一次 `gh pr merge`。如果批准后 PR 有新的提交，它不会合并，而是请你重新批准。合并后再次运行 `/forge:retro`，可以更新复盘评论。
 
@@ -83,7 +83,7 @@
 
 | 保存位置 | 内容 | 是否由 git 管理 |
 |---|---|---|
-| `docs/forge/specs/`、`docs/forge/plans/` | 设计文档和计划 | 是（随 PR 一起提交） |
+| `docs/forge/specs/`、`docs/forge/plans/` | 设计文档和计划 | 是（随 PR 一起提交）。如果仓库不用 git 管理这类工作文档，则只保留在本地 |
 | worktree 中的 `.forge/develop/<owner>/<repo>/<key>/` | `trace.md`（链接列表、临时决定、需求清单）、`gate.md`、`rulings.md`、`progress.md`、`ledger.md`、`evidence/<SHA>/`（截图、与 Figma 的对比、测试结果）、`retro.md`，以及用于记录进度的文件（`active`、`stage`、`approval`、`answers.md`） | 否（`.forge/.gitignore` 的内容为 `*`） |
 | GitHub | 提交状态 `forge/verify`、PR 描述（需求清单、修改的共用代码、与设计的差异、此 PR 不修改的内容、无法打开的链接、测试结果）、对评审评论的回复、`/forge:watch` 对要求修改的评审所发的评论、`/forge:finalize` 列出暂不处理的评审意见的评论（仅在有此类意见时），以及一条只包含数量的复盘评论 | — |
 | Figma、Outline、其他文档 | 更新到其中的决定 | 仅在最终批准之后、你提出要求时 |

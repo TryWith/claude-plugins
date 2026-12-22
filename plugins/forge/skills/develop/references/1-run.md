@@ -197,6 +197,11 @@ printf '<stage>\n' > '<run>/stage'
 
 Notes that go with the table:
 
+- **`<run>/local-docs.md` exists:** the repository keeps the design and the plan out of git, so rows 2
+  and 3 are not judged by a commit. Design is done when the file on the `- Design:` line exists and holds
+  the `- Issue:` line, plan when the file on the `- Plan:` line exists and holds the `**Spec:**` line.
+  Wherever a fix pass asks for a commit of the document after the last gate, the time on its
+  `- Design version:` or `- Plan version:` line must be after the time of the last `gate` line instead.
 - `<gate sha>` is the SHA of the last `gate` line of `<run>/develop/log.md`. A **fix pass** is the stretch
   after a `back` line and before the next `gate` line; the **target** is the step named by the last
   `back` line (3.1 of `references/3-resume.md`). Only in a fix pass is a new commit required, and only

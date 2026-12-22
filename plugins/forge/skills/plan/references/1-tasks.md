@@ -19,8 +19,9 @@ here. Step 5 (`references/2-write.md`) writes them down.
    The address is searched for in sub-step 2 only when it holds nothing but
    `A-Za-z0-9._:/-` and starts with `https://`. Any other shape: alone, ask for the
    design path; in the chain write a `[blocked]` line (`plan: Step 1`) and stop.
-2. **Find the design.** Alone with a design path, use it and skip the search.
-   Otherwise use the Grep tool over `docs/forge/specs/` (glob `*-design.md`) with
+2. **Find the design.** Alone with a design path, use it and skip the search. When
+   `<run>/local-docs.md` exists, the design is the path on its `- Design:` line (the
+   repository keeps these documents out of git): skip the search too. Otherwise use the Grep tool over `docs/forge/specs/` (glob `*-design.md`) with
    the pattern `^- Issue: <address>$`, the `.` of the address written `\.`: the
    whole header line has to be the address, so that `.../issues/1` does not match
    `.../issues/12`.
@@ -76,9 +77,12 @@ here. Step 5 (`references/2-write.md`) writes them down.
    ```
 
    The first prints the short SHA. If the second prints anything, or the first
-   prints nothing (the file is not committed), the version is `uncommitted`. It
+   prints nothing (the file is not committed), the version is `uncommitted`. With
+   `<run>/local-docs.md`, do not ask git: the version is `local <the 12 characters of its
+   Design version line>`. It
    goes in the plan's header (`**Spec at:**`, 2.1).
-7. **An earlier plan for this design.** Use the Grep tool, fixed string, with the
+7. **An earlier plan for this design.** With `<run>/local-docs.md`, it is the file on the
+   `- Plan:` line (none: the plan is new). Otherwise use the Grep tool, fixed string, with the
    design path over `docs/forge/plans/`, and look at the lines that start
    `**Spec:**`. If one file names it, that plan is updated in place (1.3, "When a
    plan already exists"). If none does, the plan is a new file (2.1).
@@ -260,7 +264,9 @@ rebuild only the tasks that touch a changed row.
    and nothing changed), so that the caller can tell why no commit was made.
 2. **Find the design rows that changed:** the `T-`, `P-` and `D-` IDs on the lines
    of `answers.md`, and the rows of the design that differ from the version the plan
-   was built from. Read the version from the plan's `**Spec at:**` line: if it is
+   was built from. With `<run>/local-docs.md`, whatever `**Spec at:**` says, compare the design with
+   the copy that was kept: `diff '<run>/design-at-plan.md' '<design path>'` (no copy: every row
+   changed). Otherwise read the version from the plan's `**Spec at:**` line: if it is
    a short SHA (`0-9a-f`, 7 to 40 characters) that git knows, run `git diff '<short
    SHA>' -- '<design path>'` (the path from 1.1, sub-step 3) and read which rows of
    sections 3 to 11 the diff touches. If it says `uncommitted`, or the SHA is not

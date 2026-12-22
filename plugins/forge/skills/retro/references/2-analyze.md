@@ -91,7 +91,7 @@ jq '[.checks[], .screens[] | select(.result == "unverified")] | length' '<run>/e
 jq -r '.status, .unverified' '<run>/evidence/<sha>/result.json'
 ```
 
-Also: the `[unverified]` lines of `gate.md` by skill (below), and `unverifiedAccepted` of `approval`
+Also: the `[unverified]` lines of `gate.md` by skill (below), and `unverifiedAccepted` and `failuresAccepted` of `approval`
 (whether the person approved with unverified items).
 
 **C4. Provisional decisions that the gate overturned** (R1, R2, R3, R5, R9; H2 when those are

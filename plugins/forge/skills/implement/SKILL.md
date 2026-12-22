@@ -146,8 +146,8 @@ read these files by name. This skill only reads `active`, `trace.md` and
 | `tasks/` | scratch: briefs, records, reports, diffs, findings, `lessons.md`, `minor.md`, the final review's files (`references/2-implementer-prompt.md`, `3-reviewer-prompt.md`, `4-final-review.md`); `/forge:retro` reads only `task-<n>-findings-<k>.md` and `final-findings.md` (one heading to a finding), `task-<n>-sendbacks.md` (the lines `send-back: <what was missing>` and `re-send: <why>`, two different things, each capped at two: see **send-back** and **re-send** in the loop below), `lessons.md` (the lines `- Task <n>: ...`) and `minor.md` (the heading `Task <n>`, then `[minor]` lines), and these names and literals stay as written; no other skill reads it |
 | `environment.md` | scratch: how to run the checks here and what is running (`references/1-setup.md`, 1.5) |
 
-The plan and the design are not in the run directory. They are committed, in
-`docs/forge/plans/` and `docs/forge/specs/`.
+The plan and the design are not in the run directory. They are in `docs/forge/plans/` and
+`docs/forge/specs/`, committed (or only on this machine, when `<run>/local-docs.md` exists: it then holds their paths).
 
 ### Alone or in the chain
 
@@ -267,7 +267,7 @@ moment an item is known.
 ```
 # Progress: <the plan's title>
 - Plan: <the plan's path>
-- Plan at: <short SHA of the plan's last commit, or uncommitted>
+- Plan at: <short SHA of the plan's last commit, local <12 characters>, or uncommitted>
 - Branch: <the work branch>
 - Final review: not started
 - Updated: <time from `date`>
@@ -349,7 +349,7 @@ another skill's line, and never writes `[waiting]`. It writes:
 | the plan's text and the code or the design disagree, and the task followed the design or the repository | `[decide]` | both statements in plain words, and which one the task follows; `implement: Task <n>` |
 | the reviewer found uses of a changed part that the plan's check scope did not list | `[decide]` | the part, the uses, and how each was checked; `implement: Task <n> check scope` |
 | a task was withdrawn after it had been committed | `[decide]` | the task, its commit, and that the commit stays on the branch; `implement: Task <n>` |
-| the plan or the design is not committed, or the plan was edited after its commit | `[decide]` | which file and what differs; `implement: Step 1` |
+| the plan or the design is not committed (and there is no `local-docs.md`), or the plan was edited after its commit | `[decide]` | which file and what differs; `implement: Step 1` |
 | findings still open after the third fix round, or after the final wave, that do not stop a row or a check | `[decide]` | one line for each finding in plain words; `implement: Task <n> round 3` or `implement: final review` |
 | a check that cannot run here, or a row of the trace whose source was not read (so a Figma value could not be compared) | `[unverified]` | the check or row, why, and what preparation is missing; `implement: Task <n> check <name>` |
 | a claim of a subagent that could not be confirmed (a record that is missing, a result that did not repeat) | `[unverified]` | what was claimed and what was missing; `implement: Task <n>` |
