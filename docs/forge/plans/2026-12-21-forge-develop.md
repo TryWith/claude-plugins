@@ -8,7 +8,7 @@
 
 **Tech Stack:** Markdown skills, Node.js (no dependencies, `node:test`), the `gh` CLI, Claude Code plugin hooks.
 
-**Spec:** [docs/forge/specs/2026-12-21-forge-develop-design.md](../specs/2026-12-21-forge-develop-design.md) (flow diagram: [forge-develop-flow.drawio](../specs/forge-develop-flow.drawio))
+**Spec:** `docs/forge/specs/2026-12-21-forge-develop-design.md` ([open](../specs/2026-12-21-forge-develop-design.md); flow diagram: [forge-develop-flow.drawio](../specs/forge-develop-flow.drawio))
 
 ## Global Constraints
 
