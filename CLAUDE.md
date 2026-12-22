@@ -141,7 +141,7 @@ When editing skill files:
 
 ### READMEs: English by default, one file per language
 
-The repository's default language is English. Each README is three files: `README.md` (English), `README.ja.md` (Japanese) and `README.zh-CN.md` (Chinese), at the repository root and in each plugin directory. Each file opens with the same language switcher, linking the other two by relative path. When adding or modifying user-facing docs, update **all three** files — do not let them drift out of sync. A link into a README section points at the file in the same language (`../../README.ja.md#エージェントごとに動くもの`, not `../../README.md#...`).
+The repository's default language is English. Each README is three files: `README.md` (English), `README.ja.md` (Japanese) and `README.zh-CN.md` (Chinese), at the repository root and in each plugin directory. forge's README is the short entry page; its details live in `plugins/forge/docs/guide.md`, `guide.ja.md` and `guide.zh-CN.md`, under the same rules. Each file opens with the same language switcher, linking the other two by relative path. When adding or modifying user-facing docs, update **all three** files — do not let them drift out of sync. A link into a README section points at the file in the same language (`../../README.ja.md#エージェントごとに動くもの`, not `../../README.md#...`).
 
 ## License
 
