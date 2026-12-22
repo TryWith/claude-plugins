@@ -72,7 +72,7 @@ and put that in `targets.md`.
 
 The listing commands of this step (`adb devices`, `adb devices -l`, `xcrun devicectl list
 devices`) are run whatever is attached, and are used only to read ids, models and states.
-No other command is run on a device that is not listed. Every other command that names a
+No other command is run on a real device that is not listed. Every other command that names a
 device (`adb -s`, `xcrun devicectl device ...`, Appium) is run only on an emulator or a
 simulator, or on a device whose id `.forge/devices` lists (3.3).
 

@@ -1,7 +1,7 @@
 # forge: Design for the Skills That Take an Issue Through to a PR and a Retrospective
 
 - Date: 2026-12-21
-- Status: implemented in forge 3.0.0
+- Status: implemented in forge 3.0.0 (not yet run end to end)
 - Target: `plugins/forge` (the plugin stays named `forge`; the marketplace is `trywith-dev`)
 - Diagram of the whole flow: [forge-develop-flow.drawio](forge-develop-flow.drawio)
 - Upstream used as reference: SuperPowers (obra/superpowers) **v7.1.0** (GitHub tag v7.1.0, MIT License). I read the v7.1.0 source, not the 7.0.2 in the local cache.

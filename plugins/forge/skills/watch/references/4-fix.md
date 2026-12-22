@@ -300,7 +300,8 @@ the repository passes through a shell.
 
    An empty commit list means the fix changed nothing: it did not fix the item; treat it as one
    you cannot fix (4.2). An empty add list is never given to git (it adds nothing and prints a
-   hint to use the whole-tree form): skip the `git add` and commit.
+   hint to use the whole-tree form): skip the `git add` only; the check and the commit still
+   run.
 4. **The message**, written to `<state>/message.txt` with the file tools. The subject says what
    the fix does, in your own words, in one line, in the repository's style: read `git log
    --format=%s -20` and take its language, a Conventional Commits type (`fix`, ...) only if the

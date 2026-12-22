@@ -147,8 +147,8 @@ variables do not carry over from one command to the next.
 5. **Every path is real.** The paths on the `Files:` lines go in through a quoted
    here document, one per line, each after the word `modify`, `delete` or `create`.
    The quoted delimiter keeps them literal, and the word in front means no line can
-   be the delimiter. A `modify` or `delete` path must exist; a `create` path must
-   not. A `modify` path that is absent must be a `create` path of an earlier task
+   be the delimiter. A `modify` or `delete` path must exist and be a file, not a
+   directory; a `create` path must not exist. A `modify` path that is absent must be a `create` path of an earlier task
    (the line says `CHECK`: read it). A `create` path that exists is expected only
    when the work was already built (a re-run after implementation began):
 
@@ -158,7 +158,7 @@ variables do not carry over from one command to the next.
      [ -n "$line" ] || continue
      kind="${line%% *}"
      p="${line#* }"
-     if [ -e "$p" ]; then state=exists; else state=absent; fi
+     if [ -d "$p" ]; then state=directory; elif [ -e "$p" ]; then state=exists; else state=absent; fi
      case "$kind:$state" in
        modify:exists|delete:exists|create:absent) printf 'ok      %s %s\n' "$kind" "$p" ;;
        *) printf 'CHECK   %s %s (%s)\n' "$kind" "$p" "$state" ;;

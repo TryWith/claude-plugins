@@ -134,7 +134,8 @@ Grep, Glob and Read tools, and for several names a file with one name on each li
 what is stored or what is refused, a `[decide]` line) or, if the plan cannot be carried
 out as it stands, a `[blocked]` line and the task set to `blocked`.
 
-1. **Paths.** Each `Modify:` and `Delete:` path exists. Each `Create:` path does not
+1. **Paths.** Each `Modify:` and `Delete:` path exists and is a file (a directory under
+   `Delete:` is blocked here, before any work: the commit removes files only). Each `Create:` path does not
    (if it does, the plan's picture of the code is old: the implementer changes the
    file, and a ruling says so). The directory of each `Create:` path exists or is
    created by the task. No path is absolute, has a `..` component, or holds a `'`, a
