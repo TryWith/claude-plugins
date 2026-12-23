@@ -49,7 +49,8 @@ Figma, on each of its targets, per component, not per screen.
 
 `<run>/evidence/<sha>/` now holds `checklist.md` (2.2), `targets.md` (1.5, 3.2, 3.6), `logs/`,
 `screens/`, and `figma.md`. Write `result.json` there with the file tools, from `checklist.md`. The key
-names and the values below stay exactly as written, in every language:
+names and the values below stay exactly as written, in every language. READ BY `/forge:develop` (the gate
+shows its counts and lists) and `/forge:retro` (counts):
 
 ```json
 {
@@ -83,7 +84,7 @@ names and the values below stay exactly as written, in every language:
   "result": "unverified", "reason": "no check could be found"}`, so that it is `pending`.
 - `limits`: every sentence you collected (2.1, 2.3, 2.5, 2.7, 3.5, 4.1).
 
-**After a changed tree** (`SKILL.md`, "The head check"), without trying anything more: a real `fail`
+**After a changed tree** (`restart.md`), without trying anything more: a real `fail`
 stays `fail`. Every `pass`, every item that has not run and every screen and target not tried becomes
 `unverified`, with the reason `a check rewrote tracked files: <paths>`, so the status is `failure` or
 `pending`. `result.json` must still be complete: an entry for every row of `checklist.md`, and for
@@ -113,7 +114,9 @@ that is not `n/a` appears exactly once, with the same result); open two screensh
 two screens) that you recorded as `pass`, and look at them again against their trace rows; and check
 that no `pass` row lacks its evidence file. Correct what you find, and run `recount` again.
 
-Then write `<run>/evidence/latest`: the 40-hex `<sha>` of this result and a newline, with the
+`<run>/evidence/latest` is READ BY the forge hooks and by `check-head` (`hooks/forge-guard.mjs`): the Stop
+hook stops a report of "done" when it differs from the PR head. Now that `result.json` is complete,
+write it: the 40-hex `<sha>` of this result and a newline, with the
 Write tool, and only now that `recount` has passed on `<run>/evidence/<sha>/result.json`. Never
 write a SHA there whose `result.json` is not complete.
 

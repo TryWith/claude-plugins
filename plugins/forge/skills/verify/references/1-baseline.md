@@ -171,5 +171,4 @@ mkdir -p '<run>/evidence/<sha>/screens' '<run>/evidence/<sha>/logs'
 With the file tools write `<run>/evidence/<sha>/checklist.md` (2.2 gives its layout) and
 `<run>/evidence/<sha>/targets.md` with: the SHA, how it was found (PR head, remote branch,
 local only, or `local, before the push`), the time from `date`, and the environment lines of 1.4. From
-here on, a `git rev-parse HEAD` that is not `<sha>` any more is a restart (`SKILL.md`, "The head
-check").
+here on, a `git rev-parse HEAD` that is not `<sha>` any more is a restart (`restart.md`).

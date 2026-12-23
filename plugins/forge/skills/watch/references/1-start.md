@@ -3,7 +3,7 @@
 Goal: the limits are checked, the state files are ready, the earlier report has been read, and the
 user has been told what is watched. Nothing here changes the PR.
 
-`<owner>/<repo>`, `<n>`, `<run>` and `<state>` (`<run>/watch`) are those of Step 0 of `SKILL.md`.
+`<owner>/<repo>`, `<n>`, `<run>` and `<state>` (`<run>/watch`) are those of Step 0 (`0-setup.md`).
 
 ## 1.1 The limits and the counters
 
