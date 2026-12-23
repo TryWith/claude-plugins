@@ -109,3 +109,26 @@ point goes into a document only where its rules ask for that. The two usual draf
      change: list it;
    - `notes.md` has every proposal of yours and every open point, and every place of 1.2 that has to change is either among
      the places to write or named as left for later.
+
+## 1.6 The screens as a draft in the design file (Step 4)
+
+A text drawing settles what is on a screen, not how it looks. When the screens are kept in Figma, and the person has agreed to
+the text drawings, show them there before the approval.
+
+**Skip it** when only wording or one small part changes, when the screens are kept elsewhere, or when the person does not want
+it. Say that you skip it and why.
+
+1. **Ask once**: "May I draw a draft here?", with the file, the page and the place, and that today's screens stay untouched. The
+   yes covers this area only. No: go on with the text drawings.
+2. Follow what 2.2 of `2-write.md` says about loading the tool's instructions, shared components, names, one frame for each
+   state, and looking at every node.
+3. Make one section beside the screen, outside the bounds of everything on the page, named so that anybody sees that it is not
+   settled ("Draft, to be confirmed: <subject>", in the language of the file). Everything you draw goes into it. Look for it by
+   name first: after a break it may be there. Note its ID and those of its frames in `notes.md`.
+4. **Never touch the original.** For a changed screen, draw on a copy that is detached from the screen's component; the
+   shared parts inside stay instances. A shared component that would change is copied into the section and changed there. Put
+   today's screen next to the draft, as a picture or an unchanged instance.
+5. Show the person the link and a screenshot of each state, say what differs from today, and ask what to change. Change it in the
+   section, look again, show again. Carry every change of text or parts back into `screens.md` and `document.md`.
+
+The draft is not the approval: that comes in Step 5, for the real places.

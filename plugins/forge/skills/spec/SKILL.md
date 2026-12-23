@@ -26,7 +26,8 @@ today: do that, and say what in the other place no longer matches.
 
 - **Nothing outside `<dir>` before the approval.** Write to a design file, a document or a file of the repository only
   what the person approved in this conversation, after they saw the list of places (2.1 in `references/2-write.md`). If
-  you cannot ask, stop at the draft. No commit, push, PR, new Issue or comment. The one Issue it may change is the one it
+  you cannot ask, stop at the draft. The one thing that may come earlier is a draft area in the design file, after a yes
+  to exactly that (1.6 in `references/1-decide.md`). No commit, push, PR, new Issue or comment. The one Issue it may change is the one it
   was started from, when that is on the list; never close it.
 - **Never delete** a page, a frame, a node, a section or a document, and never move one, unless the person said so
   about that one. What is no longer true is changed where it stands, or named in the report.
@@ -83,7 +84,7 @@ show what is written and what remains, and ask again.
 1. **Settle which outputs are written, and where.** `references/1-decide.md`, 1.1.
 2. **Read what exists, and what a change affects.** 1.2.
 3. **Settle what to build, with the person.** 1.3 and 1.4.
-4. **Write the draft and check it.** 1.5.
+4. **Write the draft and check it; draw the screens as a draft where they will live.** 1.5 and 1.6.
 5. **Show the places and the text, and wait for the approval.** `references/2-write.md`, 2.1.
 6. **Write the settled outputs: the screens, then the document.** 2.2 and 2.3.
 7. **Check them against each other.** 2.4.

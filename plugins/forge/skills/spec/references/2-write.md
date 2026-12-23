@@ -9,7 +9,10 @@ Settle the open questions first, one at a time. Then one last message:
   there (before and after for existing text). Places of their own: a new page, a new component, a shared component that is
   changed (with the screens that use it);
 - **what is taken away**, by name: approving that line is the word for deleting it;
-- the drawings of the screens, and the paths of the drafts for the whole text;
+- the drawings of the screens (the link to the draft in the design file and its screenshots, when there is one), and the paths of
+  the drafts for the whole text;
+- what becomes of the draft section afterwards: taken away (recommended, so that nobody takes it for the design) or kept. Without
+  an answer it stays;
 - your proposals that they have not spoken about, one line each;
 - what stays open, and what else is affected (1.2 of `1-decide.md`) and not changed by this: other documents, the API definition,
   open Issues and PRs;
@@ -43,6 +46,11 @@ follow the rules of that place, and look at the result all the same.
    of `screens.md`, named like its neighbours, outside the bounds of what is on the page, beside the screens it belongs to. A
    component that does not exist yet is made first, where the file keeps its components. An empty file, or one without
    components: take sizes, colours and parts from the code, and say so in the approval.
+   **There is a draft** (1.6 of `1-decide.md`): a new screen is moved out of the section to its place and given its final name; a
+   changed one is applied to the original as in item 3, not replaced by the draft, so that links, comments and instances
+   keep working. A component that was copied for the draft is made or changed in its real place, and the screens use that one.
+   Take the section away only when that was approved, only after the screens were looked at in their real place, and only when it
+   holds nothing but nodes noted in `notes.md`.
 5. Write the ID and the name of each node you make or change into `notes.md` as you go: after a break, continue from
    there instead of making them twice.
 6. **Look at every node you wrote**, with a screenshot: text cut off (a closing `…`), boxes that overlap, a line that
