@@ -6,7 +6,7 @@ Give forge a GitHub Issue number, and the AI takes it to a tested pull request: 
 
 It is a plugin for AI coding agents, built for Claude Code.
 
-> **The full workflow has been run only once on a real Issue.** That run did not include a merge or a real device. The current order, which tests before opening the PR, has not been run yet, and neither has each step on its own. [What has been checked](../../docs/forge/agent-support.md) has the details.
+> **Still new.** The full workflow has been run once on a real Issue, so check the results before you rely on them. [What has been checked](../../docs/forge/agent-support.md)
 
 ## Workflow
 

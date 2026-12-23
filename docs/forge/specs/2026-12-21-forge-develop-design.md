@@ -3,7 +3,7 @@
 - Date: 2026-12-21
 - Status: implemented in forge 3.0.0 (not yet run end to end)
 - Target: `plugins/forge` (the plugin stays named `forge`; the marketplace is `trywith-dev`)
-- Diagram of the whole flow: [forge-develop-flow.drawio](forge-develop-flow.drawio)
+- Diagrams: [forge-develop-flow.drawio](forge-develop-flow.drawio), page 1 the whole flow with `forge:spec` and `forge:issue`, page 2 `forge:develop` in detail
 - Upstream used as reference: SuperPowers (obra/superpowers) **v7.1.0** (GitHub tag v7.1.0, MIT License). I read the v7.1.0 source, not the 7.0.2 in the local cache.
 
 ---
@@ -67,7 +67,7 @@ Among the options for handling SuperPowers (make it required / keep a copy / tak
 
 ## 5. The whole flow
 
-The order of the flow follows SuperPowers v7.1.0, and each step adds a countermeasure for the StoreBuddy problems. The diagram is [forge-develop-flow.drawio](forge-develop-flow.drawio).
+The order of the flow follows SuperPowers v7.1.0, and each step adds a countermeasure for the StoreBuddy problems. The diagram is page 2 of [forge-develop-flow.drawio](forge-develop-flow.drawio).
 
 | Step | Skill | Based on this SuperPowers skill | What forge adds |
 |---|---|---|---|
