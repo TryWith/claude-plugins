@@ -1,84 +1,32 @@
 # Step 3: Code-review auto-fix loop
 
-Goal: run the built-in `/code-review --fix` until a run reports no findings and
-leaves the tree as it found it; commit each batch of fixes, without pushing; give every
-finding the review skipped one written outcome; write down the findings that were deferred
-for the PR (and, in the chain, on `gate.md`), not only in this conversation.
+Goal: run the built-in `/code-review --fix` until a run reports no findings and leaves the tree as it found it;
+commit each batch of fixes, without pushing; give every finding the review skipped one written outcome. It
+reviews what the branch adds to `origin/<default>`; there may be no PR yet. When Step 5 fixes a defect, the call
+comes back here, from 3.1.
 
-There may be no PR yet: this step runs before the first push. It reviews what the branch adds to
-`origin/<default>`. When Step 5 fixes a defect, the call comes back here, from 3.1.
+- **Always pass `--fix`.** Plain `/code-review` only reports, and the loop would have nothing to converge on.
+- Call the **built-in** `code-review`, never the plugin skill `code-review:code-review`: that one posts a comment
+  on the PR and never touches the working tree.
+- **Whether Claude may start this review is decided at runtime: attempt it, never predict it**, and never branch on
+  the Claude Code version. A refusal is a deliberate guard: use the fallback of 3.2, not the plugin and not
+  `claude -p "/code-review --fix"` from Bash.
 
-`/code-review --fix` finds issues **and applies the fixes to the working tree
-automatically**. Repeat until a run produces no further changes.
-
-> **Always pass `--fix`.** Plain `/code-review` reports findings without
-> touching the working tree, so the loop below would have nothing to converge
-> on — the parent would have to re-derive and re-apply every finding by hand.
-> `--fix` keeps the fixing inside the agent that already holds the review
-> context.
->
-> Call the **built-in** `code-review`. Never the plugin skill
-> `code-review:code-review` — see the note at the end of this section — and
-> never retry a refused built-in call against the plugin as a substitute.
-
-> **Whether Claude may start this review is decided at runtime — attempt it,
-> never predict it.**
-> `/code-review` does not carry a static `disable-model-invocation` flag; the
-> built-in resolves it through a **runtime feature gate**, so the very same
-> Claude Code build permits model invocation in some sessions and refuses it in
-> others. Never branch on the Claude Code version — it does not predict the
-> gate. Step 3 makes the call and branches on the actual result.
->
-> If the attempt **is** refused, that refusal is a deliberate guard, not a bug.
-> Fall back to the manual prompt in 3.2; do **not** route around it via
-> `claude -p "/code-review --fix"` from Bash (the permission classifier blocks
-> that too, by design).
->
-> Note `code-review:code-review` (the marketplace plugin) is always
-> model-invocable, but it is a **different command** — it posts a review
-> comment on the PR and never touches the working tree, so it cannot drive this
-> loop. Do not substitute it.
+(The messages to the user in this file are translated to the conversation's language; command names, emoji and the
+PR reference stay as they are.)
 
 ## 3.1 Initialise loop state
 
-Loop state lives in **files under the repository's git directory**
-(`$(git rev-parse --absolute-git-dir)/forge/`): each Bash call runs in a fresh
-shell, so plain shell variables would reset every iteration — silently defeating both the
-cap and the stickiness rule in 3.2. That applies to the *paths* of those files
-as much as to the state inside them, so the paths get re-derived in every Step 3
-Bash block, never carried over from Step 2.
+Loop state lives in files under the repository's git directory (`$(git rev-parse --absolute-git-dir)/forge/`; always
+`--absolute-git-dir`, never plain `--git-dir`), where `git status` and so `forge_snapshot` cannot see it. Shell
+variables do not survive from one Bash call to the next: every block derives the paths again. Only the list of
+deferred findings is in `<run>/finalize/deferred.md` (3.4), since the file tools cannot write under `.git/`.
 
-`.git/forge/` rather than `/tmp/forge-*` for two reasons, both load-bearing:
+In the blocks of 3.1 to 3.7 and 3.9, `<key>` is the key of the run directory (Step 0; letters, digits, `.`, `_` and
+`-` only). In 3.8 `<n>` is the PR number that 2.6 read back, in digits, and `<owner>/<repo>` is the repository of
+Step 0.
 
-- **It is scoped to this repository by construction.** A `/tmp` path keyed on
-  the run's key alone collides whenever two repositories run `/forge:finalize`
-  on the same Issue number — one clobbers the other's baseline. `git rev-parse
-  --absolute-git-dir` also resolves per *worktree* (a linked worktree gets
-  `.git/worktrees/<name>`), which is exactly the right scope: one worktree, one
-  branch, one PR. Use `--absolute-git-dir`, never plain `--git-dir`: the latter
-  prints a *relative* `.git` when the shell's cwd happens to be the repository
-  root, and that relative string is what gets baked into `FORGE_STATE_DIR` when
-  the env file is sourced — so a block that `cd`s anywhere would then read and
-  write a different set of state files.
-- **`git status` cannot see it.** State kept anywhere inside the working tree
-  would show up in `forge_snapshot` below and be mistaken for a change the
-  review made. Everything under the git directory is invisible to
-  `git status`, so the state and the change detection cannot interfere.
-
-One buffer is not kept there: the list of deferred findings
-(`<run>/finalize/deferred.md`, 3.4). It holds text that comes from the review's
-report, so it is written with the file tools, which cannot write under `.git/`.
-`<run>/` is inside `.forge/`, which `.forge/.gitignore` hides from `git status`,
-so it cannot disturb `forge_snapshot` either (Step 0 made sure that file exists).
-
-In the blocks of 3.1 to 3.7 and 3.9, `<key>` is the key of the run directory (Step 0; letters,
-digits, `.`, `_` and `-` only), because there may be no PR yet. In 3.8 `<n>` is the PR number that
-Step 6 read back (2.6, sub-step 1), written out as digits, and `<owner>/<repo>` is the repository
-of Step 0: no block asks `gh` which PR the current branch has, because the answer could be another
-PR, and every `gh` call that names the PR also carries `-R '<owner>/<repo>'`.
-
-Run this block **once**, at the start of Step 3. It writes a small sourceable
-env file holding everything the later blocks need:
+Run this block **once**, at the start of Step 3:
 
 ```bash
 REVIEW_KEY='<key>'
@@ -154,17 +102,13 @@ REVIEW_KEY='<key>'
 . "${FORGE_REVIEW_ENV_FILE:-$(git rev-parse --absolute-git-dir)/forge/review-env-$REVIEW_KEY.sh}"
 ```
 
-`REVIEW_MODE` (`""` undecided → `auto` or `manual`) is the one piece of state
-that is *not* a shell value — it is a decision Claude carries in the
-conversation. 3.2 is the only place that sets it, and only the
-model-invocation-declined branch makes it stick.
+`REVIEW_MODE` (`""` undecided → `auto` or `manual`) is not a shell value: you carry it in the conversation. Only 3.2
+sets it.
 
 ## 3.2 Start the review
 
-Check the cap **before** starting anything: if `REVIEW_LOOP` has already reached
-`MAX_REVIEW_LOOP`, do not start another review — go to **3.7**. Otherwise
-increment it, snapshot the working tree so 3.3 can tell what this review
-changed, and start the review:
+This block checks the cap, counts the iteration and takes the baseline. On `cap-reached` do not start another
+review: go to **3.7**.
 
 ```bash
 REVIEW_KEY='<key>'
@@ -186,61 +130,36 @@ else
 fi
 ```
 
-Then, unless `REVIEW_MODE` is already `manual`, start the review yourself by
-calling the **`Skill` tool** (not by printing a slash command) with skill
-`code-review` — the unprefixed built-in, never `code-review:code-review` — and
-args `--fix`.
+Then, unless `REVIEW_MODE` is already `manual`, start the review yourself by calling the **`Skill` tool** (not by
+printing a slash command) with skill `code-review` and args `--fix`. Branch on what comes back:
 
-Branch on what comes back:
-
-- **It starts** → set `REVIEW_MODE=auto`, tell the user the review is running,
-  and continue to the completion wait below. Nothing is asked of the user this
-  iteration.
+- **It starts** → set `REVIEW_MODE=auto`, tell the user, and go on to the completion wait below:
 
   ```
   🔭 Step 3: code review running automatically — <branch> · iteration <REVIEW_LOOP>/<MAX_REVIEW_LOOP>
   ```
 
-  (Translate to the conversation's language; keep the command name and emoji as-is.)
+- **Model invocation is declined** (the tool result refuses on invocation-policy grounds, e.g. a
+  `disable-model-invocation` rejection, and tells you to ask the user to run the command) → set
+  `REVIEW_MODE=manual`. This is the **only** branch that makes `manual` sticky: later iterations do not try again.
+  - Alone: print the manual prompt below, and **pause and wait**.
+  - In the chain: do not print it and do not wait. Skip the review loop, leave Step 3 through 3.9, and write a
+    `[blocked]` line (`finalize: Step 3`: this session does not let Claude start `/code-review`, so this change
+    has had no review pass from here; a person can run `/code-review --fix` by hand).
 
-- **Model invocation is declined** — the tool result refuses on
-  invocation-policy grounds (e.g. a `disable-model-invocation` rejection) and
-  tells you to ask the user to run the command instead → set
-  `REVIEW_MODE=manual`. Alone: print the prompt below, and **pause and wait**.
-  In the chain: do not print it and do not wait (nothing is asked of anyone
-  before the gate): skip the review loop, leave Step 3 through 3.9, and
-  write a `[blocked]` line (`finalize: Step 3`: this session does not let Claude
-  start `/code-review`, so this change has had no review pass from here; a person
-  can run `/code-review --fix` by hand) in `gate.md`.
-
-  This is the **only** branch that makes `manual` sticky: the gate is fixed for
-  the session, so every later attempt is refused identically and re-trying just
-  adds noise. Later iterations go straight to the prompt (alone) or to that
-  skip (in the chain).
-
-- **The command does not exist** — skill not found, or disabled by the user →
-  the manual route cannot help either, because the user typing
-  `/code-review --fix` hits the same missing command. Do **not** prompt. Warn
-  and **skip the review loop, then leave Step 3 through 3.9** (it is
-  the exit path, not part of the loop) and proceed to Step 4 — exactly as Step 4
-  does for a missing `/security-review`:
+- **The command does not exist** (skill not found, or disabled by the user) → do **not** prompt: the user would hit
+  the same missing command. Warn, **skip the review loop, leave Step 3 through 3.9**, and go to Step 4 (in the chain
+  also with a `[blocked]` line, `finalize: Step 3`):
 
   ```
   ⚠️ Step 3 skipped — /code-review is not available in this session (not found or disabled).
   ```
 
-  (Translate to the conversation's language; keep the command name and emoji as-is.)
+- **Anything else goes wrong** (a transient tool error, a launch failure) → do **not** set `REVIEW_MODE=manual`.
+  Alone, use the manual prompt for *this* iteration only. In the chain, try the call once more at once; if it fails
+  again, treat it as the declined case above for this iteration (skip, `[blocked]` line).
 
-- **Anything else goes wrong** — a transient tool error, a launch failure →
-  alone, fall back to the manual prompt for *this* iteration only; in the chain,
-  try the call once more at once, and if it fails again, treat it as the declined
-  case above for this iteration (skip, `[blocked]` line) without setting
-  `REVIEW_MODE`. Do **not** set `REVIEW_MODE=manual`; a blip must not permanently
-  downgrade a session whose gate would have allowed the automatic route on the
-  next pass.
-
-Manual prompt (alone only; used by the declined branch and the transient-error
-branch):
+Manual prompt (alone only), kept terse at every iteration, with no recap of what was just fixed:
 
 ```
 ⏳ Step 3 needs you — this session does not let Claude start a code review.
@@ -251,57 +170,27 @@ I'll pick the workflow back up automatically once it finishes.
 (<branch> · iteration <REVIEW_LOOP>/<MAX_REVIEW_LOOP>)
 ```
 
-(Translate to the conversation's language; keep the command name and emoji as-is.)
+If the user declines to run it, **skip the review loop, leave Step 3 through 3.9, and go to Step 4**, saying
+plainly that the code review was skipped at their request.
 
-**Waiting for completion.** `/code-review --fix` usually runs as a **background
-subagent** that hands control back to the conversation before it has finished.
-Whenever the run is backgrounded — in either mode — wait for its completion
-notification before inspecting the working tree; reading `git diff` mid-run
-sees a half-applied state. If instead the review completes inline and returns
-its result in the same turn, that returned result **is** the completion signal
-— go straight to 3.3. This applies to both modes: never sit waiting for a
-notification that will never arrive.
+**Waiting for completion.** `/code-review --fix` usually runs as a **background subagent**. When it is
+backgrounded, in either mode, wait for its completion notification before you look at the working tree: mid-run it
+is half-applied. If the review returns its result in the same turn, that result **is** the completion signal: go
+straight to 3.3.
 
-**Keep the review's report.** 3.3 and 3.4 both need the findings it returned,
-not just the edits it made. Do not discard the completion result after reading
-whether it succeeded.
+**Keep the review's report.** 3.3 and 3.4 need the findings it returned, not just the edits it made.
 
-**Confirm the review actually ran.** A review that errored, was cancelled, or
-hit a limit leaves the tree untouched — indistinguishable in 3.3 from a genuine
-convergence, which would silently advance unreviewed work toward merge. If the
-completion signal reports failure or cancellation rather than a finished
-review, or the report says that it found no diff to review although the branch has commits
-that `origin/<default>` lacks, treat it as the transient-error branch above (re-prompt / retry, and do
-not count it as convergence).
-
-`--fix` applies fixes directly to the working tree. It does **not** commit or
-push: 3.5 commits, and nothing is pushed before Step 6.
-
-If the user (alone) declines to run it in `manual` mode, **skip the review loop,
-leave Step 3 through 3.9, and proceed to Step 4**, stating plainly that
-the code review was skipped at their request. 3.9 is not part of the loop:
-skipping it would leave stale state files for the next run to read as a baseline.
+**Confirm the review actually ran.** A review that errored, was cancelled or hit a limit leaves the tree untouched,
+like a real convergence. If the completion signal reports failure or cancellation, or the report says that it found
+no diff to review although the branch has commits that `origin/<default>` lacks, treat it as the transient-error
+branch above, not as convergence.
 
 ## 3.3 Judge the outcome
 
-Convergence is a property of what the review **found**, not of what it changed.
-Read both signals before deciding:
-
-1. **The review's own report** — the findings it returned with its completion
-   signal, and which of them it says it applied. An empty findings list is the
-   only thing that means "nothing left to fix".
-2. **The tree delta** — the baseline comparison below.
-
-`--fix` is instructed to skip findings it judges wrong or not worth fixing, so a
-review can report real findings and still leave the tree untouched. Treating
-that as convergence discards them silently; it is the case this step exists to
-catch.
-
-Compare against the baseline 3.2 took **before** this review ran. Comparing
-against a baseline — rather than testing whether the tree is dirty — is what
-keeps a pre-existing untracked scratch file from being mistaken for a review
-fix, committed under a "fixes from the code review" message, and looping
-forever because it never goes away:
+Convergence is a property of what the review **found**, not of what it changed: `--fix` skips findings it judges
+wrong or not worth fixing, so it can report real findings and leave the tree untouched. Read both signals: the
+review's own report (its findings, and which of them it says it applied) and the tree delta against the baseline of
+3.2. Replace the `<count …>` placeholder with the actual number before you run this block:
 
 ```bash
 REVIEW_KEY='<key>'
@@ -317,87 +206,55 @@ REVIEW_LOOP=$(cat "$REVIEW_LOOP_FILE" 2>/dev/null || echo "?")
 echo "$REVIEW_LOOP <count of findings this review reported>" >> "$REVIEW_TREND_FILE"
 ```
 
-Substitute the `<count …>` placeholder with the actual number before running
-this block — exactly as you do for `<summarize…>` in 3.5. Left verbatim it
-writes the placeholder text into the trend file and 3.6's check reads garbage.
-
 Then act on the pair:
 
 | Findings | Tree delta | Do this |
 |----------|-----------|---------|
 | empty | none | **Converged.** → 3.7 |
 | non-empty | some | Triage the unapplied ones in 3.4, then commit in 3.5 |
-| non-empty | none | Triage in 3.4. If nothing comes out as *Fix now*, → 3.7 — **never re-run the review hoping for a different answer**; it already declined to apply them |
-| empty | some | Something outside the review touched the tree. Commit in 3.5, and say so — but **not** under a subject that credits the review (3.5): the review found nothing, so use a subject that describes what actually changed |
+| non-empty | none | Triage in 3.4. If nothing comes out as *Fix now*, → 3.7: **never re-run the review hoping for a different answer** |
+| empty | some | Something outside the review touched the tree. Commit in 3.5, and say so, under a subject that describes what changed and does **not** credit the review |
 
-If the completion signal carries no findings list you can read, fall back to the
-tree delta alone and **state that you did**. Never infer an empty findings list
-from an unchanged tree — that is the exact inversion this step removes.
+If the completion signal carries no findings list you can read, fall back to the tree delta alone and **state that
+you did**. Never infer an empty findings list from an unchanged tree.
 
 ## 3.4 Triage what the review did not apply
 
-`--fix` routinely leaves findings alone — in a converged run and a normal one
-alike. They are not noise to discard: the reviewer skipped them on its own
-narrow view of the diff, without the repo's conventions, the user's intent, or
-this conversation. You have all three.
+The reviewer skipped findings on its narrow view of the diff; you also have the repo's conventions, the user's
+intent and this conversation. Give **every** unapplied finding exactly one outcome, in writing:
 
-Give **every** unapplied finding exactly one outcome, in writing:
+- **Fix now**: a correctness or data-loss defect in this change set, or a violation of a convention this repo
+  documents (`CLAUDE.md`, an established pattern in a sibling command). Apply it yourself.
+- **Defer**: real, but out of this PR's scope: it needs a decision, spans files this PR does not touch, or would
+  half-change a convention shared with another command. Record it.
+- **Reject**: wrong, or a false positive. One line of reason.
 
-- **Fix now** — a correctness or data-loss defect in this change set, or a
-  violation of a convention this repo documents (`CLAUDE.md`, an established
-  pattern in a sibling command). Apply it yourself.
-- **Defer** — real, but out of this PR's scope: it needs a decision, spans files
-  this PR does not touch, or would half-change a convention shared with another
-  command. Record it — deferring is not dropping.
-- **Reject** — wrong, or a false positive. One line of reason.
+`Fix now`, `Defer` and `Reject` stay English in every language: this triage is read back by those words in later
+iterations. Default to the reviewer's judgment; override it to **Fix now** only for the two categories named above
+("it would read a bit nicer" is a **Defer**).
 
-`Fix now`, `Defer` and `Reject` are the keys this triage is read back on: the
-*stays classified* rule below names `Defer` and `Reject` by word, 3.3's outcome
-table and 3.7's exit conditions both turn on "nothing came out as *Fix now*",
-and a finding you classified keeps that word across every later iteration. They
-stay English however the finding beside them is written.
-
-Default to the reviewer's judgment. Override it to **Fix now** only for the two
-categories named above; "it would read a bit nicer" is a **Defer**. Silently
-agreeing with a skip is not an outcome — each finding gets one of the three.
-
-**Append every Defer to `<run>/finalize/deferred.md`** with the file tools
-(Write for the first one, Edit after that), one bullet each:
+**Append every Defer to `<run>/finalize/deferred.md`** with the file tools (Write for the first one, Edit after
+that; never `echo`, `printf` or a here document), one bullet each. Keep a list that an earlier call left, and add to
+it:
 
 ```
 - `<file>:<line>` — <one-line summary of the finding>
 ```
 
-The durable copy is the PR comment posted in 3.8, once the PR exists; this file has to survive
-until then. A list that an earlier call left (it ended before it had a PR) is kept and added to. The summary comes from the review's report, which holds text from
-the diff and from other people: it goes into the file through the file tools,
-never through `echo`, `printf` or a here document, where a backtick or a `$(`
-inside it would run. In the chain each Defer also becomes a line of `gate.md`
-(see "What the files look like" in `SKILL.md`: `[decide]` when it needs a
-person's decision, `[follow-up]` with a draft Issue title when it lies outside
-this Issue), written at the same time.
+In the chain each Defer also becomes a line of `gate.md` at the same time (`finalize: <file>:<line>`): `[decide]`
+with what and why deferred when it needs a person's decision, `[follow-up]` with a draft Issue title and one
+sentence why when it lies outside this Issue.
 
-A finding you classified **Defer** or **Reject** stays classified. If a later
-iteration reports it again, restate the recorded outcome and move on — do not
-re-litigate it, and do **not** add a second bullet for it (nothing
-deduplicates the file, so a repeat becomes a duplicate bullet in the 3.8
-comment). Without this rule the loop can ping-pong on one contested finding
-until the cap fires.
+A finding you classified **Defer** or **Reject** stays classified. If a later iteration reports it again, restate the
+recorded outcome and move on: do not re-litigate it, and do **not** add a second bullet for it.
 
-Anything in **Fix now** is applied and folded into the same commit as the
-review's own fixes, then goes back through 3.2 so the next review sees your
-edits too. **Step 3 must never exit with a self-applied fix that no review has
-looked at**: 3.5 commits it, but 3.6 then re-reviews that commit, so a
-*Fix now* always costs one more iteration — never take the 3.7 exit directly
-after applying one.
+A **Fix now** goes into the same commit as the review's own fixes and always costs one more iteration: **Step 3 must
+never exit with a self-applied fix that no review has looked at**, so never take the 3.7 exit directly after
+applying one.
 
 ## 3.5 Commit the applied fixes
 
-Commit exactly the paths this review (and your 3.4 fixes) touched — never a
-whole-tree stage (`git add -A`, `git add` with the path `.`, or `git commit -a`),
-which would sweep unrelated dirt into the commit. Do not push.
-
-First, list what changed. This block only reads:
+Commit exactly the paths this review (and your 3.4 fixes) touched. First, list what changed. This block only reads:
 
 ```bash
 REVIEW_KEY='<key>'
@@ -420,66 +277,27 @@ LC_ALL=C comm -13 "$REVIEW_TREE_FILE" "$REVIEW_TREE_FILE.after" | cut -f1
 git -c core.quotepath=false status --porcelain -z -uall --no-renames | tr '\0' '\n'
 ```
 
-Write two lists with the file tools, as 2.2 of `references/2-pull-request.md` says: the
-**commit list** `<run>/finalize/paths.txt` holds those paths (one on each line and nothing
-else), and the **add list** `<run>/finalize/add-paths.txt` holds the same paths **without**
-the ones that have a line whose first status character is `D` (`git rm`, `git rm --cached`, or
-the old side of `git mv`), even when the same path also has a `??` line (a file removed with
-`git rm --cached` and still on disk). Git cannot add a path that is already gone from the index
-and the disk, and it fails on it with "did not match any files"; a file still on disk would be
-tracked again. Only the paths this review created or changed are on either list. Leave out of both the paths that `references/2-pull-request.md`
-(2.1, Part B) says are never staged (an environment file; a path with a `"`, a backslash or
-a line break), name each of them in the report, and in the chain write a `[decide]` line too,
-as 2.1 says. Write the commit message to `<run>/finalize/message.txt` with the file tools: a
-subject that says what the fixes did, in your own words and in the repository's style (2.2 of
-the same file), a body that lists the fixes the review applied and, apart, anything you
-applied yourself in 3.4, and the attribution line if the session's instructions require one.
-Use the review's returned report for the list; if it came back without one, read the staged
-change (`git diff --cached`) and describe that. Never invent a summary. An empty commit list
-means there is nothing to commit: skip to 3.6. An empty add list is never given to git: then
-skip the `git add` only; the check and the commit still run, as in 2.2.
+Then commit as 2.2 of `references/2-pull-request.md` says, with these points:
 
-Before the commit, run again the checks of Step 1 that these fixes can affect
-(at least format, lint and type check, and the tests of the changed files;
-`references/1-checks.md`, 1.5). A fix that breaks one is corrected first, under
-the same cap.
-
-Then stage, check the index and commit, as 2.2 (step 3) of
-`references/2-pull-request.md` does: the paths reach git through the files, not through the
-command line, and `git commit` gets no pathspec, so that it takes the index and nothing else.
-Skip the `git add` when the add list is empty:
-
-```bash
-git --literal-pathspecs add --pathspec-from-file='<run>/finalize/add-paths.txt'
-git -c core.quotepath=false diff --cached --no-renames --name-only -z | tr '\0' '\n' | LC_ALL=C sort > '<run>/finalize/staged.txt'
-LC_ALL=C sort '<run>/finalize/paths.txt' > '<run>/finalize/paths.sorted'
-diff '<run>/finalize/paths.sorted' '<run>/finalize/staged.txt'
-```
-
-`diff` must print nothing. If it prints anything, **stop** without committing, unstaging or
-adding anything, as 2.2 says; in the chain write its `[blocked]` line (`finalize: Step 2`:
-the index differs from the commit list, and which paths). `/forge:develop` reads
-`finalize: Step 2` as a stop of finalize. If it prints nothing:
+- **The lists.** The commit list `<run>/finalize/paths.txt` holds the paths that the `comm` line printed, without
+  those that 2.1 Part B says are never staged (name each in the report; in the chain with its `[decide]` line). The
+  add list `<run>/finalize/add-paths.txt` leaves out the staged deletions, from the status lines. An empty commit
+  list means there is nothing to commit: skip to 3.6.
+- **The message.** The subject says what the fixes did; the body lists the fixes the review applied (from its report)
+  and, apart, anything you applied yourself in 3.4. If the review came back without a report, read
+  `git diff --cached` once the paths are staged and describe that. Never invent a summary.
+- **Before the commit**, run again the checks of Step 1 that these fixes can affect (`references/1-checks.md`, 1.5). A
+  fix that breaks one is corrected first, under the same cap.
+- Stage and check the index with the first block of 2.2, step 3. A difference is a **stop** as there
+  (`finalize: Step 2`). If `diff` prints nothing, commit (a failure is handled as in 2.2; do not push):
 
 ```bash
 git commit -F '<run>/finalize/message.txt'
 ```
 
-(`<run>` is single-quoted and made only of characters that hold in single
-quotes; see Step 0.) A deletion is committed like any other change: it is in the index,
-whether it was staged before or by the `add`. If the `add` or the `commit` fails (a hook, a
-path git does not know), read the error and correct the cause, then go through the check
-again; never use `--no-verify`.
-
-> Note: a Conventional Commits type in the subject (`fix:` and the like) stays in
-> English whatever the conversation's language: it is language-neutral, and it is
-> read by the repository's own tooling. Translate only the body.
-
 ## 3.6 Re-review
 
-**First, check that the loop is actually converging** — do this *before*
-returning to 3.2, not after. Each fix commit enlarges the diff the next review
-reads, so the findings count can climb rather than fall:
+**First, check that the loop is converging**, before you return to 3.2:
 
 ```bash
 REVIEW_KEY='<key>'
@@ -488,23 +306,13 @@ REVIEW_KEY='<key>'
 tail -3 "$REVIEW_TREND_FILE"
 ```
 
-If the count has not decreased across three consecutive iterations, say so,
-show the trend, and ask the user whether to continue (alone). In the chain, do
-not ask: stop the loop here, go to 3.7 as if the cap had been reached, and write
-a `[decide]` line (`finalize: code review`: the findings count did not fall in
-three iterations, the trend, and what is left open). The cap will stop it
-eventually, but silently burning the remaining iterations is not a useful
-default. Fewer than three lines means the loop is too young to judge — proceed
-without asking.
+If the count has not decreased across three consecutive iterations: alone, say so, show the trend, and ask the user
+whether to continue. In the chain, stop the loop here, go to 3.7 as if the cap had been reached, and write a
+`[decide]` line (`finalize: code review`: the findings count did not fall in three iterations, the trend, and what
+is left open). Fewer than three lines: go on without asking.
 
-Then **return to 3.2 and run `/code-review --fix` again** — via `Skill` in
-`auto` mode, via the prompt in `manual` mode. 3.2 takes a fresh baseline each
-pass, so the convergence signal is a review that leaves the tree identical to
-the baseline it started from *and* reports no findings.
-
-In `manual` mode each iteration costs the user one keystroke, so keep the
-re-prompt terse — it already carries the iteration counter — and never pad it
-with a recap of what was just fixed.
+Then **return to 3.2 and run `/code-review --fix` again**, via `Skill` in `auto` mode, via the prompt in `manual`
+mode.
 
 ## 3.7 Loop exit conditions
 
@@ -514,37 +322,17 @@ If /code-review --fix still applies changes after that many iterations, report
 to the user, run 3.9, then proceed to Step 4 — do not abort the run.
 ```
 
-Hitting the cap means the review is not converging, which is worth reporting —
-but the commits are sound as far as they were checked, and abandoning the run here
-would leave them with no security pass and no verification. Degrade to Step 4,
-the same way the user-declines path in 3.2 does. In the chain, also write a
-`[decide]` line (`finalize: code review`: the review still applied changes after
-that many iterations, and what it last reported) so that a person sees at the
-gate that this pass did not converge.
+In the chain, hitting the cap also writes a `[decide]` line (`finalize: code review`: the review still applied changes
+after that many iterations, and what it last reported).
 
-**This section exits *through* 3.9, never around it.** Every arrow
-pointing at 3.7 — convergence, cap, "nothing came out as Fix now" — continues
-into 3.9 (drop the state files) before Step 4 begins. 3.8 waits for the PR: 2.7 of
-`references/2-pull-request.md` runs it in Step 6.
-
-The counter itself is initialised once in **3.1** and incremented in 3.2 — this
-section is a loop-*exit* target only, so re-entering it must never re-run 3.1's
-init block.
+**Every exit (convergence, cap, "nothing came out as Fix now") goes through 3.9** before Step 4 begins. 3.8 waits for
+the PR: 2.7 of `references/2-pull-request.md` runs it in Step 6. Never re-run 3.1's block from here.
 
 ## 3.8 Record deferred findings on the PR (run from Step 6, once the PR exists)
 
-Deferred findings are **decisions with a lifetime longer than this
-run**: someone reviewing the PR later is the audience. They therefore live on
-the PR itself, not in local state, which does not survive an interrupted run or a different machine.
-
-Post them as a **single comment, updated in place** rather than one comment per
-iteration. Find a previous forge comment by its marker and edit it; create it
-only if none exists.
-
-If `<run>/finalize/deferred.md` does not exist or is empty, nothing was deferred:
-post nothing. Otherwise write the comment to
-`<run>/finalize/deferred-comment.md` with the file tools: the marker line, a
-blank line, a heading, a blank line, and then the bullets of `deferred.md`.
+If `<run>/finalize/deferred.md` does not exist or is empty, post nothing. Otherwise post one **single comment, updated
+in place**. Write it to `<run>/finalize/deferred-comment.md` with the file tools: the marker line, a blank line, a
+heading, a blank line, and then the bullets of `deferred.md`.
 
 ```
 <!-- forge:deferred-findings -->
@@ -554,13 +342,8 @@ blank line, a heading, a blank line, and then the bullets of `deferred.md`.
 - `<file>:<line>` — <summary>
 ```
 
-The first line is a machine key, NOT a user-facing string. READ BY this step on
-a later call (`/forge:finalize` finds its own comment by it, among the
-comments of its own login whose body starts with it, and edits that comment
-instead of posting a second one). It must stay byte-for-byte identical
-across runs and languages, or the next run cannot find the comment and posts a
-duplicate: never translate it. The heading *is* user-facing: translate it to
-the conversation's language, emoji unchanged.
+The first line is a machine key, READ BY this step on a later call (and by `/forge:retro`): byte-for-byte identical in
+every run and language, never translated. The heading is translated, emoji unchanged.
 
 The comment goes to GitHub from the file, never inline:
 
@@ -591,38 +374,28 @@ fi
 echo "$COMMENT_URL"   # Step 7 restates this link — keep it
 ```
 
-When more than one comment of yours carries the marker, the oldest is edited; name the others
-in the report and delete none.
-
-Also tell the user directly, in the conversation's language — a comment they have to go looking
-for is not a report:
+When more than one comment of yours carries the marker, the oldest is edited; name the others in the report and
+delete none. Also tell the user directly:
 
 ```
 ⏳ The code review deferred <N> finding(s) — posted to PR #<PR_NUMBER> for review.
 ```
 
-(Translate to the conversation's language; keep the emoji and the PR reference as-is.)
+Carry the count **and the `$COMMENT_URL` the block printed** forward in the conversation: Step 7 restates both.
 
-Carry the count **and the `$COMMENT_URL` the block printed** forward yourself —
-like `REVIEW_MODE`, they are values you hold in the conversation, not files. Step 7 restates both, so a run that deferred anything never
-reports as unqualified success.
-
-When the comment is on the PR, delete the two files, so that a later call does not post the same
-findings as new:
+When the comment is on the PR, delete the two files, so that a later call does not post the same findings as new:
 
 ```bash
 rm -f '<run>/finalize/deferred.md' '<run>/finalize/deferred-comment.md'
 ```
 
-If the comment could not be written (no `gh` login, comment API error), say so, **keep the
-files**, and repeat the deferred list in Step 7, since nothing durable was written.
+If the comment could not be written (no `gh` login, comment API error), say so, **keep the files**, and repeat the
+deferred list in Step 7.
 
 ## 3.9 Cleanup
 
-Whichever way Step 3 ends, drop the state files before moving on, mirroring
-the cleanup of `/forge:watch` (5.5 in its `references/5-finish.md`). Leaving them behind lets a later run
-for the same Issue read a stale baseline. The list of deferred findings is not one of them: it
-stays until 3.8 has posted it:
+Whichever way Step 3 ends, drop the state files before moving on, or a later run reads a stale baseline.
+`deferred.md` is not one of them: it stays until 3.8 has posted it.
 
 ```bash
 REVIEW_KEY='<key>'
@@ -640,5 +413,4 @@ rm -f "$REVIEW_LOOP_FILE" "$REVIEW_TREE_FILE" "$REVIEW_TREE_FILE.after" \
       "$REVIEW_TREND_FILE" "$REVIEW_ENV_FILE"
 ```
 
-Once `/code-review --fix` converges (a review that reports no findings and
-changes nothing relative to its pre-review baseline), proceed to **Step 4**.
+Then go to **Step 4**.

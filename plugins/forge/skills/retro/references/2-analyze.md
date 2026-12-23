@@ -1,32 +1,24 @@
 # Step 2: Count and analyze
 
-Goal: the numbers, each with the rule it was counted by; the problems, each with the step that
-could have stopped it and why it did not; and the proposals. Nothing here changes the PR.
-
-`<owner>/<repo>`, `<n>`, `<run>` and `<state>` are those of Step 0 of `SKILL.md`. Work from
-`<state>/sources.md` and the files of Step 1, not from memory of them. `<sha>` is a 40-hex
-commit name taken from a file name or a record, checked by shape before it goes into a command.
+Nothing here changes the PR. `<owner>/<repo>`, `<n>`, `<run>` and `<state>` are those of Step 0 of
+`SKILL.md`. Work from `<state>/sources.md` and the files of Step 1, not from memory of them. `<sha>` is a
+40-hex commit name taken from a file name or a record, checked by shape before it goes into a command.
 
 ## 2.1 The counts
 
-Every number is written with: its **unit** (what one is), its **rule** (what makes one count and
+Write every number with its **unit** (what one is), its **rule** (what makes one count and
 what does not), and the **rows** of `sources.md` it came from. A number whose source is `not
-there` or `not readable` is `not counted: <why>`, never 0. The one exception is a record that its
-writer leaves out when there is nothing to record (the last column of 1.2 says "none"): that is a
-real 0, and the rule says that the file was not there. A call that failed, or an empty answer
-where 1.3 says that empty is not a zero, is `not counted` too. A count that the API cut (250
-commits, 50 comments in a thread) says so. The numbers of one count are of different things (a
-thread, a review, a comment, a finding, a line): they are **never added**, and no total is given
-unless the rule says so. The ten counts below are the ones the look-back gives; the first seven
-are the ones the design asks for.
+there` or `not readable` is `not counted: <why>`, never 0; so is a call that failed, or an empty answer
+where 1.3 says that empty is not a zero. The one exception is a record whose last column in 1.2 says
+"none": that is a real 0, and the rule says that the file was not there. A count that the API cut (250
+commits, 50 comments in a thread) says so. The numbers of one count are of different things: they are
+**never added**, and no total is given unless the rule says so.
 
-**C1. Rework** (R4, R7, R9, H1). Six numbers, never added, because they are different things:
+**C1. Rework** (R4, R7, R9, H1). Six numbers:
 1. fix rounds: the files `task-*-findings-*.md`, one for each round of must-fix findings that
-   went back to the implementer, plus one if `final-findings.md` exists (the fix wave after the
-   review of the whole branch). The findings in them are counted in C5, not here;
-2. send-backs: the lines that start `send-back:` in every `task-*-sendbacks.md` (a message to the
-   implementer before any review, because its report or record was incomplete; not a fix
-   round);
+   went back to the implementer, plus one if `final-findings.md` exists;
+2. send-backs: the lines that start `send-back:` in every `task-*-sendbacks.md` (the implementer's report or
+   record was incomplete; not a fix round);
 3. re-sends: the lines that start `re-send:` in the same files (a review that was sent again,
    because it was of an old commit or was not whole; not a fix round, not a send-back):
 
@@ -38,27 +30,21 @@ are the ones the design asks for.
 
    The third command counts the lines that start with neither prefix (a blank line is one):
    when it is not 0, say how many and that they are in neither number. `grep -c` prints 0 and
-   exits with status 1 when nothing matches: the 0 is the number, not a failure (here and in the
-   commands below). The commands use `find`, not a shell pattern: a pattern with no match is an
-   error in some shells;
+   exits with status 1 when nothing matches: the 0 is the number, not a failure (here and below);
 4. tasks withdrawn after a commit: the rows of `progress.md` whose `Status` is `withdrawn` and
    whose `Commit` is not `none`;
 5. answers recorded at the gate: the lines of `answers.md`, by the kind of the ID (`T-`, `P-`,
-   `D-`, `PL-`). Each can have sent a row back to the design or the plan, and the file does not
-   say which did: this is not a count of rebuilds;
+   `D-`, `PL-`). This is not a count of rebuilds: the file does not say which answers caused one;
 6. commits after the PR was opened: the rows of `commits.tsv` whose date is later than the PR's
-   `createdAt`. Dates, not pushes: a rebase rewrites dates. Both are UTC `...Z` strings and compare
-   as text:
+   `createdAt` (dates, not pushes: a rebase rewrites dates):
 
    ```bash
    awk -F '\t' -v c='<createdAt>' '$2 > c' '<state>/commits.tsv' | wc -l
    ```
 
 **C2. Re-verification** (H1, H6, R11). `statuses.tsv` has one row for each time the status
-`forge/verify` was set on a commit. H6 asks for the commits that H1 listed, so every number here
-that comes from `statuses.tsv` is `not counted` when H1 or H6 is `not readable` (a commit that H1
-did not list has no status in the file). A row is a status setting, not a run of `/forge:verify`:
-one run can set it more than once on a head:
+`forge/verify` was set on a commit (a status setting, not a run of `/forge:verify`). Every number from it is
+`not counted` when H1 or H6 is `not readable`:
 
 ```bash
 wc -l < '<state>/statuses.tsv'
@@ -67,14 +53,12 @@ cut -f1 '<state>/statuses.tsv' | sort -u | wc -l
 
 1. status settings: the rows;
 2. commits verified: the different SHAs;
-3. re-verifications: commits verified minus 1, not below 0 (every later commit had to be verified
-   again);
+3. re-verifications: commits verified minus 1, not below 0;
 4. settings on a commit that already had one: settings minus commits verified;
-5. evidence directories: the directories of `evidence/` named by 40 hex characters (when this is
+5. evidence directories: the directories of `evidence/` named by 40 hex characters. When this is
    not the number of commits verified, say so: a verification that set no status, or a status
    that has no record, is a find. Not a find: a directory whose `targets.md` says `local, before
-   the push` and whose commit has no status. That was a round of fixing before the push; count these
-   apart, as "rounds before the push");
+   the push` and whose commit has no status; count these apart, as "rounds before the push";
 6. restarts: the `restarts:` line of `verify.md` (how many times the PR head moved under the
    last call);
 7. the final head: whether the PR's `headRefOid` is the SHA in `evidence/latest` with a
@@ -82,17 +66,16 @@ cut -f1 '<state>/statuses.tsv' | sort -u | wc -l
    `status` of its `result.json`.
 
 **C3. Unverified** (R11, R8, R10). The entries of a `result.json` whose `result` is `unverified`,
-for the commit of `evidence/latest`, and for every other `<sha>` that has one (so that the trend
-shows). Check the number against the `unverified` key of the same file: they must agree, and when
-they do not, say so:
+for the commit of `evidence/latest`, and for every other `<sha>` that has one. The number must agree with
+the `unverified` key of the same file; when it does not, say so:
 
 ```bash
 jq '[.checks[], .screens[] | select(.result == "unverified")] | length' '<run>/evidence/<sha>/result.json'
 jq -r '.status, .unverified' '<run>/evidence/<sha>/result.json'
 ```
 
-Also: the `[unverified]` lines of `gate.md` by skill (below), and `unverifiedAccepted` and `failuresAccepted` of `approval`
-(whether the person approved with unverified items).
+Also: the `[unverified]` lines of `gate.md` by skill, and `unverifiedAccepted` and `failuresAccepted` of
+`approval`.
 
 **C4. Provisional decisions that the gate overturned** (R1, R2, R3, R5, R9; H2 when those are
 gone). Four numbers:
@@ -106,17 +89,15 @@ gone). Four numbers:
    choice. A `D-` or `PL-` row keeps its earlier choice under `Over`; for a `P-` row, the earlier
    choice is in `Chosen` of the trace if the row was not rewritten. Where the earlier choice cannot
    be seen, the line is `answered, cannot tell`, and is not counted as overturned;
-4. with no recorded answer: made minus answered. The records cannot tell a decision that a person
-   looked at and left as it was from one that nobody looked at: do not call these "confirmed".
+4. with no recorded answer: made minus answered. Do not call these "confirmed": nobody may have looked at
+   them.
 
 Without the run's records, the second source is the table `Differences from the design` of the PR
 body (H2): its rows whose `Status` starts `provisional` (made) and `user decision` (answered).
 Name it as the source, and say that its rows are the finalize skill's selection, not all
 decisions.
 
-**C5. Review findings, and their kinds** (H3, H4, H5, R7, R8, R12). Each line says its unit. The
-lines count different things and are never added: a finding that a reviewer raised and the
-thread that holds it are two rows.
+**C5. Review findings, and their kinds** (H3, H4, H5, R7, R8, R12). Each line says its unit.
 1. review threads (H4): in all, resolved, open, outdated; by the type of the author of the first
    comment (`first_by_bot`, `first_by_human`, and `first_by_unknown`, which holds a deleted
    account and any other type); resolved with no reply (`isResolved` true and `comments.totalCount`
@@ -140,26 +121,20 @@ thread that holds it are two rows.
    jq -s '[.[] | select(((.body // "") | startswith("<!-- forge:retro -->") or startswith("<!-- forge:deferred-findings -->")) | not)] | group_by(.type // "unknown") | map({type: (.[0].type // "unknown"), n: length})' '<state>/comments.jsonl'
    ```
 
-4. findings of the task reviews and of the final review (R7). The reviewer reports one finding to
-   a line that starts `[must-fix]` or `[minor]` (`/forge:implement`, `references/3-reviewer-prompt.md`
-   3.3), and the writer copies those lines into the findings files, one finding to a heading. A
-   heading count is not safe alone: a heading can be a title, a `#` line inside a fenced block,
-   or a minor finding that the final wave took in ("cheap and safe",
-   `references/4-final-review.md` 4.4). So both are counted for each file, and **the tagged
-   count is the number**:
+4. findings of the task reviews and of the final review (R7). A finding is a line that starts `[must-fix]`
+   or `[minor]` (`/forge:implement`, `references/3-reviewer-prompt.md` 3.3), one to a heading in the
+   findings files. Headings are not safe alone (a title, a `#` line inside a fenced block, a minor finding
+   that the final wave took in, `references/4-final-review.md` 4.4), so count both for each file; **the
+   tagged count is the number**:
    - **must-fix**: the lines that hold `[must-fix]` in `task-*-findings-*.md` and
      `final-findings.md`;
    - **minor**: the lines that hold `[minor]` in `minor.md`. A `[minor]` line in
      `final-findings.md` is a minor finding that the final wave took in: write it apart, and do
      not add it to the first;
-   - the headings (lines that start with `#`) of each file, and in `minor.md` the non-blank
-     lines under the `Task <n>` headings, are written beside them. Write both numbers whenever
-     they differ, and name the file. Only when a file has headings or lines and no tag at all is
-     its second number the one to use, and the Note says that the file is untagged.
-
-   `minor.md` is written when the first task is approved with a minor finding. When `tasks/`
-   exists and `minor.md` does not, no minor finding was made: the count is a real 0, and the
-   command prints it:
+   - beside them, whenever they differ, the headings (lines that start with `#`) of each file, and in
+     `minor.md` the non-blank lines under the `Task <n>` headings; name the file. Only when a file has
+     headings or lines and no tag at all is its second number the one to use, and the Note says that the
+     file is untagged.
 
    ```bash
    find '<run>/tasks' -maxdepth 1 \( -name 'task-*-findings-*.md' -o -name 'final-findings.md' \) | sort | while IFS= read -r f; do printf '%s\t%s\t%s\t%s\n' "$(basename "$f")" "$(grep -c -E '^#+ ' "$f")" "$(grep -c -F '[must-fix]' "$f")" "$(grep -c -F '[minor]' "$f")"; done
@@ -169,9 +144,8 @@ thread that holds it are two rows.
    The first command prints, for each findings file, its name, its headings, its `[must-fix]`
    lines and its `[minor]` lines; no line at all means that no findings file exists (a counted 0
    when `tasks/` exists). The second prints the non-blank lines and the `[minor]` lines of
-   `minor.md`, or 0 and 0. The must-fix number is the sum of the third column; the headings number
-   is the sum of the second, written only beside it when it differs; the `[minor]` lines of the
-   row `final-findings.md` are the minor findings that the final wave took in;
+   `minor.md`, or 0 and 0 when there is none (a real 0 when `tasks/` exists). The must-fix number is the sum
+   of the third column;
 
 5. findings that `/forge:finalize` set aside: the bullets of its deferred-findings comment (H5),
    and the lines of `gate.md` that end `-- finalize: <file>:<line>`; its security findings: the
@@ -188,19 +162,16 @@ thread that holds it are two rows.
 
 **C6. Corrected by a person** (S1 only). From the lines of `session.txt` that start with
 `message`: count a message when it says that a result, a claim or a step of the agent was wrong,
-or tells the agent to do again or differently something that it did or said. A message that
-approves, answers a question that the agent asked, or gives a new task is not counted. Say how
-many messages you read (the first number of 1.5 step 4), how many counted, and which stretch was
-summarised and so left out. A message that only calls a forge skill (its text starts with
-`/forge:`, or it is a `<command-name>` wrapper that names one, with its arguments) is not a
-correction, wherever it stands in the window. Without a session record: `not counted: no session
-record`. It is not added to C5: a person's review comment on GitHub is a finding there, a
-correction in the conversation is counted here.
+or tells the agent to do again or differently something that it did or said. Not counted: a message that
+approves, answers a question that the agent asked, or gives a new task; one that only calls a forge skill
+(its text starts with `/forge:`, or it is a `<command-name>` wrapper that names one, with its arguments). Say
+how many messages you read (the first number of 1.5 step 4), how many counted, and which stretch was
+summarised and so left out. Without a session record: `not counted: no session record`. A person's review
+comment on GitHub belongs to C5, not here.
 
-**C7. Actions that were stopped** (R8, S1). Three numbers, never added:
+**C7. Actions that were stopped** (R8, S1). Three numbers:
 1. recorded in `gate.md`: the `[blocked]` lines, by the skill that wrote them, without this skill's
-   own (`-- retro: ...`: they are its earlier output). This includes a tool that failed, which is
-   not a refusal;
+   own. This includes a tool that failed, which is not a refusal;
 2. refused in the session record: the `refused` lines of `session.txt` that you judge, by
    reading, to be a call that a permission check, a hook or the auto-mode review denied (not a
    tool that failed);
@@ -216,9 +187,8 @@ checks (the different SHAs of `checks.tsv`, and the third and second columns).
 `Unopened links` section of the PR body says.
 
 **C10. The gate list and the ledger at the time of the look-back** (R8, R6). A snapshot, not a
-history (a line may have been handled since): the lines of `gate.md` by tag, and by skill, without
-this skill's own (`-- retro: ...`); the rows of `ledger.md` by `Change`, and how many say `keep:`
-in `Restore by` (data or a container that the run left behind):
+history: the lines of `gate.md` by tag, and by skill, without this skill's own; the rows of `ledger.md` by
+`Change`, and how many say `keep:` in `Restore by` (data or a container that the run left behind):
 
 ```bash
 grep -v -F ' -- retro:' '<run>/gate.md' | grep -o '^- \[[a-z-]*\]' | sort | uniq -c
@@ -227,13 +197,10 @@ grep -v -F ' -- retro:' '<run>/gate.md' | grep -E '^- \[blocked\]' | sed 's/.* -
 
 ## 2.2 The problems
 
-A problem is something that the records show happened and that cost something: a fix after the
-review, a check that ran too late, a decision that a person had to reverse, a result that belonged
-to another commit. Go through every signal below, **one by one, and write down what each showed,
-including "nothing"**: a look-back that lists no problem has to say which signals it looked at.
-Each signal that shows something becomes one problem `X-<n>` (several, when the causes differ).
-Before you call it a defect, check that the Issue, the design, the trace or Figma does not ask
-for it (G2): until then it is a difference.
+A problem is something that the records show happened and that cost something. Go through every signal
+below, **one by one, and write down what each showed, including "nothing"**. Each signal that shows
+something becomes one problem `X-<n>` (several, when the causes differ). Before you call it a defect, check
+that the Issue, the design, the trace or Figma does not ask for it (G2): until then it is a difference.
 
 | Signal | Read from | The step that usually stops it |
 |---|---|---|
@@ -255,8 +222,7 @@ for it (G2): until then it is a difference.
 
 ## 2.3 For each problem: the step, and why it did not stop it
 
-Write each problem with these fields. The words in code are fixed: they are the words of the
-table in the PR comment (3.3), and `retro.md` is read by people and by this skill on a later call:
+Write each problem with these fields. The words in code are fixed:
 
 - **What happened**: one or two sentences, with the record it comes from (a file of the run, a
   thread, a commit, a status). A `file:line` only after you opened that file in this call.
@@ -274,12 +240,11 @@ table in the PR comment (3.3), and `retro.md` is read by people and by this skil
     in the middle). Name the record that is missing.
   - `could not run`: the step tried and could not (a missing tool, device, login or permission),
     and the record says so.
+
   When the text and the record disagree and you cannot tell which is right, do not choose: it is
   a difference to put in front of a person (`SKILL.md`, G2).
 - **Coverage item**: `G1` to `G12` of the list below when the problem is the one it describes,
-  else `new`. One item for one problem: the one it is the best example of. The list is the one
-  that the design of the forge skills was checked against; a `new` problem is the one a proposal
-  is most needed for.
+  else `new`. One item for one problem: the one it is the best example of.
 - **Sources**: the rows of `sources.md` it comes from.
 
 | Item | What it asks |
@@ -304,11 +269,11 @@ with these fields:
 
 - **Where**: one of the words `forge skill` (name the file and the section), `CLAUDE.md` (the one
   of the repository of the PR) or `memory`. A forge skill is changed in the plugin's own
-  repository, with its own checks: say so. The word is counted in the PR comment (3.3).
+  repository, with its own checks: say so.
 - **Change**: the sentence to add, or the sentence and what replaces it, in plain words. A sentence
-  for a forge skill file is written in English (those files are the English source); the rest of
-  the proposal is in the conversation's language. For a memory: one short note that would let a
-  later session avoid the problem, with the reason, and no secret and no private detail of a person.
+  for a forge skill file is written in English; the rest of the proposal is in the conversation's language.
+  For a memory: one short note that would let a later session avoid the problem, with the reason, and no
+  secret and no private detail of a person.
 - **Why**: the `X-` problems it answers, and the coverage item.
 - **Cost**: what it adds to the run, or gives up.
 

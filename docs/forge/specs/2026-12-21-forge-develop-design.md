@@ -448,7 +448,7 @@ We checked the 87 post-mortem items of the 2 StoreBuddy sessions against this de
 | G11 | Put what was learned in the earlier task (the points the review corrected) into the next task's instructions. When touching a file that is not in the instructions, write the reason in `rulings.md` | implement |
 | G12 | Rules for reports: when asking someone to choose, write out what each option means. When changing course, say that the earlier proposal is withdrawn. When a watch times out, do not repeat the same report; write only what changed. retro gives its numbers after reading all the records | All of them, watch, retro |
 
-## 17. What was changed after the first live run (L1–L7)
+## 17. What was changed after the first live run (L1–L8)
 
 The first run on a real Issue (StoreBuddy, 2026-12-22) went from the Issue to the gate without a question. Besides the order of verification and PR (chapter 15 Q5), it showed four things to change. The user asked for all four.
 
@@ -471,3 +471,4 @@ On the same day the user asked that everything a person has to confirm comes one
 | L | What happened | What changed |
 |---|---|---|
 | L7 | The gate gave up to five decisions in one message, as text. Skills called alone asked independent points together, and review-design put up to four questions on a card | Every skill asks one question at a time, with the choices, a recommendation and, where it shows the difference, a picture (a screen now and after, a flow, a table). The gate gives the result, then each decision, then one request for approval that lists the answers; only the reply to that last message approves. `<run>/develop/gate-questions.md` keeps the answers for a new session. This replaces the single short report of L4; the run still waits at the gate only |
+| L8 | The skills were long: about 957,000 characters for the ten that `/forge:develop` uses, and the run was summarized 12 times over its sessions, after which skill files are read again | The ten were cut to about 770,000 characters (their `SKILL.md` files together from 244,000 to 181,000) by removing reasons, history and repeated rules, and by moving detail of one step out of `SKILL.md`. Each was compared with its old text by a reader who had not edited it. plan no longer asks for its check file to be read again in every round |

@@ -126,6 +126,8 @@ after that.
 
 Each `SKILL.md`, and the `references/` files it names, are read **by Claude as instructions**. The shell snippets inside (`gh ...`, `git ...`) are templates Claude executes and may adapt — substituting variables, translating strings, etc. They are not raw bash scripts. The `.mjs` files are the exception: they are real programs with tests. A skill names the guard script once, in its `SKILL.md`, as `${CLAUDE_PLUGIN_ROOT}/hooks/forge-guard.mjs`, because Claude Code fills that variable in when it loads a `SKILL.md` and not for the `references/` files read later; that substitution has not been checked in a live session yet.
 
+Keep them short: `SKILL.md` is loaded whole at every call, and `/forge:develop` loads ten skills into one conversation. Write the rule, and a reason only when the rule would be misapplied without it. History and rationale belong in `docs/forge/specs/`; detail that one step needs belongs in the reference that step reads.
+
 ### i18n: English source, conversation-language output
 
 All skill files are written in English as the **source language**. At execution time Claude writes to the user in the language of the conversation. That is its default behaviour — there is no resolution step, no env var, and no translation table.

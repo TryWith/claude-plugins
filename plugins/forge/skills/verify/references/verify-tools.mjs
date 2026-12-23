@@ -1,6 +1,7 @@
 // verify-tools: the two machine checks that /forge:verify runs instead of trusting its own
 // reading. It has no dependency outside the Node standard library. The skill names this file in
-// SKILL.md; the commands and what to do with the answers are in references/4-evidence.md.
+// SKILL.md; the commands, the shape of result.json and what to do with the answers are in
+// references/4-evidence.md.
 //
 //   node verify-tools.mjs splice <before.md> <section.md> <out.md>
 //       Writes <out.md>: the PR body in <before.md> with the verification section in <section.md>
@@ -18,7 +19,7 @@
 //       endings included; if not, it removes the output and exits 3.
 //
 //   node verify-tools.mjs recount <result.json> <sha>
-//       Reads result.json and checks it against the shape SKILL.md defines: the sha is the 40-hex
+//       Reads result.json and checks it against the shape of 4.2 in references/4-evidence.md: the sha is the 40-hex
 //       commit given as the second argument, the keys and fields are there, every `fail` and
 //       `unverified` has a reason, a check name and a screen (id, target) pair occur once (compared
 //       trimmed and in lower case, so `Lint ` repeats `lint`), a screen with the target `none` is

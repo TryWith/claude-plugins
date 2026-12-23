@@ -1,28 +1,21 @@
 # Steps 5 and 6: Review the whole branch, fix in one wave, finish
 
-Goal: a review of everything the branch holds, by the most capable model available, that
-looks at what no single task's review could (how the tasks fit together, the suite as a
-whole, stray files); one fix wave that answers it; every finding either fixed and checked
-or on `gate.md`; and a report that says what was counted and how. Read this file when
-every task is `done`, `blocked` or `withdrawn` in `progress.md`.
+Goal: a review of what no single task's review could see (how the tasks fit together, the suite as a whole, stray files); one fix wave;
+every finding fixed and checked, or on `gate.md`; a report. Read this file when every task is `done`, `blocked` or `withdrawn` in
+`progress.md`.
 
 ## 4.1 Before the review (Step 5)
 
-1. **Every task is settled.** No row of `progress.md` is `pending`, `implementing`,
-   `reviewing` or `fixing <k>`. A `pending` row that stays so because its `Takes from:`
-   names a blocked task is left as it is and named in the report.
-2. **Run the repository's checks yourself, once, on the final `HEAD`.** They are the
-   commands that Global Constraints lists as what every commit must keep passing, and the
-   suite command of its `Test baseline:` line. A command marked `cannot run here:` is not
-   run and is not skipped: it already has its `[unverified]` line. Write the command, the
-   result, the count, the time (from `date`) and `git rev-parse HEAD` to
-   `<run>/tasks/final-checks.md`. Compare the count with `Tests after:` of the last
-   task that was not withdrawn, and with the `Test baseline:` count plus what the tasks
-   add and remove. A count that does not agree is not explained away: it goes to the
-   reviewer as a place to look, and, if nothing explains it, becomes a finding.
-3. **The branch's base** is the commit where it left the default branch. The default
-   branch's name is the one 1.3 of `references/1-setup.md` found, with only the
-   characters `A-Za-z0-9._/-`; with no `origin` remote use the local branch of that name:
+1. **Every task is settled.** No row of `progress.md` is `pending`, `implementing`, `reviewing` or `fixing <k>`. A `pending` row that
+   stays so because its `Takes from:` names a blocked task is left as it is and named in the report.
+2. **Run the repository's checks yourself, once, on the final `HEAD`:** the commands that Global Constraints lists as what every commit
+   must keep passing, and the suite command of its `Test baseline:` line. A command marked `cannot run here:` is not run; it already has
+   its `[unverified]` line. Write the command, the result, the count, the time (from `date`) and `git rev-parse HEAD` to
+   `<run>/tasks/final-checks.md`. Compare the count with `Tests after:` of the last task that was not withdrawn, and with the `Test
+   baseline:` count plus what the tasks add and remove. A count that does not agree goes to the reviewer as a place to look, and, if
+   nothing explains it, becomes a finding.
+3. **The branch's base** is the commit where it left the default branch (the name that 1.3 of `references/1-setup.md` found, only the
+   characters `A-Za-z0-9._/-`; with no `origin` remote use the local branch of that name):
 
    ```bash
    git merge-base HEAD 'origin/<default branch>'
@@ -30,30 +23,25 @@ every task is `done`, `blocked` or `withdrawn` in `progress.md`.
    git diff -U10 '<that SHA>..HEAD' > '<run>/tasks/final.diff'
    ```
 
-4. **The places to look hardest** (the `<places>` of 4.3). A list of file paths and rows,
-   with no pasted text, made of: the plan's Review Focus section; a count in
-   `final-checks.md` that does not agree (sub-step 2); each task that the setup ruling
-   names **check at the final review** (`references/1-setup.md`, 1.6, sub-step 3); each
-   task that is `blocked`, and each `pending` task that stopped behind it; and each
-   `[decide]` line written for a finding left open after the third fix round.
+4. **The places to look hardest** (the `<places>` of 4.3). A list of file paths and rows, with no pasted text:
+   - the plan's Review Focus section;
+   - a count in `final-checks.md` that does not agree (sub-step 2);
+   - each task that the setup ruling names **check at the final review** (`references/1-setup.md`, 1.6, sub-step 3);
+   - each task that is `blocked`, and each `pending` task that stopped behind it;
+   - each `[decide]` line written for a finding left open after the third fix round.
 
 ## 4.2 Build the package and send the reviewer (Step 5)
 
-The files the reviewer is given, all paths and no pasted text: `final.diff` and
-`final-checks.md`; the plan, the design and `<run>/trace.md`; `<run>/answers.md` if there
-is one; `<run>/progress.md`, `rulings.md`, `ledger.md` and `gate.md`; `tasks/minor.md`
-(the minor findings that task reviews left for this one) and `tasks/lessons.md`; and
-`tasks/` itself, which holds every brief, report, record and task review.
+Give the reviewer the files that "Read first" in the prompt lists, as paths with no pasted text; write out the paths of the plan and the
+design.
 
-**Who.** A general-purpose subagent with file and shell tools, never a read-only type,
-and the most capable model available, set on purpose and not inherited. Without a
-subagent tool, do the review yourself as a separate pass from the files, and write a
-`[decide]` line (`implement: final review`) that says it was not made by someone else.
+**Who.** A general-purpose subagent with file and shell tools, never a read-only type, and the most capable model available, set on
+purpose and not inherited. Without a subagent tool, do the review yourself as a separate pass from the files, and write a `[decide]` line
+(`implement: final review`) that says it was not made by someone else.
 
 ## 4.3 The final reviewer prompt
 
-Fill in `<top>`, `<run>` and `<places>` (the list of 4.1, sub-step 4). It names files and
-carries nothing else.
+Fill in `<top>`, `<run>` and `<places>` (the list of 4.1, sub-step 4). It names files and carries nothing else.
 
 ```
 You are the final reviewer of a plan's implementation, in the git worktree at <top>. You
@@ -131,73 +119,51 @@ report's path only:
 
 ## 4.4 Read the report, and fix in one wave (Step 5)
 
-1. **Read it as 3.4 of `references/3-reviewer-prompt.md` reads a task review.** It is
-   whole; `HEAD` is the commit it reviewed; the `Verdict:` is read with the findings (one
-   `[must-fix]` means `NEEDS FIXES`); `APPROVED` stands only if every row is `met`, `Suite`
-   is explained and `Records` is adequate for every task; and you run one of its checks
-   yourself. Write the same gate lines: `[unverified]` for checks not run, `[follow-up]`
-   for each out-of-scope find, with a draft Issue title, none dropped.
-2. **One wave.** If there is any `[must-fix]`, or a minor finding that the reviewer called
-   cheap and safe, write them to `<run>/tasks/final-findings.md` (one to a heading, copied
-   from the report) and write `<run>/tasks/final-brief.md` with the headings of the task
-   brief (2.1 of `references/2-implementer-prompt.md`): `Base SHA` and `Branch`, the
-   Global Constraints copied, `Files you may touch` (the union of the `Files:` of the tasks
-   that were not withdrawn, and any file a finding names, which then needs a ruling),
-   `State of the tree: clean`, and the commit rule below. Send one implementer with the
-   fix prompt of 2.4, changed in these places: the findings file is `final-findings.md`,
-   the brief is `final-brief.md`, and the commit variant is always **new**, never an
-   amend, with `final-paths.txt`, `final-delete-paths.txt` and `final-message.txt` in place
-   of `task-<n>-fix-<k>-paths.txt`, `task-<n>-fix-<k>-delete-paths.txt` and
-   `task-<n>-fix-message.txt`. It writes the paths it changed or created to
-   `<run>/tasks/final-paths.txt` and the paths it deleted to
-   `<run>/tasks/final-delete-paths.txt` (one on each line, plain text; a list with no line
-   is not written and never given to git) before it commits. You write
-   `final-message.txt` first, with a subject built as 2.4 builds a fix subject (it says
-   that it answers the final review), and the attribution line the session's
-   instructions require, if any.
-3. **Check the wave yourself; do not send a second reviewer.** Check the report as 2.3
-   does (`HEAD` is the reported SHA, the tree is clean, the files of the commit are the
-   ones in `final-paths.txt` and `final-delete-paths.txt`, each of them in some task's `Files:` or under a ruling). For
-   each finding, run what showed it, and write `fixed` with the evidence, or `still open`.
-   Then run the repository's checks and the whole suite again at the new `HEAD`, as 4.1
-   does, and compare the count.
-4. **No second wave.** A finding that is still open: a row not met, or a check that still
-   fails, is a `[blocked]` line (`implement: final review`); any other is a `[decide]` line
-   (`implement: final review`), in plain words, one for each. A minor finding that was not
-   fixed is also a `[decide]` line. A decision that the wave made gets a ruling
-   (`final review`).
-5. **Record it.** In `progress.md`, set the header line `Final review` to `done at
-   <short SHA of the final HEAD>`.
+1. **Read it as 3.4 of `references/3-reviewer-prompt.md` reads a task review.** It is whole; `HEAD` is the commit it reviewed; one
+   `[must-fix]` means `NEEDS FIXES`; `APPROVED` stands only if every row is `met`, `Suite` is explained and `Records` is adequate for every
+   task; and you run one of its checks yourself. Write the same gate lines: `[unverified]` for checks not run, `[follow-up]` for each
+   out-of-scope find, with a draft Issue title, none dropped.
+2. **One wave.** If there is any `[must-fix]`, or a minor finding that the reviewer called cheap and safe:
+   - Write them to `<run>/tasks/final-findings.md` (one to a heading, copied from the report).
+   - Write `<run>/tasks/final-brief.md` with the headings of the task brief (2.1 of `references/2-implementer-prompt.md`): `Base SHA` and
+     `Branch`, the Global Constraints copied, `Files you may touch` (the union of the `Files:` of the tasks that were not withdrawn, and any
+     file a finding names, which then needs a ruling), `State of the tree: clean`, and the commit rule below.
+   - Write `final-message.txt`: a subject built as 2.4 builds a fix subject (it says that it answers the final review), and the attribution
+     line the session's instructions require, if any.
+   - Send one new implementer the prompts as 2.4 says, changed in these places: `Task <n>` is `the final review`; the files to read are
+     `final-brief.md` and `environment.md` (no asks or Figma file); the findings file is `final-findings.md`, and its minor findings are
+     fixed too; the record is `final-record.md` and the report `final-report.md`; the commit variant is always **new**, never an amend, with
+     `final-paths.txt`, `final-delete-paths.txt` and `final-message.txt` in place of `task-<n>-fix-<k>-paths.txt`,
+     `task-<n>-fix-<k>-delete-paths.txt` and `task-<n>-fix-message.txt`. All are in `<run>/tasks/` except `environment.md`; the
+     implementer writes the two paths files before it commits, as the prompt says.
+3. **Check the wave yourself; do not send a second reviewer.** Check the report as 2.3 does (`HEAD` is the reported SHA, the tree is clean,
+   the files of the commit are the ones in `final-paths.txt` and `final-delete-paths.txt`, each of them in some task's `Files:` or under a
+   ruling). For each finding, run what showed it, and write `fixed` with the evidence, or `still open`. Then run the repository's checks and
+   the whole suite again at the new `HEAD`, as 4.1 does, and compare the count.
+4. **No second wave.** A finding that is still open: a row not met, or a check that still fails, is a `[blocked]` line (`implement: final
+   review`); any other, also a minor finding that was not fixed, is a `[decide]` line (`implement: final review`), in plain words, one for
+   each. A decision that the wave made gets a ruling (`final review`).
+5. **Record it.** In `progress.md`, set the header line `Final review` to `done at <short SHA of the final HEAD>`.
 
 ## 4.5 Finish (Step 6)
 
-1. **Leave `stage` and `active` as they are.** In the chain, `stage` was written at the
-   start and the next skill changes it. Alone, neither file is written.
-2. **Look once for how you are wrong.** Compare the rows of `progress.md` with the plan's
-   tasks (every task that is not withdrawn is `done` or `blocked`, with a commit unless
-   check-only); compare the `[decide]` lines with the rulings that change behaviour; run
-   one check again that the report is about to call passing. Fix what this shows, and say
-   so.
-3. **Report to the user** in the conversation's language, briefly, and say what you
-   counted and how. Say:
-   - the plan (its path and `Plan at`), the branch, the base and `HEAD` (short SHAs), and
-     the number of commits (`git rev-list --count <base>..HEAD`);
-   - tasks: how many in all; how many `done`, `blocked`, `withdrawn`, `pending` (counted
-     from the rows of `progress.md`); which were run again after a rebuilt plan and why;
-     how many fix rounds each task took, and the most any task took;
-   - the reviews: how many task reviews, how many `NEEDS FIXES`, how many findings by
-     kind; the final review (its model, its last `Verdict:` line, the wave, and what is
-     still open and where it is recorded);
-   - checks and tests: the baseline, the final count, whether they agree with the plan's
-     `Tests after:`, how many checks ran and how many could not run here, with the
-     `[unverified]` lines;
-   - rulings and the ledger: how many rulings, and which ones changed behaviour; how many
-     ledger rows by `Change`, what is still running (containers, databases) and that
-     nothing was restored: `/forge:develop` asks the person at the gate;
+1. **Leave `stage` and `active` as they are.**
+2. **Look once for how you are wrong.** Compare the rows of `progress.md` with the plan's tasks (every task that is not withdrawn is `done` or
+   `blocked`, with a commit unless check-only); compare the `[decide]` lines with the rulings that change behaviour; run one check again that
+   the report is about to call passing. Fix what this shows, and say so.
+3. **Report to the user** in the conversation's language, briefly, and say what you counted and how:
+   - the plan (its path and `Plan at`), the branch, the base and `HEAD` (short SHAs), the number of commits (`git rev-list --count
+     <base>..HEAD`);
+   - tasks: how many in all, `done`, `blocked`, `withdrawn`, `pending` (counted from the rows of `progress.md`); which were run again after a
+     rebuilt plan and why; how many fix rounds each task took, and the most any task took;
+   - the reviews: how many task reviews, how many `NEEDS FIXES`, how many findings by kind; the final review (its model, its last `Verdict:`
+     line, the wave, what is still open and where it is recorded);
+   - checks and tests: the baseline, the final count, whether they agree with the plan's `Tests after:`, how many checks ran and how many could
+     not run here, with the `[unverified]` lines;
+   - how many rulings, and which ones changed behaviour; how many ledger rows by `Change`, what is still running (containers, databases) and
+     that nothing was restored: `/forge:develop` asks the person at the gate;
    - answers read from `answers.md`, if it existed, and what they changed;
    - the `gate.md` lines this skill wrote, by tag, and its path;
    - that nothing was pushed: `/forge:finalize` pushes.
-
-   When you report again, say only what changed.
-4. **Stop.** Alone, tell the user the next step (`/forge:finalize`, which pushes and
-   opens the pull request) and do not start it. In the chain, return to `/forge:develop`.
+4. **Stop.** Alone, tell the user the next step (`/forge:finalize`, which pushes and opens the pull request) and do not start it. In the chain,
+   return to `/forge:develop`.
