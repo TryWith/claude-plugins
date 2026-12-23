@@ -14,6 +14,8 @@ It is a plugin for AI coding agents, built for Claude Code.
 %%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart TD
     issue(["GitHub Issue"]) --> trace["<b>trace</b> (requirements)<br/>Open every link, list the requirements"]
+    trace -->|"the Issue reports a defect"| debug["<b>debug</b> (cause)<br/>Reproduce it, prove the cause"]
+    debug --> design
     trace --> design["<b>design</b><br/>Write the design document"]
     design --> plan["<b>plan</b><br/>Split the work into ordered tasks"]
     plan --> implement["<b>implement</b><br/>Test, code and review each task"]
@@ -63,6 +65,7 @@ If you closed the conversation, it was summarized, or the work stopped, run `/fo
 |---|---|
 | Take an Issue all the way to a tested PR | `/forge:develop 123` |
 | Open every link in an Issue and list its requirements | `/forge:trace 123` |
+| Find the cause of a bug or a failing test, without changing code | `/forge:debug 123` |
 | Write a design document | `/forge:design 123` |
 | Turn the design into an implementation plan | `/forge:plan` |
 | Implement the plan | `/forge:implement` |

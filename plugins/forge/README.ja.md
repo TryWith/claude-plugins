@@ -14,6 +14,8 @@ AI コーディングエージェント向けのプラグインで、Claude Code
 %%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart TD
     issue(["GitHub の Issue"]) --> trace["<b>trace（要件の整理）</b><br/>リンクをすべて開き、要件一覧を作る"]
+    trace -->|"不具合の Issue"| debug["<b>debug（原因調査）</b><br/>再現させ、原因を確かめる"]
+    debug --> design
     trace --> design["<b>design（設計）</b><br/>設計書を書く"]
     design --> plan["<b>plan（計画）</b><br/>作業をタスクに分け、順番を決める"]
     plan --> implement["<b>implement（実装）</b><br/>タスクごとにテスト、実装、レビューを行う"]
@@ -63,6 +65,7 @@ flowchart TD
 |---|---|
 | Issue から動作確認済みの PR まで、すべて任せる | `/forge:develop 123` |
 | Issue のリンクをすべて開き、要件を整理する | `/forge:trace 123` |
+| 不具合やテストの失敗の原因を調べる（コードは変更しない） | `/forge:debug 123` |
 | 設計書を書く | `/forge:design 123` |
 | 設計書から実装計画を作る | `/forge:plan` |
 | 計画に沿って実装する | `/forge:implement` |

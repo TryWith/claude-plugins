@@ -131,7 +131,9 @@
             </Array>
           </mxGeometry>
         </mxCell>
-      </root>
+      <mxCell id="debug" value="&lt;b&gt;forge:debug (cause of a defect)&lt;/b&gt;&lt;br&gt;Only when the Issue reports a defect&lt;br&gt;• Reproduce it, test one hypothesis at a time&lt;br&gt;• Cause not confirmed: the run stops, no guess is built" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1"><mxGeometry x="720" y="120" width="460" height="90" as="geometry"/></mxCell>
+<mxCell id="edbg" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=classic;endArrow=classic;" edge="1" parent="1" source="trace" target="debug"><mxGeometry relative="1" as="geometry"/></mxCell>
+</root>
     </mxGraphModel>
   </diagram>
 </mxfile>

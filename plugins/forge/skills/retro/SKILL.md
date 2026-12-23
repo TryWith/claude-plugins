@@ -15,7 +15,7 @@ fixes. It leaves `<run>/retro.md`, one comment on the PR that holds the counts, 
 /forge:retro [<PR number or URL> | <Issue number or URL>]
 ```
 
-It is the last step of `/forge:develop` (Issue, trace, design, plan, implement, finalize,
+It is the last step of `/forge:develop` (Issue, trace, debug for a defect, design, plan, implement, finalize,
 verify, watch, gate, **retro**). Called any other way, at any time, it is **alone**, and it asks before it
 posts anything.
 
@@ -126,6 +126,7 @@ This skill reads the run's records and changes none of them but its own lines of
 | `active` | `/forge:develop` (JSON: skill, started, branch, pr) | reads whether it exists, its `pr` and its `started`, never its `branch`; never writes or deletes it |
 | `stage` | the skill that is working (one word) | reads its first word; never writes it (that could switch the Stop hook off while a run is still going) |
 | `trace.md` | `/forge:trace` | reads it |
+| `cause.md`, `causes/` | `/forge:debug` | reads them |
 | `progress.md`, `rulings.md`, `ledger.md`, `tasks/` | `/forge:implement` (`ledger.md` also verify) | reads them; in `tasks/` only the files named in 1.2 |
 | `answers.md`, `approval` | `/forge:develop`, after the gate | reads them |
 | `evidence/latest`, `evidence/<sha>/result.json`, `verify.md` | `/forge:verify` | reads them |

@@ -27,6 +27,15 @@ Never ask a person what a source already answers.
    its address, and say in the Decisions section (`references/2-document.md`, 2.3) that it is not in the trace's Link
    inventory. If you cannot open it, that is an `[unopened]` line.
 
+6. **Read `<run>/cause.md`, when it exists.** With `- Result: confirmed`, the design fixes the cause at its `Where to
+   fix`, not where the symptom shows; the reproduction becomes a criterion of section 9 (fails before, passes after);
+   each place under `Same cause elsewhere` is covered or left out with a reason. To fix somewhere else is a `D-` row that
+   says why. With `as specified`, a source asks for what the Issue calls wrong: a `P-` row that covers it decides; none: a
+   `D-` row, following the Issue unless its text shows that the reporter did not know the source, with both sides in the
+   Basis, so that the person can overturn it. With `not reproduced` or `cause not found`, do not present a fix as if it removed the cause: alone, say so
+   and ask whether to go on; if the person goes on, or the run went on without a cause, write it as an assumption in
+   section 10 and a `[unverified]` line (`design: Decisions cause`).
+
 ## 1.2 What the table settles, and what it does not (Step 2)
 
 A row is **settled** when its Source cites something that was read and its Notes carry none of the signals below. It

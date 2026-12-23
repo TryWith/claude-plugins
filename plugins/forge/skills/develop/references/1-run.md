@@ -178,6 +178,7 @@ printf '<stage>\n' > '<run>/stage'
 | Step | `stage` | Call | Done when (read it yourself) |
 |---|---|---|---|
 | 1 trace | `trace` | `/forge:trace <n>` (the address, for an Issue of another repository) | `<run>/trace.md` exists and has the line `## Trace table` |
+| 1 debug | `debug` | `/forge:debug <n>`, only for a defect (the note below) | `<run>/cause.md` exists and its `- Result:` is `confirmed` or `as specified` |
 | 2 design | `design` | `/forge:design <n>` | a file under `docs/forge/specs/` ending `-design.md`, whose `- Issue:` line holds the address of the `- Issue:` line of `trace.md` (search with the Grep tool, the address as a fixed string; several files: the latest date in the name), is committed: `git log -1 --format=%h -- '<path>'` prints a hash; in a fix pass after `back design`, also a commit of that file after the last gate: `git log '<gate sha>..HEAD' --format=%h -- '<path>'` prints a hash |
 | 3 plan | `plan` | `/forge:plan <n>` | a file under `docs/forge/plans/` with the line ``**Spec:** `<that design's path>` `` is committed, checked the same way; in a fix pass after `back design` or `back plan`, also a commit of that file after the last gate |
 | 4 implement | `implement` | `/forge:implement <n>` | `<run>/progress.md` has the line `- Final review: done at <short SHA>`, and that commit is on the work branch (`git branch --contains '<short SHA>' --format '%(refname:short)'` lists it); no row of its table is `implementing`, `reviewing` or `fixing <k>` |
@@ -187,6 +188,14 @@ printf '<stage>\n' > '<run>/stage'
 
 Notes that go with the table:
 
+- **debug.** Once the log holds any `done design` line, debug is done for good: the code may already hold the fix.
+  Otherwise: the Issue reports a defect when it says that something that already exists goes wrong (an error, a
+  wrong result, a broken screen, something that used to work), whatever its label says. Unsure: treat it as one.
+  A request for something new or different: do not call debug, do not write its `stage`, log `done debug
+  skipped`, and say in the progress report why it was taken as no defect. `not reproduced` or `cause not found`
+  is a stop: a fix without a cause is a guess. Name what was tried and what is missing, from `cause.md`. The
+  person who answers can also say to go on without the cause: log `done debug skipped`, write a `[decide]` line
+  (`-- develop: debug`) with their words, and go on to design.
 - **`<run>/local-docs.md` exists** (the repository keeps the design and the plan out of git): rows 2 and 3
   are not judged by a commit. Design is done when the file on the `- Design:` line exists and holds the
   `- Issue:` line, plan when the file on the `- Plan:` line exists and holds the `**Spec:**` line. Where a

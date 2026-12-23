@@ -72,6 +72,7 @@ The order of the flow follows SuperPowers v7.1.0, and each step adds a counterme
 | Step | Skill | Based on this SuperPowers skill | What forge adds |
 |---|---|---|---|
 | 0 | `forge:trace` (new) | none | Open every link in the Issue. Build the link list and the trace table |
+| — | `forge:debug` (new, 9.8) | systematic-debugging | Only for an Issue that reports a defect: reproduce it and prove the cause before the design |
 | 1 | `forge:design` (new) → `forge:review-design` | brainstorming | Take the trace table as input. Write down input limits and error responses |
 | 2 | `forge:plan` (new) → `forge:review-design` | writing-plans | In each task, write the trace table rows it satisfies |
 | 3 | `forge:implement` (new) | subagent-driven-development, test-driven-development, using-git-worktrees | Give the reviewer the trace table rows and the Figma values, and make it run the tests |
@@ -286,6 +287,14 @@ Added at the user's further request. It builds from the records the post-mortem 
 - Report progress before being asked.
 - Even if the conversation is summarized midway, resume from `progress.md`.
 
+### 9.8 `forge:debug` (cause of a defect)
+
+- **Input**: an Issue that reports a defect, or a failure in words. **Output**: `<run>/cause.md` (the Issue) or `<run>/causes/<k>.md` (a failure met on the way), with `- Result:` `confirmed`, `as specified`, `not reproduced` or `cause not found`.
+- **Steps** (taking in the ideas of SuperPowers systematic-debugging): describe the symptom, reproduce it, narrow it down, test one hypothesis at a time, step back after three wrong ones.
+- **What forge adds**: before calling it a defect, check that no source asks for it; reproduce in the environment where it was reported; local targets only; values changed to reproduce it are noted and put back; other places with the same cause are searched for.
+- **It changes no code.** design fixes the cause where it starts, and the reproduction becomes a check. A changed line that a hypothesis needs lives in a throwaway worktree.
+- **In the chain**: `/forge:develop` calls it after trace when the Issue reports a defect. Without a confirmed cause the run stops, because a fix would be a guess. finalize, watch and implement call it for a failure whose cause they did not find; it leaves `stage` alone.
+
 ## 10. Changes to existing skills
 
 For the 4 existing skills, keep how they are used today when called alone, and fix them on top of that.
@@ -448,7 +457,7 @@ We checked the 87 post-mortem items of the 2 StoreBuddy sessions against this de
 | G11 | Put what was learned in the earlier task (the points the review corrected) into the next task's instructions. When touching a file that is not in the instructions, write the reason in `rulings.md` | implement |
 | G12 | Rules for reports: when asking someone to choose, write out what each option means. When changing course, say that the earlier proposal is withdrawn. When a watch times out, do not repeat the same report; write only what changed. retro gives its numbers after reading all the records | All of them, watch, retro |
 
-## 17. What was changed after the first live run (L1–L8)
+## 17. What was changed after the first live run (L1–L9)
 
 The first run on a real Issue (StoreBuddy, 2026-12-22) went from the Issue to the gate without a question. Besides the order of verification and PR (chapter 15 Q5), it showed four things to change. The user asked for all four.
 
@@ -472,3 +481,9 @@ On the same day the user asked that everything a person has to confirm comes one
 |---|---|---|
 | L7 | The gate gave up to five decisions in one message, as text. Skills called alone asked independent points together, and review-design put up to four questions on a card | Every skill asks one question at a time, with the choices, a recommendation and, where it shows the difference, a picture (a screen now and after, a flow, a table). The gate gives the result, then each decision, then one request for approval that lists the answers; only the reply to that last message approves. `<run>/develop/gate-questions.md` keeps the answers for a new session. This replaces the single short report of L4; the run still waits at the gate only |
 | L8 | The skills were long: about 957,000 characters for the ten that `/forge:develop` uses, and the run was summarized 12 times over its sessions, after which skill files are read again | The ten were cut to about 770,000 characters (their `SKILL.md` files together from 244,000 to 181,000) by removing reasons, history and repeated rules, and by moving detail of one step out of `SKILL.md`. Each was compared with its old text by a reader who had not edited it. plan no longer asks for its check file to be read again in every round |
+
+On 2026-12-23 the user asked for a skill that investigates bugs, as SuperPowers has.
+
+| L | What happened | What changed |
+|---|---|---|
+| L9 | A defect Issue went straight from trace to design. Several skills said "state a cause only after you reproduced it", but none said how to find one | `/forge:debug` (9.8), a step between trace and design for a defect Issue, and a call from finalize, watch and implement when a cause is not found |

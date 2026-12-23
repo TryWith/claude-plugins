@@ -53,7 +53,8 @@ Decide for each entry of `result.json` whose `result` is `fail`:
 |---|---|
 | the cause was reproduced, it lies in what this branch changed, and the Issue, the trace, the design and Figma agree on what is right | **fix it** (below) |
 | the sources disagree (the design says one thing, Figma another), or the fix would change what the design decided | do not fix it and do not choose: verify's `[decide]` line has both sides. Go on |
-| the cause was not found, or the failure lies outside what this branch changed | do not guess: verify's line has it. Go on, except for a CI check (below) |
+| the cause was not found | call `/forge:debug --run '<run>'` with the failure in your own words, once for each entry. `Result: confirmed`: decide again by this table. Otherwise do not guess: verify's line has it. Go on, except for a CI check (below) |
+| the failure lies outside what this branch changed | verify's line has it. Go on, except for a CI check (below) |
 
 **Fixing.** Write the test that shows the failure first when a test can show it, then the fix. Commit as the
 auto-fix loop of `references/5-security.md` (4.3) does, with the paths you created, changed or deleted for the

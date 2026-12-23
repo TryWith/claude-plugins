@@ -293,7 +293,8 @@ third is needed, write a `[blocked]` line (`implement: Task <n>`: what is still 
 - `NEEDS_CONTEXT`: answer from the files if the answer is there. Otherwise, in the chain, decide by what the repository does
   for the same thing and write a ruling; alone, ask the user. Continue the same subagent with a message, or start a new one
   on a brief that now holds the answer. If nothing answers it, write a `[blocked]` line and set the task to `blocked`.
-- `BLOCKED`: read why. A tool or a permission that stopped it is a `[blocked]` line, not something to get round. A task too
+- `BLOCKED`: read why. A tool or a permission that stopped it is a `[blocked]` line, not something to get round. A failure whose
+  cause it could not find: call `/forge:debug --run '<run>'` with the failure in your own words, and give the file it writes to the next attempt. A task too
   large or too hard for the model gets one more attempt with the most capable model available, on the same brief and its
   report; the second `BLOCKED` is a `[blocked]` line and the task is set to `blocked` (`SKILL.md`, Step 4, for the tasks
   that take from it).

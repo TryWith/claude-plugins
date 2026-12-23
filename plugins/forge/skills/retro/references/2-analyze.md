@@ -226,7 +226,7 @@ Write each problem with these fields. The words in code are fixed:
 
 - **What happened**: one or two sentences, with the record it comes from (a file of the run, a
   thread, a commit, a status). A `file:line` only after you opened that file in this call.
-- **Step that could have stopped it**: `trace`, `design`, `plan`, `review-design`, `implement`,
+- **Step that could have stopped it**: `trace`, `debug`, `design`, `plan`, `review-design`, `implement`,
   `finalize`, `verify`, `watch`, `develop` (the gate), or `outside the chain` (the repository's
   own CI, a person, the environment). Open that step's text, in the folder of the same name next to
   this skill's folder (its `SKILL.md` and `references/`), and name the section whose sentence

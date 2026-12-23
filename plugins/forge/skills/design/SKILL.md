@@ -105,6 +105,7 @@ Other forge skills and the forge hooks read these files, so their names are fixe
 | `active` | `/forge:develop` (JSON: skill, started, branch, pr) | reads whether it exists; never writes or deletes it |
 | `stage` | the skill that is working (one word) | writes the word `design` only when `active` exists |
 | `trace.md` | `/forge:trace` | reads it in full; never edits it |
+| `cause.md` | `/forge:debug`, for an Issue that reports a defect | reads it when it exists (`references/1-questions.md`, 1.1); never writes it |
 | `answers.md` | `/forge:develop`, after the gate (lines `- <T-, P-, D- or PL- id>: <decision> (user decision <YYYY-MM-DD>)`) | reads it when it exists, and applies each `T-`, `P-` and `D-` line (`references/2-document.md`, 2.1); skips the `PL-` lines, which belong to `/forge:plan`; never writes it. No file means no answers |
 | `gate.md` | every skill | adds and, for its own lines, rewrites lines (format below) |
 
@@ -177,10 +178,13 @@ moment an item is known.
    in every command. If the path of `<run>` contains a `'`, a `$`, a backtick or a `\`, the quotes here do not
    hold: use the file tools for those files and skip the commands that name them.
 1. **Make sure `trace.md` exists, then look for earlier work on this Issue.** Without `<run>/trace.md`, run
-   `/forge:trace` with the Issue (the argument, or the number `/forge:develop` gave) and let it finish; it is the
-   only earlier step this skill fills in. In the chain, trace writes `stage` as `trace`: write `design` again
+   `/forge:trace` with the Issue (the argument, or the number `/forge:develop` gave) and let it finish. In the chain, trace writes `stage` as `trace`: write `design` again
    when it returns. Then find `<run>` again from the path of the `trace.md` it reported. If trace could not run
    (no Issue, no tool), stop: write a `[blocked]` line when `<run>` exists, otherwise say it in the report only.
+
+   Alone, when the Issue reports a defect (something that already exists goes wrong) and there is no
+   `<run>/cause.md`, run `/forge:debug` with the Issue next. In the chain `/forge:develop` has decided that.
+   These two are the only earlier steps this skill fills in.
 
    Only then look for an earlier design document of this Issue and for `<run>/answers.md`
    (`references/2-document.md`, 2.1, handles both). An earlier document is updated in place: every ID is kept,

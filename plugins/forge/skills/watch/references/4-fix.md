@@ -136,10 +136,14 @@ needs a secret, a shared service, another operating system), say so and say what
 "not reproduced here: `<why>`" in the commit message. Then fix the code, run the command again, and
 commit (4.5).
 
+It fails here too and the log and the code do not show why: call
+`/forge:debug --run '<run>'` with the failure in your own words, once for each failing CI check and head (later
+rounds read the file it wrote in `<run>/causes/`), and fix only a cause whose `Result:` is `confirmed`.
+
 **In the chain, park a check that no push of yours can change, right away**: a failing check with no
 failing run of this commit behind it (an external status, a required status that nobody reports), one
 whose log shows a cause outside the code (a secret, a permission, a quota, a service that is down, a
-runner that fails for its own reasons), and one where you read the log and found no cause. Do not push a
+runner that fails for its own reasons), and one whose cause was not found. Do not push a
 guess. Parking it takes three things:
 
 1. Add a row to `<state>/parked.tsv`: the head `<head>`, a tab, `check:<name>`. Read the file

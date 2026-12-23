@@ -7,7 +7,7 @@ Edit), except the ones that a command writes by redirection.
 ## 1.1 The list of sources
 
 Write `<state>/sources.md` now, before reading anything: a table with the columns `Source |
-Read with | Result | Items | Note`, one row for each row `R1` to `R12`, `H1` to `H7` and `S1` below,
+Read with | Result | Items | Note`, one row for each row `R1` to `R13`, `H1` to `H7` and `S1` below,
 `Result` empty. Fill each row as you read it. `Result` is one of:
 
 - `read`: read in full.
@@ -22,7 +22,7 @@ except where 1.2 says that a missing file means none.
 
 ## 1.2 The run's records
 
-Rows `R1` to `R12`. Read each with the Read tool, in full, unless the row says otherwise. If
+Rows `R1` to `R13`. Read each with the Read tool, in full, unless the row says otherwise. If
 Step 0.6 found no directory of this run (only `retro/` is there), every row is `not there: no
 record of this run` and every number that needs one is `not counted`.
 
@@ -40,6 +40,7 @@ record of this run` and every number that needs one is `not counted`.
 | R10 | `approval` | the keys `sha`, `at`, `unverifiedAccepted`, `failuresAccepted` (missing: 0) | none: no approval was recorded (the gate was not passed, or the run ended another way): say so |
 | R11 | `evidence/`, `verify.md` | the directories whose name is 40 hex characters; `evidence/latest`; every `result.json` in full (`status`, `unverified`, each entry's `result` and `reason`); the `restarts:` line of `verify.md` | `not counted`: `/forge:verify` did not run, or its files are gone. When GitHub shows a `forge/verify` status, say that the status has no record |
 | R12 | `watch/` | `asked.tsv`: one row for each thread or review that `/forge:watch` asked a question about (id, a tab, the reply id or `-` for a review, a tab, the head) | `not counted`: `/forge:watch` did not run, or its files are gone |
+| R13 | `cause.md`, `causes/*.md` | `- Result:`, the number of hypotheses, and Cause: facts for 2.3, no count of its own | none: no defect was investigated |
 
 Do not read the other files of `watch/` (`attempts.tsv`, `parked.tsv`). A count of the checks that watch
 parked comes from R8: the `[waiting]` lines that end `-- watch: ...`.

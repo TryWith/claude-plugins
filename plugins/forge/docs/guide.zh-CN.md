@@ -25,6 +25,7 @@
 | 技能 | 内容 |
 |---|---|
 | `/forge:trace <issue>` | 打开 Issue 中的所有链接，列出是否成功打开以及失败的原因。生成需求清单（在文件和 PR 中的标题为 `Trace table`）：每个界面、状态、操作、权限和页面跳转各占一行，并注明依据的资料。资料相互矛盾时所做的临时决定也会全部记录。 |
+| `/forge:debug [<issue> \| <出现的问题>]` | 在修复之前，先查明缺陷或测试失败的原因。先确认该行为是否符合需求，再在本地复现，并逐一验证可能的原因。记录原因及证据、应修复的位置，以及存在相同原因的其他位置。不修改代码，为复现而改动的数据会恢复原状。如果无法复现或找不到原因，会如实报告，不做猜测。在 `/forge:develop` 中，只有 Issue 报告的是缺陷时才会运行。 |
 | `/forge:design [<issue>]` | 根据需求清单，在 `docs/forge/specs/` 中编写设计文档。只决定需求中尚未明确的内容。写明数据和界面状态保存在哪里、保存多久，以及输入上限和错误响应，并标明每条需求由设计的哪一部分覆盖。用 `/forge:review-design` 评审后提交。 |
 | `/forge:plan [<design>]` | 根据设计文档，在 `docs/forge/plans/` 中编写开发计划。每个任务列出对应的需求、要修改的文件，以及已确认可在当前环境运行的检查。确认每条需求都包含在某个任务中。用 `/forge:review-design` 评审后提交。 |
 | `/forge:implement [<plan>]` | 逐个完成计划中的任务。负责开发的子代理先编写测试，再编写代码；负责评审的子代理运行检查，并连同周边代码一起审查改动。只在本地提交，并逐个指定文件。 |
@@ -37,6 +38,7 @@
 
 ```bash
 /forge:trace 123
+/forge:debug 123
 /forge:design 123
 /forge:plan
 /forge:implement
@@ -54,7 +56,7 @@
 /forge:develop 123
 ```
 
-顺序为 Issue、trace、design、plan、implement、finalize、verify、watch、**最终批准**、retro。**只有在本地完成测试之后才会创建 PR：** finalize 在推送之前运行 verify。如果有无法测试的项目（例如没有连接真机），PR 会保持草稿状态，并在描述中列出这些项目。每个步骤完成后都会汇报，中途不会提问。需要做决定时，会按 Issue 中的决定、Figma、其他文档、现有代码的优先顺序采用临时方案，连同理由记录到 `gate.md`，并在最终批准时一并列出。
+顺序为 Issue、trace、debug（仅当 Issue 报告缺陷时）、design、plan、implement、finalize、verify、watch、**最终批准**、retro。如果无法确认缺陷的原因，不会凭猜测修复，而是停止并说明情况。**只有在本地完成测试之后才会创建 PR：** finalize 在推送之前运行 verify。如果有无法测试的项目（例如没有连接真机），PR 会保持草稿状态，并在描述中列出这些项目。每个步骤完成后都会汇报，中途不会提问。需要做决定时，会按 Issue 中的决定、Figma、其他文档、现有代码的优先顺序采用临时方案，连同理由记录到 `gate.md`，并在最终批准时一并列出。
 
 运行 `/forge:develop`，即表示你批准在本次工作中执行以下操作：切换到工作分支、提交、推送该分支、创建草稿 PR、回复评审评论，以及 `/forge:verify` 对 GitHub 的三项更新（提交状态 `forge/verify`、PR 描述中的测试结果，以及状态为 `success` 时将 PR 设为可评审）。这**不包括**：更新 Figma 或文档、创建新的 Issue、在最终批准后将 PR 设为可评审、还原对数据或容器所做的更改，以及合并。这些操作只会在最终批准之后、你提出要求时执行。
 
@@ -90,7 +92,7 @@
 | 保存位置 | 内容 | 是否由 git 管理 |
 |---|---|---|
 | `docs/forge/specs/`、`docs/forge/plans/` | 设计文档和计划 | 是（随 PR 一起提交）。如果仓库不用 git 管理这类工作文档，则只保留在本地 |
-| worktree 中的 `.forge/develop/<owner>/<repo>/<key>/` | `trace.md`（链接列表、临时决定、需求清单）、`gate.md`、`rulings.md`、`progress.md`、`ledger.md`、`evidence/<SHA>/`（截图、与 Figma 的对比、测试结果）、`retro.md`，以及用于记录进度的文件（`active`、`stage`、`approval`、`answers.md`） | 否（`.forge/.gitignore` 的内容为 `*`） |
+| worktree 中的 `.forge/develop/<owner>/<repo>/<key>/` | `trace.md`（链接列表、临时决定、需求清单）、`cause.md`（缺陷的原因）、`gate.md`、`rulings.md`、`progress.md`、`ledger.md`、`evidence/<SHA>/`（截图、与 Figma 的对比、测试结果）、`retro.md`，以及用于记录进度的文件（`active`、`stage`、`approval`、`answers.md`） | 否（`.forge/.gitignore` 的内容为 `*`） |
 | GitHub | 提交状态 `forge/verify`、PR 描述（需求清单、修改的共用代码、与设计的差异、此 PR 不修改的内容、无法打开的链接、测试结果）、对评审评论的回复、`/forge:watch` 对要求修改的评审所发的评论、`/forge:finalize` 列出暂不处理的评审意见的评论（仅在有此类意见时），以及一条只包含数量的复盘评论 | — |
 | Figma、Outline、其他文档 | 更新到其中的决定 | 仅在最终批准之后、你提出要求时 |
 

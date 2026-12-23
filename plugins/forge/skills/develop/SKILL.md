@@ -1,6 +1,6 @@
 ---
 name: develop
-description: Run the whole forge chain for one Issue — trace, design, plan, implement, finalize, verify, watch — and wait for a person only at the gate before the merge (it also stops, with no gate, when a step cannot go on). At the gate it hands a person the verified commit, every open item of gate.md, the evidence and the data it changed. After the person approves in conversation it writes back the settled decisions, turns forge/verify to success if the person accepted what was unverified, runs retro, and merges only when asked. Picks up again after a summary or in a new session. Never merges before approval.
+description: Run the whole forge chain for one Issue — trace, debug (for a defect), design, plan, implement, finalize, verify, watch — and wait for a person only at the gate before the merge (it also stops, with no gate, when a step cannot go on). At the gate it hands a person the verified commit, every open item of gate.md, the evidence and the data it changed. After the person approves in conversation it writes back the settled decisions, turns forge/verify to success if the person accepted what was unverified, runs retro, and merges only when asked. Picks up again after a summary or in a new session. Never merges before approval.
 argument-hint: "[<issue number or URL>]"
 ---
 
@@ -14,7 +14,7 @@ a person's approval allows.
 /forge:develop [<issue number or URL>]
 ```
 
-The chain is Issue, trace, design, plan, implement, finalize, verify, watch, gate, retro. With no argument,
+The chain is Issue, trace, debug (only for an Issue that reports a defect), design, plan, implement, finalize, verify, watch, gate, retro. With no argument,
 and exactly one run live in this worktree, it picks that run up (`references/3-resume.md`).
 
 ## What calling it covers
@@ -25,8 +25,8 @@ GitHub writes of `/forge:verify` (the status `forge/verify`, the verification pa
 the ready mark when the status is `success`).
 
 It is **not** approval of: writing back to Figma, Outline or any other document; creating a new
-Issue; marking a PR ready after the gate; undoing what the run did to data or containers; or
-merging. Each happens only after the gate, on the person's words, as `references/2-gate.md` says.
+Issue; marking a PR ready after the gate; undoing what the run did to data or containers
+(except the values `/forge:debug` changed for a reproduction, which it puts back itself); or merging. Each happens only after the gate, on the person's words, as `references/2-gate.md` says.
 
 ## Rules (apply to every step)
 
@@ -111,19 +111,19 @@ language. This skill writes:
 | File | What it holds | Read by |
 |---|---|---|
 | `active` | JSON (`references/1-run.md`, 1.4). Its presence means "a run is live"; created first, deleted last | the hooks, every skill |
-| `stage` | one word and a newline: `trace`, `design`, `plan`, `implement`, `finalize`, `verify`, `watch`, `gate`, `approved` or `retro` | the Stop hook (acts on `verify`, `watch` and `gate` only); retro |
+| `stage` | one word and a newline: `trace`, `debug`, `design`, `plan`, `implement`, `finalize`, `verify`, `watch`, `gate`, `approved` or `retro` | the Stop hook (acts on `verify`, `watch` and `gate` only); retro |
 | `approval` | JSON (`references/2-gate.md`, 2.5). Written only after the person approved, and never read back as a reason to approve | the merge hook, retro |
 | `answers.md` | the person's answers at the gate (`references/2-gate.md`, 2.4) | design, plan, implement, retro |
 | `gate.md` | what a person must see; every skill adds its own lines | this skill (the gate), retro |
 | `gate-report.md` | the full gate report (`references/2-gate.md`, 2.2); written again for each gate | the person |
 | `develop/` | scratch: `log.md`, `gate-questions.md`, the lists of the write-backs | this skill |
 
-It reads, and never writes: `trace.md`, `progress.md`, `rulings.md`, `ledger.md`, `environment.md`,
+It reads, and never writes: `trace.md`, `cause.md`, `progress.md`, `rulings.md`, `ledger.md`, `environment.md`,
 `local-docs.md` (written here only when the person asks at the gate for the design and the plan to
 leave the PR, 2.4), `evidence/` (and `evidence/latest`, `evidence/<sha>/result.json`), `watch/`,
 `finalize/`, `retro.md`.
 
-Write the stage word before each call even though the called skill (all but retro) writes the same word
+Write the stage word before each call even though the called skill (all but debug and retro) writes the same word
 itself.
 
 ## The program
@@ -180,7 +180,8 @@ append its log line (`references/3-resume.md`, 3.1) and give the progress report
 
 0. **Start.** `references/1-run.md`, 1.1 to 1.4: the live runs, the Issue, the work branch, the run
    directory. This Issue's run is already live: `references/3-resume.md`.
-1. **Trace.** `references/1-run.md`, 1.5: `/forge:trace <n>`.
+1. **Trace, and the cause of a defect.** `references/1-run.md`, 1.5: `/forge:trace <n>`, then
+   `/forge:debug <n>` when the Issue reports a defect.
 2. **Design.** 1.5: `/forge:design <n>`.
 3. **Plan.** 1.5: `/forge:plan <n>`.
 4. **Implement.** 1.5: `/forge:implement <n>`.

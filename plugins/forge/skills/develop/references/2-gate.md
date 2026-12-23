@@ -86,7 +86,8 @@ conversation's language; tags, IDs and file names stay as written.
    items" are the open ones, a repeated one counted once. Give both numbers for each tag: the lines, and
    the open items.
 5. **The data and containers the run changed (G7).** Every row of `ledger.md` (Item, Kind, Change,
-   Original value, Restore by, Task), numbered in file order. For each ask: restore it (what `Restore by`
+   Original value, Restore by, Task), numbered in file order. A row whose `Restore by` starts `restored:` is already
+   back: list it and ask nothing. For each other row ask: restore it (what `Restore by`
    says, in plain words) or keep it (and why, if the row gives a reason). A missing or empty ledger: say
    that the run recorded no change to data or containers.
 6. **The write-backs that approval would make (G3).** The list of 2.6, step 1, including the documents
@@ -138,7 +139,7 @@ so is one marked `not done`, with what was learned.
 
 **The first message: the result, and question 1.**
 
-1. **The result in two or three sentences**: what now works, for whom, whether it was tried on real
+1. **The result in two or three sentences** (for a defect, also its cause, from `<run>/cause.md`): what now works, for whom, whether it was tried on real
    screens, and whether anything failed. Then the PR's address, the first 7 characters of the commit,
    the counts of item 2 in one line, and the address of the full report, `<run>/gate-report.md`.
 2. **How many decisions there are**, with their titles in one line each, and that the approval comes after
@@ -442,6 +443,7 @@ out. The repository's own documents are not write-backs: the plan made tasks for
    in `gate.md`.
 3. **Data and containers (G7),** only the rows the person said to restore, in file order, each by its
    `Restore by` cell as written, on local targets only.
+   - Never a row whose `Restore by` starts `restored:`.
    - A row that names a shared or production target, or that you cannot read as one clear action, is not
      run: `[blocked]` with the row.
    - A row for an environment file that git does not track is the person's: say which value goes back where.

@@ -19,7 +19,7 @@
 //                    a skill deletes it when the run ends. findActiveRuns() looks for this file.
 //                    `pr` is the run's PR number when it has one; the PreToolUse hook
 //                    refuses a merge that names a different PR.
-//   stage            One word: trace | design | plan | implement | finalize | verify | watch |
+//   stage            One word: trace | debug | design | plan | implement | finalize | verify | watch |
 //                    gate | approved | retro. Written by the skill that is working (develop
 //                    writes `retro` before it runs /forge:retro, which only reads it). The Stop
 //                    hook only acts on verify, watch and gate.

@@ -25,6 +25,7 @@ These are in the order `/forge:develop` runs them. You can also run each one on 
 | Skill | What it does |
 |---|---|
 | `/forge:trace <issue>` | Opens every link in the Issue and lists whether each one opened, and why not if it did not. Creates a requirements list, with one row for each screen, state, action, permission and screen transition, and the source of each. In the files and the PR, this list has the heading `Trace table`. Records every provisional decision made where sources conflict. |
+| `/forge:debug [<issue> \| <what goes wrong>]` | Finds the cause of a bug or a failing test before anything is fixed. Checks first whether the behaviour is what the requirements ask for, reproduces it on your machine, and tests one possible cause at a time. Records the cause with evidence, where to fix it, and other places with the same cause. Does not change code, and restores any data it changed. If it cannot reproduce the problem or find the cause, it says so instead of guessing. `/forge:develop` runs it only when the Issue reports a defect. |
 | `/forge:design [<issue>]` | Creates a design document in `docs/forge/specs/` from the requirements list. Decides only what the requirements leave open. Describes where data and screen state are kept and for how long, input limits, and error responses, and shows which part of the design covers each requirement. Reviews the document with `/forge:review-design` and commits it. |
 | `/forge:plan [<design>]` | Creates an implementation plan in `docs/forge/plans/` from the design. Each task lists the requirements it covers, the files it changes, and checks that are confirmed to run in this environment. Confirms that every requirement belongs to a task. Reviews the plan with `/forge:review-design` and commits it. |
 | `/forge:implement [<plan>]` | Implements the plan one task at a time. One subagent writes the tests first and then the code; another runs the checks and reviews the change together with the surrounding code. Commits locally only, naming each file. |
@@ -37,6 +38,7 @@ These are in the order `/forge:develop` runs them. You can also run each one on 
 
 ```bash
 /forge:trace 123
+/forge:debug 123
 /forge:design 123
 /forge:plan
 /forge:implement
@@ -54,7 +56,7 @@ Within `/forge:develop`, questions are saved to `gate.md` and the work continues
 /forge:develop 123
 ```
 
-The order is Issue, trace, design, plan, implement, finalize, verify, watch, **final approval**, retro. **The PR is opened only after the work has been tested on your machine:** finalize runs verify before it pushes. If something could not be tested (for example, no device is connected), the PR stays a draft and lists what is missing. forge reports after each step and asks no questions along the way. When a decision is needed, it makes a provisional one, giving priority to decisions in the Issue, then Figma, then other documents, then the current code. It saves the decision and the reason to `gate.md` and shows you all of them at the final approval.
+The order is Issue, trace, debug (only when the Issue reports a defect), design, plan, implement, finalize, verify, watch, **final approval**, retro. If the cause of a defect cannot be confirmed, forge stops there and reports it instead of guessing at a fix. **The PR is opened only after the work has been tested on your machine:** finalize runs verify before it pushes. If something could not be tested (for example, no device is connected), the PR stays a draft and lists what is missing. forge reports after each step and asks no questions along the way. When a decision is needed, it makes a provisional one, giving priority to decisions in the Issue, then Figma, then other documents, then the current code. It saves the decision and the reason to `gate.md` and shows you all of them at the final approval.
 
 By running `/forge:develop`, you approve the following, for that run only: switching to a work branch, committing, pushing that branch, creating the draft PR, replying to review comments, and three GitHub updates by `/forge:verify` (the commit status `forge/verify`, the test results in the PR description, and marking the PR ready for review when the status is `success`). This does **not** include updating Figma or documents, creating new Issues, marking the PR ready for review after the final approval, reverting changes to data or containers, or merging. forge does those only after the final approval, when you ask.
 
@@ -90,7 +92,7 @@ The main files, by location:
 | Location | Contents | Tracked by git |
 |---|---|---|
 | `docs/forge/specs/`, `docs/forge/plans/` | Design document and plan | Yes, committed with the PR. If the repository keeps such working documents out of git, they stay on your machine |
-| `.forge/develop/<owner>/<repo>/<key>/` in the worktree | `trace.md` (list of links, provisional decisions, requirements list), `gate.md`, `rulings.md`, `progress.md`, `ledger.md`, `evidence/<SHA>/` (screenshots, comparison with Figma, results), `retro.md`, and the files that track progress (`active`, `stage`, `approval`, `answers.md`) | No (`.forge/.gitignore` contains `*`) |
+| `.forge/develop/<owner>/<repo>/<key>/` in the worktree | `trace.md` (list of links, provisional decisions, requirements list), `cause.md` (cause of a defect), `gate.md`, `rulings.md`, `progress.md`, `ledger.md`, `evidence/<SHA>/` (screenshots, comparison with Figma, results), `retro.md`, and the files that track progress (`active`, `stage`, `approval`, `answers.md`) | No (`.forge/.gitignore` contains `*`) |
 | GitHub | The commit status `forge/verify`; the PR description (requirements list, shared code changed, differences from the design, what the PR does not change, links that could not be opened, test results); replies to review comments; a comment by `/forge:watch` on reviews that request changes; a comment listing the review findings `/forge:finalize` postponed, if any; one retrospective comment with only the counts | — |
 | Figma, Outline, other documents | Decisions added to them | Only after the final approval, when you ask |
 

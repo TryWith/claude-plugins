@@ -82,6 +82,7 @@ forge is built for Claude Code, so the parts that use Claude Code features may n
 | `review-design`, `review-pr` | ✅ | ✅ report only | ✅ report only | ✅ report only |
 | `develop`, `trace`, `design`, `plan`, `implement`, `verify`, `retro` | one full run | not checked | not checked | not checked |
 | `finalize`, `watch` (changed from commands to skills) | one full run | not checked | not checked | not checked |
+| `debug` | not checked | not checked | not checked | not checked |
 | Hooks that prevent finishing on outdated test results and merging before approval | partly checked | `"hooks": {}` in the manifest (effect not checked) | not checked | not checked |
 
 - **report only**: The agent has no tool for asking you about each finding, so `review-design` outputs its report and ends.
