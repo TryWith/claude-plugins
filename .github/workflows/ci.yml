@@ -1,0 +1,65 @@
+# The checks of "Validation" in CLAUDE.md, on every pull request and on main.
+# No secret and no paid call: the eval suite (claude plugin eval) stays manual.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: hooks
+            dir: plugins/forge/hooks/
+          - name: skills
+            dir: plugins/forge/skills/
+          - name: scripts
+            dir: scripts/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - run: node --test ${{ matrix.dir }}
+
+  validate:
+    name: Catalogs and manifests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - name: The catalogs and manifests agree
+        run: node scripts/check-marketplace.mjs
+      - name: The grader patterns of the evals
+        run: node plugins/forge/evals/check-patterns.mjs
+      # Pinned, so that a new release cannot fail a pull request that did not touch the manifests.
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code@2.1.354
+      - name: claude plugin validate, the marketplace
+        run: claude plugin validate . --strict
+      - name: claude plugin validate, every plugin
+        run: |
+          for dir in plugins/*/; do
+            claude plugin validate "$dir" --strict
+          done
