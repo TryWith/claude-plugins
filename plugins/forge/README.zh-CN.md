@@ -144,8 +144,8 @@ flowchart LR
 | 位置 | 内容 | 是否保留 |
 |---|---|---|
 | `docs/forge/specs/`、`docs/forge/plans/` | 设计文档和计划 | 保留（随 PR 一起提交；如果仓库不用 git 管理这类文档，则仅保留在本地） |
-| GitHub 上的 PR | 需求清单、测试结果、提交状态 `forge/verify` | 保留 |
-| worktree 中的 `.forge/` | 截图、链接列表、复盘 | **不保留。** 不受 git 管理，删除 worktree 时一并删除 |
+| GitHub 上的 PR | 需求清单、测试结果和截图、提交状态 `forge/verify` | 保留 |
+| worktree 中的 `.forge/` | 全部截图、链接列表、复盘 | **不保留。** 不受 git 管理，删除 worktree 时一并删除 |
 
 如需保留 `.forge/` 中的文件，请在删除 worktree 之前复制出来。[完整的文件列表](./docs/guide.zh-CN.md#文件保存位置)
 

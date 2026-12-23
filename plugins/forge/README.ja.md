@@ -144,8 +144,8 @@ Claude Code では、`/forge:develop` の実行中に承認されていないマ
 | 場所 | 内容 | 保存されるか |
 |---|---|---|
 | `docs/forge/specs/`・`docs/forge/plans/` | 設計書と計画書 | 残る（PR と一緒にコミット。作業文書を git で管理しないリポジトリでは手元だけ） |
-| GitHub の PR | 要件一覧、動作確認の結果、コミットステータス `forge/verify` | 残る |
-| worktree の `.forge/` | スクリーンショット、リンクの一覧、振り返り | **残らない。** git の管理対象外で、worktree を削除すると消える |
+| GitHub の PR | 要件一覧、動作確認の結果と画像、コミットステータス `forge/verify` | 残る |
+| worktree の `.forge/` | すべてのスクリーンショット、リンクの一覧、振り返り | **残らない。** git の管理対象外で、worktree を削除すると消える |
 
 `.forge/` に残しておきたいファイルがある場合は、worktree を削除する前にコピーしてください。[保存されるファイルの一覧](./docs/guide.ja.md#ファイルの保存場所)
 

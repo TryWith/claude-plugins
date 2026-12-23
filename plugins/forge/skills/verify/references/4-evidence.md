@@ -154,8 +154,8 @@ entries, `/forge:develop` does.
 
 **Alone, ask once before the first write to GitHub** (this one, the PR body, and the ready
 mark), naming in plain words: the commit (its short SHA); the state `forge/verify` will get;
-that the verification part of the PR body will be rewritten and the text outside the markers
-left as it is; and, only on `success`, that the draft will be marked ready, which notifies the
+that the verification part of the PR body will be rewritten, with how many pictures of the screens (in a
+public repository, that anyone can open them), and the text outside the markers left as it is; and, only on `success`, that the draft will be marked ready, which notifies the
 reviewers. The next run replaces the status and the body part; the ready mark can be taken
 back (`gh pr ready --undo`), but the notification is already sent. If the user says no, write
 nothing and report what you would have written. In the chain there is no question.
@@ -200,7 +200,8 @@ Do not edit the body yourself; the text goes through the tools:
    4.6 with the PR section stated as not written. An empty body that was read with exit 0 is fine.
 
 2. With the file tools write the section, **without** the two markers, to
-   `<run>/evidence/<sha>/pr-section.md` (its layout is below).
+   `<run>/evidence/<sha>/pr-section.md` (its layout is below). When `screens/` holds images, add the pictures now,
+   as `references/pictures.md` says; it also adds to steps 4 and 5.
 3. Let the tools put it in:
 
    ```bash
@@ -249,13 +250,15 @@ Coverage of the changed lines: <x of y, by which tool>, or `cannot measure here:
 
 **Unverified**
 - <each unverified entry, the reason, and the preparation that is missing>
+
+<the pictures: references/pictures.md, P.3>
 ```
 
 - `/forge:review-pr` reads the SHA on the `verified commit` line (40 hex characters in backticks);
   nothing else of the section is parsed.
 - A screen row links its Figma node by URL (from `figma.md`).
 - List every row when there are 40 or fewer; with more, list the failed and the unverified ones, and
-  give the counts of the rest. Keep the section under about 8,000 characters; the detail stays in
+  give the counts of the rest. Keep the section, without the pictures, under about 8,000 characters; the detail stays in
   `evidence/<sha>/`.
 - No password, key, token, or value of an environment variable goes in it, and no name that a person
   gave a device.

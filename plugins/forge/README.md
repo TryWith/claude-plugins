@@ -144,8 +144,8 @@ On Claude Code, hooks also help prevent unapproved merges while `/forge:develop`
 | Location | Contents | Kept? |
 |---|---|---|
 | `docs/forge/specs/`, `docs/forge/plans/` | Design document and plan | Yes, committed with the PR (on your machine only if the repository keeps such documents out of git) |
-| The PR on GitHub | Requirements list, test results, commit status `forge/verify` | Yes |
-| `.forge/` in the worktree | Screenshots, list of links, retrospective | **No.** It is not tracked by git and is deleted with the worktree |
+| The PR on GitHub | Requirements list, test results with screenshots, commit status `forge/verify` | Yes |
+| `.forge/` in the worktree | All screenshots, list of links, retrospective | **No.** It is not tracked by git and is deleted with the worktree |
 
 Copy anything you want to keep from `.forge/` before you delete the worktree. [Full list of files](./docs/guide.md#where-files-are-saved)
 

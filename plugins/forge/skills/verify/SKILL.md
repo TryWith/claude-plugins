@@ -44,7 +44,7 @@ at), and write down as unverified what could not be checked.
 
 - **Writes stay small, and the code does not change.** Write only in `<run>/` and, except with
   `--local`, three things on GitHub: the commit status `forge/verify` on the verified commit, the
-  part of the PR body between two markers, and the draft flag (`gh pr ready`). In the checkout only
+  part of the PR body between two markers (with pictures of the screens), and the draft flag (`gh pr ready`). In the checkout only
   fast-forward (1.2). No commit, no push, no edit of a tracked file, an Issue, Figma or a document.
   Never deploy, never migrate, seed or reset a shared database, never write to a shared service, never
   merge. In the chain the call of `/forge:develop` covers the three GitHub

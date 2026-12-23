@@ -150,6 +150,10 @@ For each row, on each of its targets, in the order of the trace table:
    xcrun simctl io '<udid>' screenshot '<run>/evidence/<sha>/screens/<T- ID>-<target>.png'
    ```
 
+   When what the PR changes is small on that screen (an icon, a border, one text), take a close-up too, as
+   `<T- ID>-<target>-part.png`: the browser tool's capture of one element (its container, so that the place can be
+   recognised), or a part cut out of the image. It is what a reviewer sees first in the PR.
+
    When the tool only shows the image, write what it showed (the visible texts, the state, the
    controls) in `screens/<T- ID>-<target>.md`, and write in `limits` that the images themselves were
    not kept.

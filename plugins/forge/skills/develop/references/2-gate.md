@@ -263,6 +263,9 @@ The run goes back to the earliest step that holds the thing to change.
      git and leaves them on disk. Skip sub-step 5. The commit is new, so it is verified again: say that
      before you start. With other changes in the same reply, go back to the earliest step among them
      instead, and do not skip sub-step 5: finalize takes the files out when the run reaches it.
+   - **The pictures should be in the PR** (the `verify: pictures` line of a public repository). No step is redone.
+     Write the empty file `<run>/pictures-allowed`, run `/forge:verify --publish <pr>`, then write `stage` `gate`
+     again. The commit is the same: skip sub-steps 3 to 5.
    - No trace row at all (new behaviour that this Issue does not ask for): do not send the run back. Say
      that it does not belong to this run, offer a `[follow-up]` draft title for it, and ask again.
 3. **Record the answer.** One line in `<run>/answers.md` for each ID the person **changed**, with the file
