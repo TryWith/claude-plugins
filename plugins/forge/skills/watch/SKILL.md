@@ -232,6 +232,7 @@ whose text and `<where to look>` are already there. Replace a name or a path tha
 | a CI check is held for a person's approval (`waiting`, `requested`, `action_required`, `manual`) | `[waiting]` | the check, and that it needs approval; `watch: PR #<n> check <name>` |
 | a CI check stayed pending for the stuck threshold (it is parked) | `[waiting]` | the check and for how long (minutes, counted by you); `watch: PR #<n> check <name>` |
 | a failing CI check that no push can change: no failing run behind it, a cause outside the code, or no cause found (it is parked) | `[waiting]`, or `[decide]` when a person must settle a difference between the code and the Issue or design | what was read and tried, the cause or `cause not found: <what was tried>`; `watch: PR #<n> check <name>` |
+| no CI check ran on the PR head, all were skipped (5.2) | `[unverified]` | how many, why, what starts them; `watch: PR #<n> CI` |
 | a review is requested from a person or a team and has not been given, or the branch rules require a review and none was given | `[waiting]` | who, or that a review is required; `watch: PR #<n> reviews` |
 | a "changes requested" review stands (answered, fixed, or both) | `[waiting]` | who, and whether a fix was pushed or a question was asked; `watch: PR #<n> review of <login>` |
 | a review comment whose fix is unclear, after you asked in its thread | `[waiting]` | what is unclear and what was asked; `watch: <path>:<line>` |

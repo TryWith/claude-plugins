@@ -31,6 +31,15 @@ conversation's language; tags, IDs and file names stay as written.
    gh api 'repos/<owner>/<repo>/commits/<sha>/statuses' --jq '([.[] | select(.context == "forge/verify")][0] // {state: "none", description: ""}) | .state + " " + .description'
    ```
 
+   **And the CI on GitHub**, read now (leave out `forge/verify`): how many checks passed, failed, are pending and
+   were skipped. A skipped check did not run. None passed and some skipped means that **CI has not run** on this
+   commit; no entry at all, that the repository has none. Never call either of them passed, whatever a line of
+   an earlier step says.
+
+   ```bash
+   gh pr checks <pr> -R '<owner>/<repo>' --json name,bucket --jq 'map(select(.name != "forge/verify")) | group_by(.bucket) | map("\(.[0].bucket) \(length)") | join(", ")'
+   ```
+
 2. **The result of the verification.** The counts of `result.json`, and what they count: entries
    of `checks` and of `screens`, each `pass`, `fail` or `unverified`.
 
@@ -141,7 +150,8 @@ so is one marked `not done`, with what was learned.
 
 1. **The result in two or three sentences** (for a defect, also its cause, from `<run>/cause.md`): what now works, for whom, whether it was tried on real
    screens, and whether anything failed. Then the PR's address, the first 7 characters of the commit,
-   the counts of item 2 in one line, and the address of the full report, `<run>/gate-report.md`.
+   the counts of item 2 in one line, the CI of item 1 in one line (when it has not run: that, why, and that it
+   starts when approval marks the PR ready), and the address of the full report, `<run>/gate-report.md`.
 2. **How many decisions there are**, with their titles in one line each, and that the approval comes after
    them. Say that "all as you recommend" answers the rest at once.
 3. **Question 1**, as below.
@@ -168,7 +178,7 @@ asks for a change of code, a document or the PR's content that this run has to m
 2. **What was decided for them**: how many open `[decide]` items, then one short line, with its ID, for
    each one that changes what a user sees, an API, or a rule of the repository. The rest by number only.
    Then the decisions left over the five.
-3. **What was not checked**: every entry of `result.json` that is `unverified` and every other open
+3. **What was not checked**: a CI that has not run; every entry of `result.json` that is `unverified` and every other open
    `[unverified]`, `[unopened]` and `[waiting]` item, one line each; join those with the same cause. Then
    the `limits` of `result.json` in one or two lines, and any `gate.md` line that is not in the format.
 4. **What approving does** (item 8), in one or two sentences, with the documents that will be changed.
