@@ -207,9 +207,9 @@ work:
 
 `ASK_ITEMS` and `FIX_ITEMS` are ordered by document section, not by severity:
 Section 6 walks the document in order and puts one card to the user per
-section, carrying both lists' findings for that section. `§whole`
-items sort ahead of every section, because they belong to none and Section 6
-puts them on a card of their own before the walk starts.
+finding, taking both lists' findings for a section before the next section.
+`§whole` items sort ahead of every section, because they belong to none and
+Section 6 asks them before the walk starts.
 
 ## Section 5: Report
 

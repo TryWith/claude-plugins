@@ -5,7 +5,7 @@
 - Section 6: Putting findings to the user
   - Entry card
   - Order: Ask before Fix now
-  - One card per section
+  - One question per card, section by section
   - Building the choices
   - When a question is refused
   - What to carry forward
@@ -47,25 +47,32 @@ without a write.
 
 ### Order: Ask before Fix now
 
-On each card, put the section's `Ask` questions before its `Fix now`
+In each section, put the `Ask` questions before the `Fix now`
 questions, and collect every answer before applying anything. Design decisions
 cascade into the mechanical edits: deciding "SQLite, not Redis" changes every
 later section that mentions Redis. Applying the mechanical fixes first means
 redoing them — which is why Section 7 applies the whole batch at once, after
 the last card.
 
-### One card per section
+### One question per card, section by section
 
 Walk the document's sections in order. For each section that has findings —
-`Ask` and `Fix now` alike — put its questions to the user as **one
-multiple-choice card, at most four questions**. Sections with no findings
-produce no card. If a section has
-more than four, take the four highest-severity ones and put the rest on the
-next card for that section.
+`Ask` and `Fix now` alike — put its questions to the user **one at a time:
+one multiple-choice card with one question**, then the next when it is
+answered. Within the `Ask` questions of a section, and within its `Fix now`
+questions, the highest severity comes first. Sections with no findings produce
+no card. Say on each card which one it is ("question 3 of 9").
+
+When an answer fully decides a later `Ask`, do not ask that one: record it with
+the same answer and say so. A later `Fix now` whose `After:` an answer has
+overtaken is not asked either: it is *superseded* (Section 7), which is not an
+answer, so the re-review can raise it again. When the user answers "all as you recommend" (free
+text), every question that is left takes its recommended choice: record each,
+and list them in one message before Section 7.
 
 A `§whole` finding belongs to no section, so the walk on its own would never
-reach it. Put every `§whole` finding on a **first card, before the walk starts**,
-under the same four-question limit and the same overflow rule. This is not an
+reach it. Ask every `§whole` finding **first, before the walk starts**, one card
+each in the same way. This is not an
 edge case: `§whole` is the location for anything the document does not contain
 at all, which is where most of D, G, H, I and J land, and **both** of Section
 4's degradation findings are `§whole` `Ask`s. Dropping them would leave the
@@ -75,16 +82,15 @@ every question answered — impossible to satisfy.
 
 When `FORMAT_OK` is `0` there are no sections to walk at all. Every finding is
 then located either by `§whole` or by a quoted line, so there is nothing for
-the walk to visit: put them all on cards in `ASK_ITEMS` order — the same
-ordering applied to `FIX_ITEMS`, the two interleaved by location — under the same
-four-question limit — the `§whole` ones on the first card as above, then the
-line-located ones in file order. Without this the walk reaches none of them in
+the walk to visit: ask them all in `ASK_ITEMS` order — the same
+ordering applied to `FIX_ITEMS`, the two interleaved by location — one card
+each, the `§whole` ones first as above, then the line-located ones in file
+order. Without this the walk reaches none of them in
 a formatless document, and Section 7's precondition — every question
 answered — could never be met, on the one document that always carries at least one
 `Ask` (Section 4's `FORMAT_OK` degradation).
 
-Grouping by section keeps related questions together, and most documents only
-have findings in a couple of sections.
+Walking by section keeps related questions next to each other.
 
 On a second or later pass, carry every answer from the earlier passes with you.
 A finding the user has already answered — an `Ask` with a choice, a `Fix now`
@@ -98,6 +104,13 @@ Every question shows the finding as the report would: its heading line, then
 `Problem:`, `Before:` and `After:` — the reader decides from the same three
 lines Section 5 prints, never from a summary of them, and under the same
 labels in the conversation's language that Section 5 chose.
+
+Add a picture when it shows the difference better than those lines do: a screen
+today and with each choice, as a small text drawing; a flow as boxes and arrows;
+states, rights or combinations as a table. Put it inside the card (a choice's
+preview, or the question's text), because the user may see nothing else while a
+card is open. Draw only what the document, the repository or the sources say. A
+finding about wording or a missing value needs no picture.
 
 A `Fix now` question has two choices: **Apply** (recommended) — write the
 `After:` text in place of the `Before:` text — and **Keep the document as
@@ -319,7 +332,7 @@ Go back to Section 6 for every **new finding, at any severity and either
 disposition** — meaning one this run has neither resolved, applied, nor had
 declined. A new `Blocker` and a new `Minor` are questions just the same: the
 cards are how every counted finding reaches the user, and severity only
-orders them on the card. A finding the user has already answered — an `Ask`
+orders them inside a section. A finding the user has already answered — an `Ask`
 with a choice, a `Fix now` applied or kept — is neither: it is settled, it
 stays settled, and settled means it is not put to them again. Restate its
 recorded outcome and move on.
@@ -362,8 +375,7 @@ ping-pongs on one contested finding until the cap fires.
 A **new `Fix now`** goes back to Section 6 like a new `Ask`: it is put on a
 card, and applied in the next batch only if the user takes it. When one
 re-review turns up both a new `Ask` and a new `Fix now`, that is still a
-single pass, not two: Section 6's *Ask before Fix now* order holds on the
-card, and Section 7 applies both answers in the same batch. The return path
+single pass, not two: Section 6's *Ask before Fix now* order holds, and Section 7 applies both answers in the same batch. The return path
 costs a pass and is counted below.
 
 When the re-review turns up **neither** — no new `Ask` and no new `Fix now` —

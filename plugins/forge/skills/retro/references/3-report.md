@@ -192,14 +192,14 @@ it again until it is clean:
   that `retro.md` gives for that count (a number that is `not counted` there is not a number
   here).
 
-**Alone, ask first, once.** Show the user the table of the comment, the proposals with their
-content (what each changes and what it gives up), and ask one question with two parts: (a) post
+**Alone, ask first.** Show the user the table of the comment, the proposals with their
+content (what each changes and what it gives up), and ask two questions, one after the other: (a) post
 the comment on PR #`<n>` of `<owner>/<repo>`? Say whether it is a new comment or replaces the
 text of the earlier one (give its address), that everyone who can see the PR will read it, and
 that an edit stays in the comment's edit history. (b) which proposals, if any, does the user want
 carried out? Each would be a separate change that the user asks for next; this skill makes none.
-Do 3.5 first and end the report with this question; post when the answer comes, and add one line
-with the address, or say that nothing was posted. With no way to ask (no question tool, or a
+Do 3.5 first and end the report with question (a); post when the answer comes, add one line with the
+address, or say that nothing was posted, and then ask (b). With no way to ask (no question tool, or a
 non-interactive run), do not post: the comment is public and no approval covers it. Say where
 `comment.md` is, and write nothing else to GitHub. **In the chain** (an `active` of this PR and a
 `stage` that already reads `retro`: `SKILL.md`, "Alone or in the chain") there is no question:
@@ -280,4 +280,4 @@ look-back, only what changed since it (G12).
   are deleted with the worktree. Only the counts on the PR stay. Say so, and where to copy
   `retro.md` if the user wants to keep the analysis.
 - In the chain control goes back to `/forge:develop`. Alone, the call ends with this report and,
-  where 3.3 says so, its question.
+  where 3.3 says so, its two questions, one at a time.

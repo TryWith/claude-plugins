@@ -26,8 +26,8 @@ never a failure.
 ```
 
 By default this command is **interactive**: after the review it prints the
-verdict and the per-perspective counts, then puts every finding to you as a
-multiple-choice card — apply this fix, or keep the document as written; for a
+verdict and the per-perspective counts, then puts the findings to you one at a
+time, each as a multiple-choice card — apply this fix, or keep the document as written; for a
 design decision, pick among the alternatives — and applies your answers in one
 batch, re-reviewing after each round (up to three). Pass `--report-only` to
 stop at the report instead: the run then never writes to the target file and

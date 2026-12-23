@@ -73,7 +73,7 @@ another service is run only against a target that is **local**.
 - If it does not exist (alone, with no earlier run), do not open, search or print an
   environment file (`.env`, `.env.*`) to find out: it may hold production settings.
   Run the checks that need no database, service or network (format, lint, type check,
-  unit tests that use none, build). For each of the others, ask the user once, naming
+  unit tests that use none, build). For each of the others, one at a time, ask the user once, naming
   the check and what the repository's own documents say it connects to, and run it
   only when they confirm that the target is local. In the chain nobody is asked: the
   row is `unverified: no environment record, so the target is not known to be local`

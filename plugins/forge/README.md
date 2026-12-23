@@ -77,7 +77,7 @@ If you closed the conversation, it was summarized, or the work stopped, run `/fo
 
 ## Final approval
 
-forge shows you a short report: the result, the decisions you need to make with a recommendation for each, and a suggested reply you can send as it is. Open items are marked with these tags:
+forge first tells you the result. It then goes through the decisions you need to make, one at a time, each with an explanation, a recommendation and, when it helps, a picture. Last, it asks for your approval and gives you a suggested reply you can send as it is. Open items are marked with these tags:
 
 | Tag | Meaning |
 |---|---|
@@ -101,7 +101,7 @@ flowchart LR
     class gate person
 ```
 
-If a check failed, the PR stays a draft even if you approve. If new commits were added to the PR after your approval, forge does not merge and asks you to approve again. [More about the final approval](./docs/guide.md#final-approval)
+To keep the PR a draft after you approve, say so in your reply. If new commits were added to the PR after your approval, forge does not merge and asks you to approve again. [More about the final approval](./docs/guide.md#final-approval)
 
 ## What forge does on its own
 

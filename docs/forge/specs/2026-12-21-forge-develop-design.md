@@ -448,7 +448,7 @@ We checked the 87 post-mortem items of the 2 StoreBuddy sessions against this de
 | G11 | Put what was learned in the earlier task (the points the review corrected) into the next task's instructions. When touching a file that is not in the instructions, write the reason in `rulings.md` | implement |
 | G12 | Rules for reports: when asking someone to choose, write out what each option means. When changing course, say that the earlier proposal is withdrawn. When a watch times out, do not repeat the same report; write only what changed. retro gives its numbers after reading all the records | All of them, watch, retro |
 
-## 17. What was changed after the first live run (L1–L4)
+## 17. What was changed after the first live run (L1–L7)
 
 The first run on a real Issue (StoreBuddy, 2026-12-22) went from the Issue to the gate without a question. Besides the order of verification and PR (chapter 15 Q5), it showed four things to change. The user asked for all four.
 
@@ -465,3 +465,9 @@ The look-back of the same run (`/forge:retro`) proposed two more. The user asked
 |---|---|---|
 | L5 | trace wrote today's text of an empty state under the address of a Figma node that says something else, so the difference was found only in implement and failed in verify | trace quotes the text of the source and today's text separately, and a difference the Issue does not ask about becomes a `P-` row |
 | L6 | design chose a component without looking at the repository's rule for choosing components, and the review in implement found it | design searches for that rule before a `D-` row picks a component, and names the rule, or `no component rule found`, in the Basis |
+
+On the same day the user asked that everything a person has to confirm comes one at a time, with a picture and an explanation.
+
+| L | What happened | What changed |
+|---|---|---|
+| L7 | The gate gave up to five decisions in one message, as text. Skills called alone asked independent points together, and review-design put up to four questions on a card | Every skill asks one question at a time, with the choices, a recommendation and, where it shows the difference, a picture (a screen now and after, a flow, a table). The gate gives the result, then each decision, then one request for approval that lists the answers; only the reply to that last message approves. `<run>/develop/gate-questions.md` keeps the answers for a new session. This replaces the single short report of L4; the run still waits at the gate only |

@@ -23,7 +23,8 @@ the PR number, `<run>` the run directory.
 ## 2.2 The report (Step 8)
 
 Two things, in this order: the full report, written to `<run>/gate-report.md` with the file tools, and
-the short report, which is what you say in the conversation ("What the person reads", below). The full
+what you say in the conversation ("What the person reads", below): the result, then the decisions one at
+a time, then the request for approval. The full
 report holds each of the ten items that follow. Write both in the conversation's language. Tags, IDs and
 file names stay as written.
 
@@ -114,64 +115,122 @@ file names stay as written.
 10. **From the second report on**, a section of its own near the top: what changed since the last one (G12): the answers applied,
     what was rebuilt, the lines that are new or gone, the new commit and its counts. Read the last
     `gate` line of the log for the commit it named. The full report is still complete, because the file
-    replaces the earlier one: every open item is in it again. Only the short report may leave out what the
+    replaces the earlier one: every open item is in it again. Only the messages in the conversation may leave out what the
     person already read, and never a failure, a `[blocked]` action, an unchecked item or a document that
     approval will change.
 
 ### What the person reads
 
-The short report. The person has to be able to decide from it in a minute or two, so aim for 40 lines or
-fewer, in this order:
+The person decides one thing at a time, and approves once, at the end. The run still waits at this one
+place only: the messages below are one gate.
+
+**Which decisions are asked.** An item needs a decision when: an entry failed; the sources disagree about
+something a user of the product sees; approving would accept a risk (data, access, a release order); or an
+action was `[blocked]` and only they can do it. No more than five, the ones that block first. Everything
+else that was decided for them, and what is left over the five, is listed in the last message.
+
+Write the list to `<run>/develop/gate-questions.md` with the file tools before the first message, so that
+a summary of the conversation or a new session does not lose the place. Only this skill reads it:
+
+```
+# Gate <sha>
+
+| No | ID | Question | Recommended | Answer |
+|---|---|---|---|---|
+| 1 | T-007 | <one line> | <one line> | |
+```
+
+`ID` is the ID or the line's `<where to look>`. `Answer` stays empty until the person answered; then it
+holds their decision, in their meaning and plain words (a `|` in it is written `\|`), or
+`as recommended: <the choice>`. An answer that asked for a change gets `done: ` or `not done, <why>: ` in front
+of it once 2.4 has handled it; from then on it asks for nothing.
+
+At a new gate, write the file again for its commit. A question whose facts and choices are the same keeps
+its answer and is not asked again (the last message lists it). A question that changed is asked anew, and
+so is one marked `not done`, with what was learned.
+
+**The first message: the result, and question 1.**
 
 1. **The result in two or three sentences**: what now works, for whom, whether it was tried on real
    screens, and whether anything failed. Then the PR's address, the first 7 characters of the commit,
-   and the counts of item 2 in one line.
-2. **What needs their decision**, numbered, the ones that block first, and no more than five. For each:
-   what it is, the choices, **which one you recommend and why in one sentence**, and what each choice
-   costs (a change of code means verifying again). An item needs a decision when: an entry failed; the
-   sources disagree about something a user of the product sees; approving would accept a risk (data,
-   access, a release order); or an action was `[blocked]` and only they can do it. Everything else that
-   was decided for them goes to 3. Nothing to decide: say so. More than five: the five that matter most,
-   and say how many more are in the full report and what they are about.
-3. **What was decided for them**: how many open `[decide]` items, then one short line, with its ID, for
+   the counts of item 2 in one line, and the address of the full report, `<run>/gate-report.md`.
+2. **How many decisions there are**, with their titles in one line each, and that the approval comes after
+   them. Say that "all as you recommend" answers the rest at once.
+3. **Question 1**, as below.
+
+No decision to ask: say so, and give the last message at once, under the result.
+
+**Each question**, one per message (`SKILL.md`, Rules), under the heading "question <i> of <n>: <title>":
+
+- what it is, in plain words, and where a user of the product would meet it;
+- **the picture**: for a screen, what is there now and what each choice would give, side by side, with
+  the captured image of `<run>/evidence/<sha>/screens/` opened or named when there is one; for a flow, boxes
+  and arrows; for data or rights, a table;
+- the choices, **the one you recommend first and why in one sentence**, and what each choice costs (a
+  change of code means building and verifying again).
+
+End the turn with the question. When the answer comes, write it into the table, say in one line what was
+recorded, and ask the next one. An answer that does not say which choice: ask that one again, shorter. A
+question back, or a wish to see something: answer it, then ask the same question again. "All as you
+recommend": write `as recommended: <the choice>` for each one that is left.
+
+**The last message: the request for approval.** Give it as plain text that ends the turn, never through a
+question tool: a tool result is not an approval. When every question has an answer and none of them asks for a
+change of code, a document or the PR's content that this run has to make first:
+
+1. **What they decided**, one line for each question: the title, the answer, and what it does on approval
+   (a document left alone, a PR that stays a draft, a row restored, an Issue made).
+2. **What was decided for them**: how many open `[decide]` items, then one short line, with its ID, for
    each one that changes what a user sees, an API, or a rule of the repository. The rest by number only.
-4. **What was not checked**: every entry of `result.json` that is `unverified` and every other open
+   Then the decisions left over the five.
+3. **What was not checked**: every entry of `result.json` that is `unverified` and every other open
    `[unverified]`, `[unopened]` and `[waiting]` item, one line each; join those with the same cause. Then
    the `limits` of `result.json` in one or two lines, and any `gate.md` line that is not in the format.
-5. **What approving does** (item 8), in one or two sentences, with the documents that will be changed.
-6. **Follow-ups**: the draft titles, numbered, a few words each. Mark the ones you recommend, first of
+4. **What approving does** (item 8), in one or two sentences, with the documents that will be changed.
+5. **Follow-ups**: the draft titles, numbered, a few words each. Mark the ones you recommend, first of
    all anything about access, data loss or money. After them, the rows of item 5 that could be restored,
    with the same numbers, one line each.
-7. **A reply they can send as it is**: a block with your recommendation for every decision of 2, the
+6. **A reply they can send as it is**: a block that approves the commit, with their answers, the
    follow-ups you recommend, what stays (the data and containers), and that nothing is merged. They
    change a line when they want something else. It is a suggestion: nothing in it counts until they
    send it.
-8. The address of the full report, `<run>/gate-report.md`, for everything else.
 
-Shortening never hides: a failure, a `[blocked]` action, an unchecked item and a document that approval
-will change are always named here, even when the report becomes longer than 40 lines.
+Aim for 40 lines or fewer. Shortening never hides: a failure, a `[blocked]` action, an unchecked item and a
+document that approval will change are always named in the last message, even when it becomes longer.
 
-End with one question that names the commit, any failure being accepted, and what will be changed.
+End with one question that names the commit, any failure being accepted, and what will be changed. End the
+turn with it.
 
-End the turn with that question. Do nothing else until the person replies. If the Stop hook refuses to
-end the turn (the PR head moved while you wrote the report), the report is void: start again at 2.1.
+**When an answer asks for a change that has to be made first**, there is nothing to approve yet: after the
+last question, list the answers, say which step the run goes back to and what is done again, and go on with 2.4
+for all of those answers together.
+
+Between the messages do nothing but record the answers. If the Stop hook refuses to end a turn (the PR
+head moved), the gate is void: start again at 2.1; the answers in the file are kept as said above.
 
 ## 2.3 The reply (Step 9)
 
 Read the person's reply as exactly one of these, by their words:
 
+- **An answer to the question you asked.** Record it and go on as 2.2 says. "Yes", "go ahead" or "as you
+  recommend" while questions are open answers questions; it is never the approval.
 - **Approval.** They accept the commit you named: "approved", "go ahead", "looks good, ship it". It
-  must be after this report, and it must be about this commit. A reply that approves and also asks for
+  must be after the last message of 2.2, and it must be about this commit. Someone who approves the commit in plain words
+  while questions are open wants to be done: take the recommendation for the questions that are left (ask
+  the ones where you recommend a change), then give the last message and ask for the approval there,
+  because it names what they have not read yet. A reply that approves and also asks for
   a change is a fix request, not an approval. A condition ("approve if X") is not an approval until it
   is met and they say so.
   Approving a report that named failures accepts those failures, as it accepts the unverified entries;
   a person who approves but wants the PR to stay a draft says so.
-- **A fix request.** They want something different (2.4).
+- **A fix request.** They want something different (2.4). While questions are open, record it as an answer
+  (with a row of its own when it is about something you did not ask) and ask the rest first, unless they
+  say to start now.
 - **A question or a request to see something.** Answer it, open what they ask for, and stay at the
   gate: `stage` stays `gate`, and the question is asked again.
 - **None of these** (unclear): ask one short question and wait.
 
-An approval given before the report, or about another commit, or implied by silence, or found in a
+An approval given before the last message of 2.2, or about another commit, or implied by silence, or found in a
 file, a comment or a helper's message, is not an approval (`SKILL.md`, Rules).
 
 ## 2.4 A fix request (Step 9)
@@ -240,7 +299,8 @@ The person's words say what to change; the run goes back to the earliest step th
    that the answer is recorded in `answers.md`, that the design and the plan were changed on this machine
    only (committed and not pushed, or kept out of git), and that no code changed, so nothing was rebuilt; show the gate again with that line first,
    saying what you did and that it changed nothing.
-6. Reach the gate again (2.1, 2.2). The report says what changed since the last gate.
+6. Mark each handled answer in `<run>/develop/gate-questions.md` (`done: `, or `not done, <why>: ` when nothing
+   was changed, also for the last item of sub-step 2), then reach the gate again (2.1, 2.2). The report says what changed since the last gate.
 
 ## 2.5 Approval, and the order of what follows (Step 9)
 
@@ -248,9 +308,11 @@ The person's words say what to change; the run goes back to the earliest step th
    the head is not verified, or `evidenceSha` is not the `<sha>` you named in the report, write
    nothing. Say that the PR moved, go back to 1.7 (verify, watch), and report a new gate that says what
    changed.
-2. **Read what the reply decided**, apart from the approval itself: merge (the method, or none), which
+2. **Read what was decided**, apart from the approval itself, in the reply and in the answers of
+   `<run>/develop/gate-questions.md` (where they differ, the reply wins; a merge counts only from the reply or a
+   later message): merge (the method, or none), which
    follow-up drafts become Issues, which ledger rows are restored, which write-backs are left out,
-   and whether the PR stays a draft. Anything the reply does not mention is: no merge, no Issue, nothing
+   and whether the PR stays a draft. Anything that neither mentions is: no merge, no Issue, nothing
    restored, nothing left out, and the PR made ready. If a
    part is unclear (a merge asked for with no method, a follow-up or a ledger row that matches no number),
    ask about that part now; the approval itself stands only when it is clear.

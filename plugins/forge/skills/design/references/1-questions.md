@@ -126,8 +126,8 @@ is a `D-` decision like any other. Do not invent alternatives for the sake of a
 list: when only one way fits, say so and say why.
 
 **Alone.** Put the open points to the user. Ask only what 1.4 could not answer.
-Ask independent points together as a short numbered list. Ask a point whose
-answer changes the next one on its own, and wait for the answer before the next.
+Ask them one at a time, each with its picture (`SKILL.md`, Rules), and wait for the
+answer before the next. The point whose answer changes the others comes first.
 Each option is described by what it does and what it gives up, with the one you
 recommend first and the reason (the source or the code it follows). When the user
 answers, record the answer as Chosen, with the user's words and the date (from

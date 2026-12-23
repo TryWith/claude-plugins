@@ -145,7 +145,11 @@ low severity that is left for a person; the text of the line is `[<severity>] <s
 (the same shape as the `[blocked]` line of a Critical or High finding above), where
 `<severity>` is `Medium` or `Low`, as the review gave it; the line stays one line.
 
-**Alone:** surface them and let the user decide before moving on:
+**Alone:** surface them and let the user decide before moving on. First the list, so that the user
+sees all of them; then one finding at a time (`SKILL.md`, Rules), the most severe first, with a picture
+of the way an attacker or a wrong input would take, when that is easier to see than to read. Collect every
+answer before you change anything, then fix all the "fix now" ones in one loop; a finding they deferred or
+accepted is not asked again when the re-run lists it:
 
 ```
 🔒 Security review found Medium/Low findings that need your decision:
@@ -153,6 +157,7 @@ low severity that is left for a person; the text of the line is `[<severity>] <s
   • [<severity>] <file>:<line> — <summary>
   • …
 
+Finding 1 of <n>: <what can happen, to whom>
 Fix now, defer to a follow-up, or accept the risk?
 (Any Critical/High findings were already auto-fixed above.)
 ```

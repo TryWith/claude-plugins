@@ -83,7 +83,7 @@ Columns, in this order:
 - **OK when**: an observable condition, not "works correctly".
 - **Status / unverified**: filled in Step 3 with `[short-sha]` prefixes;
   leave "not yet run" until then.
-- **Human verdict**: always empty. Only the human fills it.
+- **Human verdict**: empty until the human gives it; then their words, with the date.
 
 Number items once and keep the numbers stable across re-reviews; add new
 items at the end of their perspective with new numbers rather than

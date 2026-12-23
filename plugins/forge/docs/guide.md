@@ -46,7 +46,7 @@ These are in the order `/forge:develop` runs them. You can also run each one on 
 /forge:retro 456
 ```
 
-Within `/forge:develop`, questions are saved to `gate.md` and the work continues. When you run a step on its own, it asks you right away. If a file from an earlier step is missing, it does the minimum earlier work needed. For example, `/forge:design 123` without a requirements list starts by creating one. `/forge:verify` also creates only the requirements list first.
+Within `/forge:develop`, questions are saved to `gate.md` and the work continues. When you run a step on its own, it asks you right away, one question at a time. If a file from an earlier step is missing, it does the minimum earlier work needed. For example, `/forge:design 123` without a requirements list starts by creating one. `/forge:verify` also creates only the requirements list first.
 
 ## Running the full workflow
 
@@ -64,7 +64,13 @@ Each worktree can have one run in progress at a time. If another run is in progr
 
 ## Final approval
 
-This is the only point where `/forge:develop` waits for your reply. It comes before the merge. forge first shows a short report: the result, the decisions you need to make with a recommendation for each, what could not be checked, and a suggested reply you can send as it is. The full report is saved as `gate-report.md` in the run's folder. It contains:
+This is the only point where `/forge:develop` waits for you. It comes before the merge and has three parts:
+
+1. **The result**, in a few sentences, and how many decisions you need to make (five at most).
+2. **The decisions, one at a time.** Each comes with an explanation, the choices with a recommendation, and a picture when it helps: the screen now and after the change, a flow, or a table. To accept every remaining recommendation, reply "all as you recommend".
+3. **The request for approval.** It lists what you decided, what could not be checked, what happens when you approve, and a suggested reply you can send as it is. Only your reply to this message counts as the approval.
+
+If the session ends in the middle, run `/forge:develop` again to continue from the first question you have not answered. The full report is saved as `gate-report.md` in the run's folder. It contains:
 
 - The SHA of the commit it tested, which is the latest commit of the PR, and the state of `forge/verify` on it.
 - How many items passed, failed or could not be checked, and the screenshots compared with Figma.

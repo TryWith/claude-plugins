@@ -382,7 +382,8 @@ print the full report, findings list included, with the `^Verdict:` line) and
 `05` (does `--fx` still draw the `--fix` suggestion now that `--report-only`
 is the second accepted flag). The interactive path cannot be graded — no
 grader can answer a card — and is checked by hand in a `claude --plugin-dir`
-session on the `01` fixture.
+session on the `01` fixture. Since 2026-12-23 each card holds one question,
+with a picture where it helps; that path has not been run by hand yet.
 
 ## `/forge:review-pr` cases (09–12)
 

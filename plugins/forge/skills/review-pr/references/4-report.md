@@ -196,5 +196,12 @@ check it out, why not), with the command that puts it back on the branch
 recorded in the header — until then a commit made here lands on no branch. Then stop. Do not post, approve, or
 comment on the PR unless the user asks.
 
+End the summary with the first task of the to-do list, in full and with its picture (`SKILL.md`, Rules):
+"task 1 of <N>". For a check by hand the picture is the way through the screens and what should be seen
+at the end. When the user answers, write their verdict into the package (theirs, with the date), then show the
+next task, until the last or until they say that they will read the file by themselves. Then bring the
+review draft (4.4) in line with their verdicts and say what changed in it. "Approve" as the answer to the last
+task is their verdict, not a request to submit.
+
 When the user later asks to submit, re-check the head SHA first (Step 5).
 If it moved, say so and do not submit the old draft.

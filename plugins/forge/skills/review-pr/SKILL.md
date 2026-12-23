@@ -102,6 +102,13 @@ prevent one of those.
   it, and then attribute it to them with the date.
 - **Explain terms** the reader may not know (language codes, OTP, internal
   names) the first time they appear, in one short clause.
+- **Ask one question at a time, with a picture.** Say "question 1 of 3", ask it, wait, then ask the next; drop
+  a question that an answer already settled, and say so. Each one: what it is about, a picture, and the
+  choices, the one you recommend first with the reason. The picture shows the difference: a screen today
+  and with each choice (a small text drawing, or the capture), a flow as boxes and arrows, data or rights
+  as a table. Draw only what you read; leave it out when a sentence says as much. "All as you recommend"
+  answers the rest: list what that decided. In a question tool, put one question in a call, with the
+  picture inside it.
 - **Write to the user in the conversation's language.** This file is the
   English source; output is not.
 - **Use the ordinary words of that language.** Say what a developer who speaks it would say, and never

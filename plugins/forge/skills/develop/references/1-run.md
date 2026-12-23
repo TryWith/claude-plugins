@@ -144,11 +144,12 @@ or on a detached HEAD, so the work branch exists before the first of them runs.
    ```
 
 2. **An approval of an earlier pass does not carry over.** No run is live here, so an `approval` file
-   in `<run>` is of a pass that ended. Move it aside (the suffix is `date +%Y%m%d-%H%M%S`); never
-   delete it:
+   in `<run>` is of a pass that ended, and so are the answers in `develop/gate-questions.md`. Move both aside (the suffix is `date +%Y%m%d-%H%M%S`); never
+   delete them:
 
    ```bash
    if [ -f '<run>/approval' ]; then mv '<run>/approval' '<run>/approval.<YYYYMMDD-HHMMSS from date>'; fi
+   if [ -f '<run>/develop/gate-questions.md' ]; then mv '<run>/develop/gate-questions.md' '<run>/develop/gate-questions.<YYYYMMDD-HHMMSS from date>.md'; fi
    ```
 
 3. **The lines of the earlier pass.** The same pass-ended reasoning holds for the `gate.md` lines of

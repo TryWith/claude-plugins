@@ -97,6 +97,13 @@ where a person will see it, and the one push of a call is of the commit that was
   each option by what it does and what it gives up, not by a letter or a label alone. When you
   change your plan, say that your earlier proposal is withdrawn. When you report again (a
   second call, a watch that timed out), say only what changed since the last report.
+- **Ask one question at a time, with a picture.** Say "question 1 of 3", ask it, wait, then ask the next; drop
+  a question that an answer already settled, and say so. Each one: what it is about, a picture, and the
+  choices, the one you recommend first with the reason. The picture shows the difference: a screen today
+  and with each choice (a small text drawing, or the capture), a flow as boxes and arrows, data or rights
+  as a table. Draw only what you read; leave it out when a sentence says as much. "All as you recommend"
+  answers the rest: list what that decided. In a question tool, put one question in a call, with the
+  picture inside it.
 - **Write to the user in the conversation's language.** This file is the English source; output
   is not. The file names, headings, column names, markers, tags, status words and commit-type
   prefixes that other skills, GitHub and the repository's tooling read (defined below and in
