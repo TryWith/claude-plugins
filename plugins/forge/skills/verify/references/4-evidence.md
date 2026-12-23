@@ -203,7 +203,7 @@ Do not edit the body yourself; the text goes through the tools:
 
 2. With the file tools write the section, **without** the two markers, to
    `<run>/evidence/<sha>/pr-section.md` (its layout is below). When `screens/` holds images, add the pictures now,
-   as `references/pictures.md` says; it also adds to steps 4 and 5.
+   as `references/pictures.md` says; it also adds to steps 3, 4 and 5.
 3. Let the tools put it in:
 
    ```bash
@@ -213,7 +213,8 @@ Do not edit the body yourself; the text goes through the tools:
    It replaces what lies between exactly one marker pair, or, with no marker, appends the section.
    Anything else (one marker without the other, more than one pair, the end before the start, a marker
    inside the section, a body over 65,000 bytes): nothing is written, the exit code is 3, and the
-   JSON line says why. On exit 3, or any other failure, leave the body as it is, write a `[blocked]`
+   JSON line says why. On exit 3 (for the size, with pictures in the section: first
+   "Too long" of `references/pictures.md`), or any other failure, leave the body as it is, write a `[blocked]`
    line (`verify: Step 4`) with the reason, and go on to 4.6 with the PR section stated as not
    written.
 4. Give the result to GitHub from the file, never inline:

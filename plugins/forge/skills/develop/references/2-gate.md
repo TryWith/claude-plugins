@@ -107,7 +107,7 @@ conversation's language; tags, IDs and file names stay as written.
 8. **What approving does.** List, in this order, exactly what 2.5 will do: set `forge/verify` to `success`
    (only when the status is `pending`; say how many unverified entries that accepts); accept the failures
    by name (when the status is `failure`: it stays `failure` on GitHub, and a branch protection that
-   requires it still blocks); mark the PR ready for review, which starts a CI that waits for that; the
+   requires it still blocks); mark the PR ready for review (whether that starts a CI: item 1 of the first message, below); the
    write-backs above, the links left unopened in the PR body, the Issues named, the restores named, retro,
    and the removal of `active`. Say that nothing is merged unless the person says to.
 9. **The question.** Ask for approval of `<sha>`, or for what to change, by naming the ID or the line.

@@ -125,7 +125,7 @@ why), each asked thread by `<path>:<line>`, each standing review by its reviewer
 
 Then one closing line that depends on the answer of 5.1:
 
-- CI has not run: that, and what starts it (marking the draft ready, for one); then the line below without
+- CI has not run: that, and what starts it (marking the draft ready, if the workflow lists `ready_for_review`); then the line below without
   "ready to merge".
 - verified, `status` `success`, **alone**: "🎉 Ready to merge." (a person merges)
 - verified, `status` `success`, **in the chain**: that CI and the threads are clear and the head

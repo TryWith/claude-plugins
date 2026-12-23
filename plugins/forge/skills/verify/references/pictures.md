@@ -86,7 +86,7 @@ changed. So always read it back (step 5 of 4.5), and do the first that holds:
 
 - **The section is not there** (no `verified commit` line with `<sha>`, or an older `checked at` than the one you just wrote): nothing was
   written. Take every picture that has no address out of `pr-section.md`, say there that they could not be
-  attached, and do steps 1, 3, 4 and 5 of 4.5 once more, without `--attach`.
+  attached, and do steps 1, 3, 4 and 5 of 4.5 once more, without `--attach`. Still not there: a `[blocked]` line (`verify: Step 4`), and go on to 4.6.
 - **A `](./screens/` is still in it:** that file did not go up. Write `pictures.md` (below) for those that did, put their
   addresses in place of their paths in `pr-section.md`, take the others out, say there how many are missing, then do
   steps 1, 3, 4 and 5 of 4.5 once more, without `--attach`. Not a third time.
