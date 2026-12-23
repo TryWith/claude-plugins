@@ -75,9 +75,9 @@ Each agent refreshes a marketplace with its own command, for example `/plugin ma
 
 | Plugin | Claude Code | Codex | Cursor | Grok |
 |---|:---:|:---:|:---:|:---:|
-| [`forge`](./plugins/forge) | ✅ | △ | △ | △ |
+| [`forge`](./plugins/forge) | ✅ | ✅ | ✅ | ✅ |
 
-✅ Supported · △ Partly supported: features that rely on Claude Code, such as the hooks that prevent a merge before your approval, do not work.
+The hooks that prevent a merge before your approval work only on Claude Code.
 
 ## Moving from the old `trywith` marketplace
 

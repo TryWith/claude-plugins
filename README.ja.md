@@ -75,9 +75,9 @@ cursor-agent plugin marketplace add https://github.com/TryWith/trywith-dev-agent
 
 | プラグイン | Claude Code | Codex | Cursor | Grok |
 |---|:---:|:---:|:---:|:---:|
-| [`forge`](./plugins/forge) | ✅ | △ | △ | △ |
+| [`forge`](./plugins/forge) | ✅ | ✅ | ✅ | ✅ |
 
-✅ 対応　△ 一部対応（承認前のマージを防ぐフックなど、Claude Code 専用の機能は使えません）
+承認前のマージを防ぐフックは、Claude Code だけで動作します。
 
 ## 旧マーケットプレイス `trywith` からの移行
 

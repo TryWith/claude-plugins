@@ -75,9 +75,9 @@ cursor-agent plugin marketplace add https://github.com/TryWith/trywith-dev-agent
 
 | 插件 | Claude Code | Codex | Cursor | Grok |
 |---|:---:|:---:|:---:|:---:|
-| [`forge`](./plugins/forge) | ✅ | △ | △ | △ |
+| [`forge`](./plugins/forge) | ✅ | ✅ | ✅ | ✅ |
 
-✅ 支持　△ 部分支持（依赖 Claude Code 的功能不可用，例如防止在批准前合并的钩子）
+防止在批准前合并的钩子仅在 Claude Code 上有效。
 
 ## 从旧市场 `trywith` 迁移
 
