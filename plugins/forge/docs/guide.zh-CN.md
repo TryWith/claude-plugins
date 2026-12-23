@@ -34,6 +34,17 @@
 | `/forge:watch [<PR>]` | 每 5 分钟检查一次 PR，直到连续两次确认 CI 已通过、所有评审评论都已回复，且没有「Changes requested」的评审。能修复的会修复，并指定文件提交。对评审评论先回复，再标为已解决。在 `/forge:develop` 中，每次推送后都会运行 `/forge:verify`。 |
 | `/forge:retro [<PR>]` | 根据工作记录进行复盘。统计返工、未验证事项、被更改的决定和评审意见的数量，指出每个问题本可以在哪个步骤避免，并提出改进建议。不会自动实施这些建议。最后生成 `retro.md`，以及一条只包含数量的 PR 评论（之后会更新同一条评论）。 |
 
+### 创建 Issue 之前使用的技能
+
+`/forge:develop` 不会运行以下两个技能。它们需要你的回答，请单独运行。
+
+| 技能 | 内容 |
+|---|---|
+| `/forge:spec [<想法> \| <issue> \| <文档>]` | 与你一起决定做什么：界面、状态、操作、权限、文案和规则。可以从想法开始，也可以从要求做设计的 Issue（逐一解决未决定的事项）或已有的设计文档（对比修改前后，并说明对其他文档、代码和进行中的 Issue 的影响）开始。先查看仓库，提议要编写哪些资料、保存在哪里，由你决定。如果仓库已有规定，则按规定执行并告知你。展示草稿和所有要写入的位置，在你批准后写入。最后对比各份资料，报告不一致之处。没有你的指示，不会删除任何内容。 |
+| `/forge:issue [<主题> \| <链接> \| <改动或缺陷> \| <issue>]` | 查找与某个主题（例如 `菜单`）有关的 Issue，与设计文档和代码进行对比，列出已完成、进行中、已计划和缺少的部分。如果已有 Issue，则提议直接使用、补全或拆分；如果没有，则提议新建。通常只建一个 Issue，只有在规模、发布顺序或应用不同等理由下才拆分，并说明顺序和可以同时进行的部分。遵循仓库的 Issue 模板，只询问缺少的信息。正文得到批准后才创建或修改 Issue。 |
+
+`/forge:spec` 决定做什么，`/forge:design` 根据 Issue 决定怎么做。
+
 ## 单独运行步骤
 
 ```bash
@@ -94,7 +105,8 @@
 | `docs/forge/specs/`、`docs/forge/plans/` | 设计文档和计划 | 是（随 PR 一起提交）。如果仓库不用 git 管理这类工作文档，则只保留在本地 |
 | worktree 中的 `.forge/develop/<owner>/<repo>/<key>/` | `trace.md`（链接列表、临时决定、需求清单）、`cause.md`（缺陷的原因）、`gate.md`、`rulings.md`、`progress.md`、`ledger.md`、`evidence/<SHA>/`（截图、与 Figma 的对比、测试结果）、`retro.md`，以及用于记录进度的文件（`active`、`stage`、`approval`、`answers.md`） | 否（`.forge/.gitignore` 的内容为 `*`） |
 | GitHub | 提交状态 `forge/verify`、PR 描述（需求清单、修改的共用代码、与设计的差异、此 PR 不修改的内容、无法打开的链接、测试结果）、对评审评论的回复、`/forge:watch` 对要求修改的评审所发的评论、`/forge:finalize` 列出暂不处理的评审意见的评论（仅在有此类意见时），以及一条只包含数量的复盘评论 | — |
-| Figma、Outline、其他文档 | 更新到其中的决定 | 仅在最终批准之后、你提出要求时 |
+| worktree 中的 `.forge/spec/<topic>/`、`.forge/issue/<topic>/` | `/forge:spec` 和 `/forge:issue` 的草稿和笔记 | 否 |
+| Figma、Outline、其他文档 | 更新到其中的决定 | 仅在最终批准之后、你提出要求时。`/forge:spec` 会写入你批准的位置 |
 
 `<key>` 为 `issue-<n>`。针对没有 Issue 的 PR 单独运行步骤时，使用 `pr-<n>`；如果也没有 PR，则使用分支名（`/` 替换为 `-`）。
 
@@ -267,6 +279,7 @@ forge 不需要其他插件，但会使用 Claude Code 的两项功能：
 - **`node`**：用于运行钩子和技能使用的脚本。无需安装其他软件包。
 - **`jq`**：技能用它读取 JSON 记录。
 - 仓库的 **CI**（如 GitHub Actions）：`/forge:finalize`、`/forge:verify` 和 `/forge:watch` 会运行其中的检查并读取结果。
+- 保存设计资料的服务（Figma、Outline 等）的 **MCP 服务器**：需已连接并登录。forge 通过 MCP 读写这些服务。如有缺少，会告知是哪一个。GitHub 是例外，使用 `gh`。
 - **macOS**：仅在单独运行 `/forge:watch` 时，用于完成后的桌面通知。没有 `osascript` 时，只会在终端中显示报告。
 - 请在 PR 所属仓库的本地克隆中运行 `/forge:review-pr`。如果是 fork，需要有指向该仓库的 remote。建议在 worktree 中运行：在 worktree 中会检出 PR 的最新提交，在普通工作目录中则只获取（fetch）。如需搭建测试环境，还要准备该仓库搭建说明中要求的内容。
 - `/forge:verify` 需要被测应用所要求的浏览器、模拟器或真机。如有缺少，会说明需要做的准备，并将结果记为「未验证」。

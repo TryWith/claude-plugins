@@ -71,6 +71,7 @@ The order of the flow follows SuperPowers v7.1.0, and each step adds a counterme
 
 | Step | Skill | Based on this SuperPowers skill | What forge adds |
 |---|---|---|---|
+| — | `forge:spec`, `forge:issue` (new, 9.9) | brainstorming | Outside the chain, with a person: settle what to build and write the design documents; find the Issues on a subject and create the missing ones |
 | 0 | `forge:trace` (new) | none | Open every link in the Issue. Build the link list and the trace table |
 | — | `forge:debug` (new, 9.8) | systematic-debugging | Only for an Issue that reports a defect: reproduce it and prove the cause before the design |
 | 1 | `forge:design` (new) → `forge:review-design` | brainstorming | Take the trace table as input. Write down input limits and error responses |
@@ -295,6 +296,19 @@ Added at the user's further request. It builds from the records the post-mortem 
 - **It changes no code.** design fixes the cause where it starts, and the reproduction becomes a check. A changed line that a hypothesis needs lives in a throwaway worktree.
 - **In the chain**: `/forge:develop` calls it after trace when the Issue reports a defect. Without a confirmed cause the run stops, because a fix would be a guess. finalize, watch and implement call it for a failure whose cause they did not find; it leaves `stage` alone.
 
+### 9.9 `forge:spec` and `forge:issue` (before the Issue)
+
+- **Two skills**: `forge:spec` settles the design, `forge:issue` settles how the implementation is divided into Issues. `/forge:develop` calls neither, because both need a person's answers; each names the next command and does not start it.
+- **`forge:spec`** starts from an idea, from an Issue that asks for a design, or from an existing document. It settles screens, states, actions, rights, wording and rules with the person, shows what a change affects (documents, code, open Issues), writes, and compares the outputs with each other. When it started from an Issue it can bring the decisions into that Issue; it never closes it. `forge:design` stays the document on how to build it.
+- **The outputs and their places are not fixed in the skill** (the user's decision, 2026-12-23). They differ from repository to repository: a rule of the repository is followed and named; otherwise the skill proposes the outputs and places from what it read, and the person decides. It offers once to record the answer in `CLAUDE.md`.
+- **`forge:issue`** takes a subject (`/forge:issue menu`) and looks first (the user's decision, 2026-12-23): it finds the Issues that exist, compares them with the design and the code, and proposes to use, complete or divide them. Only when something is missing does it propose new Issues, and how to divide them. One Issue is the normal case. `forge:plan` divides one Issue into tasks; `forge:issue` divides a subject into Issues.
+- **All titles are read, not only searched**: the text search takes several words in one argument as a phrase, and on a large repository it returns only the first hundred.
+- **Both** write outside `.forge/` only after the person approved the text and the places in the same conversation, never delete unasked, and keep what is undecided as an open point.
+
+### 9.10 External services go through MCP
+
+Every skill that touches an outside service reads and writes it through the connected MCP server (the user's decision, 2026-12-23): Figma, Outline or another wiki, a browser, a simulator. A missing one is named, not worked around. GitHub stays on `gh` and `git`: the merge guard (chapter 7) reads shell commands and cannot see a merge made by an MCP tool. `forge:review-design` reads only local files and does not carry the rule.
+
 ## 10. Changes to existing skills
 
 For the 4 existing skills, keep how they are used today when called alone, and fix them on top of that.
@@ -457,7 +471,7 @@ We checked the 87 post-mortem items of the 2 StoreBuddy sessions against this de
 | G11 | Put what was learned in the earlier task (the points the review corrected) into the next task's instructions. When touching a file that is not in the instructions, write the reason in `rulings.md` | implement |
 | G12 | Rules for reports: when asking someone to choose, write out what each option means. When changing course, say that the earlier proposal is withdrawn. When a watch times out, do not repeat the same report; write only what changed. retro gives its numbers after reading all the records | All of them, watch, retro |
 
-## 17. What was changed after the first live run (L1–L9)
+## 17. What was changed after the first live run (L1–L10)
 
 The first run on a real Issue (StoreBuddy, 2026-12-22) went from the Issue to the gate without a question. Besides the order of verification and PR (chapter 15 Q5), it showed four things to change. The user asked for all four.
 
@@ -482,8 +496,9 @@ On the same day the user asked that everything a person has to confirm comes one
 | L7 | The gate gave up to five decisions in one message, as text. Skills called alone asked independent points together, and review-design put up to four questions on a card | Every skill asks one question at a time, with the choices, a recommendation and, where it shows the difference, a picture (a screen now and after, a flow, a table). The gate gives the result, then each decision, then one request for approval that lists the answers; only the reply to that last message approves. `<run>/develop/gate-questions.md` keeps the answers for a new session. This replaces the single short report of L4; the run still waits at the gate only |
 | L8 | The skills were long: about 957,000 characters for the ten that `/forge:develop` uses, and the run was summarized 12 times over its sessions, after which skill files are read again | The ten were cut to about 770,000 characters (their `SKILL.md` files together from 244,000 to 181,000) by removing reasons, history and repeated rules, and by moving detail of one step out of `SKILL.md`. Each was compared with its old text by a reader who had not edited it. plan no longer asks for its check file to be read again in every round |
 
-On 2026-12-23 the user asked for a skill that investigates bugs, as SuperPowers has.
+On 2026-12-23 the user asked for a skill that investigates bugs, as SuperPowers has, and for skills that write the design documents and the Issue.
 
 | L | What happened | What changed |
 |---|---|---|
 | L9 | A defect Issue went straight from trace to design. Several skills said "state a cause only after you reproduced it", but none said how to find one | `/forge:debug` (9.8), a step between trace and design for a defect Issue, and a call from finalize, watch and implement when a cause is not found |
+| L10 | forge began at an existing Issue. Nothing helped to settle the specification, to write it into Figma and Outline, or to write the Issue | `/forge:spec` and `/forge:issue` (9.9) |

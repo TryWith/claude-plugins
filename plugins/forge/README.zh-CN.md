@@ -59,10 +59,31 @@ flowchart TD
 
 **使用前需要** `git`、`gh`（已登录）、`node`、`jq`，以及仓库的 CI。不需要其他插件。[详细的环境要求](./docs/guide.zh-CN.md#环境要求)
 
+### 创建 Issue 之前
+
+```mermaid
+flowchart LR
+    idea(["想法、需求"]) --> spec
+    ask(["要求做设计的 Issue"]) --> spec
+    doc(["需要修改的设计文档"]) --> spec
+    spec["<b>spec（确定规格）</b><br/>与你一起决定做什么，<br/>编写或修改设计文档"] --> new
+    subject(["主题（例如：菜单）"]) --> new["<b>issue（整理 Issue）</b><br/>查找已有的 Issue，<br/>提议缺少的部分和拆分方式"]
+    new -->|"每个 Issue"| dev["<b>develop</b><br/>上面的完整流程"]
+```
+
+这两个步骤会与你商量着进行：逐一提问，先展示要写入的内容，得到你的批准后才写入。
+
+- **`spec`** 会先与你确认要编写哪些资料、保存在哪里（例如界面放在 Figma，规格放在 Outline）。如果仓库已有规定，则按规定执行。
+- **`issue`** 会先查找再提议。输入 `/forge:issue 菜单`，会列出与菜单有关的 Issue，以及已完成和缺少的部分。如果没有相关的 Issue，则提议要新建的 Issue 和工作的拆分方式。
+
+下一个步骤不会自动开始。
+
 ## 命令一览
 
 | 想做的事 | 命令 |
 |---|---|
+| 决定做什么，并编写或修改设计文档（Figma、Outline、文件等） | `/forge:spec <想法、Issue 或文档>` |
+| 查找某个主题的 Issue，并创建缺少的 Issue | `/forge:issue 菜单` |
 | 从 Issue 一直做到经过测试的 PR | `/forge:develop 123` |
 | 打开 Issue 中的所有链接，梳理需求 | `/forge:trace 123` |
 | 调查缺陷或测试失败的原因（不修改代码） | `/forge:debug 123` |

@@ -34,6 +34,17 @@ These are in the order `/forge:develop` runs them. You can also run each one on 
 | `/forge:watch [<PR>]` | Checks the PR every 5 minutes until two checks in a row find that CI has passed, every review comment has a reply, and no "Changes requested" review remains. Fixes what it can and commits the files by name. Replies to a review comment before resolving it. Within `/forge:develop`, it runs `/forge:verify` after each push. |
 | `/forge:retro [<PR>]` | Looks back at the work using its records. Counts rework, unchecked items, reversed decisions and review findings, identifies which step could have prevented each problem, and suggests improvements. It does not apply them. Leaves `retro.md` and one PR comment that contains only the counts and is updated in place. |
 
+### Before the workflow
+
+`/forge:develop` does not run these two. They need your answers, so you run them yourself.
+
+| Skill | What it does |
+|---|---|
+| `/forge:spec [<idea> \| <issue> \| <document>]` | Decides with you what to build: screens, states, actions, permissions, wording and rules. It starts from an idea, from an Issue that asks for a design (it takes the open points one by one), or from an existing document (it shows before and after, and what else the change affects: other documents, code, open Issues). Reads the repository first and proposes which documents to write and where to save them; you decide. If the repository defines this, it follows that and tells you. Shows the draft and every place it would write, and writes after you approve. Then compares the documents with each other and reports what does not match. It never deletes anything unless you ask for it. |
+| `/forge:issue [<subject> \| <links> \| <change or bug> \| <issue>]` | Finds the Issues on a subject, for example `menu`, compares them with the design documents and the code, and shows what is done, in progress, planned and missing. If Issues exist, it proposes to use, complete or divide them. If there is none, it proposes new ones. One Issue is the normal case; it divides the work only for a reason, such as size, release order or different apps, and shows the order and what can run at the same time. Follows the repository's Issue template, asks only for what is missing, and creates or changes Issues after you approve the text. |
+
+`/forge:spec` decides what to build. `/forge:design` decides how to build it, from the Issue.
+
 ## Running a step on its own
 
 ```bash
@@ -94,7 +105,8 @@ The main files, by location:
 | `docs/forge/specs/`, `docs/forge/plans/` | Design document and plan | Yes, committed with the PR. If the repository keeps such working documents out of git, they stay on your machine |
 | `.forge/develop/<owner>/<repo>/<key>/` in the worktree | `trace.md` (list of links, provisional decisions, requirements list), `cause.md` (cause of a defect), `gate.md`, `rulings.md`, `progress.md`, `ledger.md`, `evidence/<SHA>/` (screenshots, comparison with Figma, results), `retro.md`, and the files that track progress (`active`, `stage`, `approval`, `answers.md`) | No (`.forge/.gitignore` contains `*`) |
 | GitHub | The commit status `forge/verify`; the PR description (requirements list, shared code changed, differences from the design, what the PR does not change, links that could not be opened, test results); replies to review comments; a comment by `/forge:watch` on reviews that request changes; a comment listing the review findings `/forge:finalize` postponed, if any; one retrospective comment with only the counts | — |
-| Figma, Outline, other documents | Decisions added to them | Only after the final approval, when you ask |
+| `.forge/spec/<topic>/`, `.forge/issue/<topic>/` in the worktree | Drafts and notes of `/forge:spec` and `/forge:issue` | No |
+| Figma, Outline, other documents | Decisions added to them | Only after the final approval, when you ask. `/forge:spec` writes the places you approved |
 
 `<key>` is `issue-<n>`. A step run on its own for a PR with no Issue uses `pr-<n>`. If there is no PR either, it uses the branch name with `/` replaced by `-`.
 
@@ -272,6 +284,7 @@ Messages, notifications, commit message bodies and review replies are written in
 - **`node`**: runs the hooks and the scripts the skills use. There are no packages to install.
 - **`jq`**: the skills use it to read JSON records.
 - **CI** on the repository, such as GitHub Actions: `/forge:finalize`, `/forge:verify` and `/forge:watch` run its checks and read its results.
+- **MCP servers** for the services your design documents are in, such as Figma or Outline, connected and signed in. forge reads and writes them only through MCP. If one is missing, it tells you which. GitHub is the exception: forge uses `gh`.
 - **macOS**: needed only for the desktop notification when `/forge:watch`, run on its own, finishes. Without `osascript`, you get only the report in the terminal.
 - Run `/forge:review-pr` inside a local clone of the PR's repository. A fork works if one of its remotes points to that repository. A worktree is recommended: there it checks out the latest commit of the PR, while in a regular checkout it only fetches it. Building an environment for testing also needs whatever the repository's setup instructions require.
 - `/forge:verify` needs the browsers, simulators, emulators or devices that the app requires. If something is missing, the result is "unverified", with the preparation needed.
