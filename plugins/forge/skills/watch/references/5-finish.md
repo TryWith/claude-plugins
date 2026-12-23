@@ -58,7 +58,7 @@ now, and touch no other skill's line:
   when you parked them), the reviews not yet given, the standing reviews, and the asked threads and
   reviews. A condition that has cleared loses its line; a new one gets a line. If the loop ended on a
   stop before it read anything, keep the `[waiting]` lines that are there.
-- **CI has not run** (`passed` empty, `skipped` not, in `<state>/ci.json`): one `[unverified]` line, `watch: PR
+- **CI has not run** (every check was skipped, 2.2): one `[unverified]` line, `watch: PR
   #<n> CI`: that no CI check ran on `<sha7>`, how many were skipped, why (a draft, a path filter, or not known),
   and what starts it. Remove the line when that is no longer so.
 - **Add** this call's `[blocked]` line for what stopped it, and, for the cap, the `[decide]`

@@ -130,12 +130,13 @@ The argument is optional: an Issue number (digits only), an Issue address
    [ -f '<top>/.forge/.gitignore' ] || printf '*\n' > '<top>/.forge/.gitignore'
    ```
 
-2. **An approval of an earlier pass does not carry over.** No run is live here, so `approval` and
-   `develop/gate-questions.md` in `<run>` are of a pass that ended. Move both aside (the suffix is
+2. **An approval of an earlier pass does not carry over.** No run is live here, so `approval`,
+   `pictures-allowed` and `develop/gate-questions.md` in `<run>` are of a pass that ended. Move them aside (the suffix is
    `date +%Y%m%d-%H%M%S`); never delete them:
 
    ```bash
    if [ -f '<run>/approval' ]; then mv '<run>/approval' '<run>/approval.<YYYYMMDD-HHMMSS from date>'; fi
+   if [ -f '<run>/pictures-allowed' ]; then mv '<run>/pictures-allowed' '<run>/pictures-allowed.<YYYYMMDD-HHMMSS from date>'; fi
    if [ -f '<run>/develop/gate-questions.md' ]; then mv '<run>/develop/gate-questions.md' '<run>/develop/gate-questions.<YYYYMMDD-HHMMSS from date>.md'; fi
    ```
 

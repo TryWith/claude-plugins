@@ -26,7 +26,7 @@ that 2.1 reads: write that SHA into every command below.
 3. **Read the PR head.**
 
    ```bash
-   gh pr view <n> -R '<owner>/<repo>' --json state,headRefOid --jq '.state, .headRefOid'
+   gh pr view <n> -R '<owner>/<repo>' --json state,isDraft,headRefOid --jq '.state, .isDraft, .headRefOid'
    ```
 
    `state` must still be `OPEN`; if it is `MERGED` or `CLOSED`, stop (a `[blocked]` line in the
@@ -92,9 +92,10 @@ for a PR with no checks into an empty list. The third leaves out `forge/verify`,
 4. Otherwise: ✅ (every check is `pass`, `skipping`, blocked or parked).
 
 **A skipped check did not run, and is never reported as passed.** Say the two numbers apart ("4 passed, 2
-skipped"). When `passed` is empty and `skipped` is not, **CI has not run** on this commit. That is still ✅ for
+skipped"). When **every** check was skipped (`skipped` is
+not empty; `passed`, `fail`, `pending`, `parked` and `blocked` are), **CI has not run** on this commit. That is still ✅ for
 the loop, because waiting changes nothing, but say "CI has not run" in place of any word for success. Say why
-when you can see it: the PR is a draft (`isDraft`, read in 0.5) and the workflow leaves drafts out, or a path filter.
+when you can see it: the PR is a draft (`isDraft` of 2.1) and the workflow leaves drafts out, or a path filter.
 
 Say how many checks you counted (`total`), and that 0 means the PR has none: it is "clear" only in
 that it has nothing to wait for, and the report says so.

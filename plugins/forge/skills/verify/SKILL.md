@@ -253,6 +253,7 @@ its own lines with the ones that are true now (4.7). It writes:
 |---|---|---|
 | an entry is `unverified` (something is missing; a check cannot run here; a device is not listed in `.forge/devices`; no environment record; a Figma link the trace opened and no row compared) | `[unverified]` | the check or the row, why, and what preparation is missing; `verify: <T- ID or check name>` |
 | an entry is `fail`, a screen differs from Figma or the trace, or a check rewrote tracked files | `[decide]` | what differs, both values, the cause when it is reproduced; that it was not changed, so a person decides whether to fix it or to accept it; `verify: <T- ID or check name>` |
+| pictures stayed on this machine because the repository is public (`references/pictures.md`, P.1) | `[decide]` | how many, and the words that attach them; `verify: pictures` |
 | the test count fell and the plan does not explain it | `[decide]` | the baseline, the count now, what the plan lists; `verify: test count` |
 | an action was stopped or cannot be done (the checkout is ahead of the PR or has diverged or has changes, the PR head cannot be read, no environment record in the chain, a malformed marker pair, a refused call, the restarts are used up) | `[blocked]` | what was stopped and why; it was recorded, not worked around; `verify: Step <n>` |
 | something found that lies outside this Issue's scope (code the PR does not touch, a screen the Issue does not name) | `[follow-up]` | a draft title for a new Issue and one sentence why; `verify: <T- ID or check name>` |

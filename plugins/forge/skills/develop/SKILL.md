@@ -118,6 +118,7 @@ language. This skill writes:
 | `stage` | one word and a newline: `trace`, `debug`, `design`, `plan`, `implement`, `finalize`, `verify`, `watch`, `gate`, `approved` or `retro` | the Stop hook (acts on `verify`, `watch` and `gate` only); retro |
 | `approval` | JSON (`references/2-gate.md`, 2.5). Written only after the person approved, and never read back as a reason to approve | the merge hook, retro |
 | `answers.md` | the person's answers at the gate (`references/2-gate.md`, 2.4) | design, plan, implement, retro |
+| `pictures-allowed` | exists when the person said, at the gate of a public repository, that the pictures may go into the PR (2.4) | verify |
 | `gate.md` | what a person must see; every skill adds its own lines | this skill (the gate), retro |
 | `gate-report.md` | the full gate report (`references/2-gate.md`, 2.2); written again for each gate | the person |
 | `develop/` | scratch: `log.md`, `gate-questions.md`, the lists of the write-backs | this skill |

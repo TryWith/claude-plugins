@@ -152,7 +152,9 @@ The state is the `status` of `result.json`, and nothing else decides it:
 Never set `success` while `unverified` is above 0: at the gate, after a person accepts the unverified
 entries, `/forge:develop` does.
 
-**Alone, ask once before the first write to GitHub** (this one, the PR body, and the ready
+**Alone, ask once before the first write to GitHub** (first do P.1 and P.2 of `references/pictures.md`: the question
+says how many pictures go up; in a public repository they are a choice of their own, and the rest can be written
+without them) (this one, the PR body, and the ready
 mark), naming in plain words: the commit (its short SHA); the state `forge/verify` will get;
 that the verification part of the PR body will be rewritten, with how many pictures of the screens (in a
 public repository, that anyone can open them), and the text outside the markers left as it is; and, only on `success`, that the draft will be marked ready, which notifies the
