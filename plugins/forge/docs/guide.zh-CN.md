@@ -32,7 +32,7 @@
 | `/forge:finalize [<issue>]` | 先在本地完成所有确认，最后才创建 PR。运行与 CI 相同的检查，指定文件提交，然后反复运行 `/code-review --fix`；如果改动涉及安全，还会运行 `/security-review`。接着用 `/forge:verify --local` 在浏览器、模拟器或真机上测试所有界面和状态。发现的缺陷会修复并重新测试，最多 2 次。之后才推送，并创建附有测试结果的草稿 PR。单独运行时，只有存在需求清单才会测试界面，最后会运行 `/forge:watch`。 |
 | `/forge:verify [<PR>]` | 测试 PR 的最新提交。运行 CI 检查后，在浏览器、iOS 模拟器、Android 模拟器或真机上逐一查看需求清单中的所有界面和状态，并与 Figma 对比。结果按提交的 SHA 保存，同时设置提交状态 `forge/verify`，并更新 PR 描述中的测试结果，附上所测界面的截图。附上之前会逐张检查，含有个人信息或密码的截图不会附上。在公开仓库中，只有得到你的同意才会附上截图。只有状态为 `success` 时，才将草稿 PR 设为可评审。不修改代码，也不推送。加上 `--local` 时，在推送之前测试本地的提交，不向 GitHub 写入任何内容。加上 `--publish <PR>` 时，不重新测试，直接把该结果更新到 PR。 |
 | `/forge:watch [<PR>]` | 每 5 分钟检查一次 PR，直到连续两次确认 CI 已通过（如果所有检查都被跳过，则报告 CI 未运行）、所有评审评论都已回复，且没有「Changes requested」的评审。能修复的会修复，并指定文件提交。对评审评论先回复，再标为已解决。在 `/forge:develop` 中，每次推送后都会运行 `/forge:verify`。 |
-| `/forge:retro [<PR>]` | 根据工作记录进行复盘。统计返工、未验证事项、被更改的决定和评审意见的数量，指出每个问题本可以在哪个步骤避免，并提出改进建议。不会自动实施这些建议。最后生成 `retro.md`，以及一条只包含数量的 PR 评论（之后会更新同一条评论）。 |
+| `/forge:retro [<PR>]` | 根据工作记录进行复盘。统计返工、未验证事项、被更改的决定和评审意见的数量，指出每个问题本可以在哪个步骤避免，并针对仓库的 `CLAUDE.md` 或 AI 的记忆提出改进建议。不会自动实施这些建议。全部内容会显示在对话中，并保存到 `retro.md`。不会发布到 PR 或 Issue。 |
 
 ### 创建 Issue 之前使用的技能
 
@@ -92,7 +92,7 @@
 
 请在对话中回复。**批准**后，forge 会：如果你接受了未验证的事项，将 `forge/verify` 设为 `success`（`failure` 不会改变）；将 PR 设为可评审，如果随后启动了 CI，则等待其结果；把决定更新到 Figma 或文档；创建你选定的 Issue；还原你选定的数据；最后运行 `/forge:retro`。如果报告中有失败的项目，批准即表示你也接受这些失败，PR 仍会设为可评审。如果随后的 CI 失败，forge 会修复能修复的问题，并再次请求你批准。如果希望 PR 保持草稿状态，请在回复中说明。**要求修改**时，会从受影响的最早步骤重新开始，然后再次请求最终批准。
 
-**没有你的指示，forge 不会合并。** 如需合并，请在最终批准时指定方式（squash、merge 或 rebase）。`/forge:develop` 会对你批准的提交运行一次 `gh pr merge`。如果批准后 PR 有新的提交，它不会合并，而是请你重新批准。合并后再次运行 `/forge:retro`，可以更新复盘评论。
+**没有你的指示，forge 不会合并。** 如需合并，请在最终批准时指定方式（squash、merge 或 rebase）。`/forge:develop` 会对你批准的提交运行一次 `gh pr merge`。如果批准后 PR 有新的提交，它不会合并，而是请你重新批准。
 
 无法继续时，forge 也会在最终批准之前停止，例如：缺少 `git`、`gh` 或 `jq`，无法读取 PR 的最新提交，有其他工作正在进行，或某个步骤未完成。它会说明缺少什么或什么操作被拒绝。解决后再次运行 `/forge:develop` 即可继续。
 
@@ -104,13 +104,13 @@
 |---|---|---|
 | `docs/forge/specs/`、`docs/forge/plans/` | 设计文档和计划 | 是（随 PR 一起提交）。如果仓库不用 git 管理这类工作文档，则只保留在本地 |
 | worktree 中的 `.forge/develop/<owner>/<repo>/<key>/` | `trace.md`（链接列表、临时决定、需求清单）、`cause.md`（缺陷的原因）、`gate.md`、`rulings.md`、`progress.md`、`ledger.md`、`evidence/<SHA>/`（截图、与 Figma 的对比、测试结果）、`retro.md`，以及用于记录进度的文件（`active`、`stage`、`approval`、`answers.md`） | 否（`.forge/.gitignore` 的内容为 `*`） |
-| GitHub | 提交状态 `forge/verify`、PR 描述（需求清单、修改的共用代码、与设计的差异、此 PR 不修改的内容、无法打开的链接、测试结果）、对评审评论的回复、`/forge:watch` 对要求修改的评审所发的评论、`/forge:finalize` 列出暂不处理的评审意见的评论（仅在有此类意见时），以及一条只包含数量的复盘评论 | — |
+| GitHub | 提交状态 `forge/verify`、PR 描述（需求清单、修改的共用代码、与设计的差异、此 PR 不修改的内容、无法打开的链接、测试结果）、对评审评论的回复、`/forge:watch` 对要求修改的评审所发的评论、`/forge:finalize` 列出暂不处理的评审意见的评论（仅在有此类意见时） | — |
 | worktree 中的 `.forge/spec/<topic>/`、`.forge/issue/<topic>/` | `/forge:spec` 和 `/forge:issue` 的草稿和笔记 | 否 |
 | Figma、Outline、其他文档 | 更新到其中的决定 | 仅在最终批准之后、你提出要求时。`/forge:spec` 会写入你批准的位置 |
 
 `<key>` 为 `issue-<n>`。针对没有 Issue 的 PR 单独运行步骤时，使用 `pr-<n>`；如果也没有 PR，则使用分支名（`/` 替换为 `-`）。
 
-**删除 worktree 后会丢失的内容。** `.forge/` 中的所有内容会随 worktree 一起删除，包括 `retro.md`（复盘分析）、`trace.md`（链接列表、临时决定、需求清单）和 `evidence/`（所有截图以及与 Figma 的对比）。GitHub 上会保留：测试过的提交及其结果（`forge/verify` 和 PR 描述）、附在 PR 上的截图、PR 描述中的需求清单（最后一次更新描述时的内容），以及复盘评论中的数量。需要保留的文件，请在删除之前复制出来。
+**删除 worktree 后会丢失的内容。** `.forge/` 中的所有内容会随 worktree 一起删除，包括 `retro.md`（复盘分析）、`trace.md`（链接列表、临时决定、需求清单）和 `evidence/`（所有截图以及与 Figma 的对比）。GitHub 上会保留：测试过的提交及其结果（`forge/verify` 和 PR 描述）、附在 PR 上的截图，以及 PR 描述中的需求清单（最后一次更新描述时的内容）。复盘不会保留在 GitHub 上。需要保留的文件，请在删除之前复制出来。
 
 ## 防止误合并
 

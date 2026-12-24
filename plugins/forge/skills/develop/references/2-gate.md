@@ -524,8 +524,7 @@ reads `retro`.
 printf 'retro\n' > '<run>/stage'
 ```
 
-Call `/forge:retro <pr>` with the Skill tool. It writes `<run>/retro.md`, edits one comment on the PR in
-place, and adds `[decide]`, `[follow-up]` or `[blocked]` lines under `-- retro:` to `gate.md`. When it
+Call `/forge:retro <pr>` with the Skill tool. It writes `<run>/retro.md`, posts nothing, and adds `[decide]`, `[follow-up]` or `[blocked]` lines under `-- retro:` to `gate.md`. When it
 returns, log `retro` and read those lines. If it cannot be started, write `[blocked]` (`-- develop:
 retro`) and go on.
 
@@ -542,13 +541,13 @@ retro`) and go on.
    - what was done after the approval, in the order of 2.5, each with its result: the status and what
      GitHub reported, whether the PR is ready, what the CI said, each write-back target with its two counts
      and where its list is, the PR body, each Issue with its number, each restore, the merge or the reason
-     there was none. When nothing was merged, say so plainly: nothing is merged unless the person asks, and
-     `/forge:retro` called after the merge updates the same comment;
+     there was none. When nothing was merged, say so plainly: nothing is merged unless the person asks;
    - that the verification part of the PR body still shows what verify wrote before the gate (for
      example `pending`): this skill does not rewrite it after it sets `success`;
    - every `[blocked]`, `[unverified]` and `[unopened]` line this phase added;
-   - retro's proposals (its `[decide]` lines) and the address of its comment; say that a proposal is
-     carried out only when the person asks, as a separate request;
+   - the look-back **in full**, from `<run>/retro.md`, laid out as 3.4 of retro's `references/3-report.md` says: the
+     person may not have seen retro's own report. A proposal is carried out only when the person asks, as a
+     separate request;
    - that the run's records are under `<run>`, are not in git, and go with the worktree.
 
 ## 2.11 Read the CI

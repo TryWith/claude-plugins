@@ -66,7 +66,7 @@ In this order. 0.1 is item 1 of this list, 0.2 item 2, and so on.
    `https://github.com/<owner>/<repo>/pull/<digits>` of this checkout's repository (compared
    without regard to case). Read each kept one as below; several: alone, ask which, naming each by
    number, state and title; in the chain, the `pr` of `active`. None: go on with the run's records
-   only, and say so: Step 1 reads no PR, and there is no comment.
+   only, and say so: Step 1 reads no PR.
 
    ```bash
    gh issue view <k> -R '<owner>/<repo>' --json closedByPullRequestsReferences --jq '.closedByPullRequestsReferences[] | "\(.number) \(.url)"'
