@@ -29,6 +29,9 @@ node --test plugins/forge/skills/
 node plugins/forge/evals/check-patterns.mjs
 ```
 
+`.github/workflows/ci.yml` runs all of these on every pull request and on `main`; a check added here belongs there too.
+It pins the Claude Code version that validates, and calls no model.
+
 `claude plugin validate` reads only the Claude Code catalog and manifest.
 `check-marketplace.mjs` is what keeps the other agents' copies in step with it:
 the same plugins in all three catalogs, every directory under `plugins/` listed,
