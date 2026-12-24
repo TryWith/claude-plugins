@@ -1,7 +1,7 @@
 # forge: Design for the Skills That Take an Issue Through to a PR and a Retrospective
 
 - Date: 2026-12-21
-- Status: implemented in forge 3.0.0 (not yet run end to end)
+- Status: implemented in forge 3.0.0; run end to end on two Issues (2026-12-22 and 2026-12-24)
 - Target: `plugins/forge` (the plugin stays named `forge`; the marketplace is `trywith-dev`)
 - Diagrams: [forge-develop-flow.drawio](forge-develop-flow.drawio), page 1 the whole flow with `forge:spec` and `forge:issue`, page 2 `forge:develop` in detail
 - Upstream used as reference: SuperPowers (obra/superpowers) **v7.1.0** (GitHub tag v7.1.0, MIT License). I read the v7.1.0 source, not the 7.0.2 in the local cache.
@@ -471,7 +471,7 @@ We checked the 87 post-mortem items of the 2 StoreBuddy sessions against this de
 | G11 | Put what was learned in the earlier task (the points the review corrected) into the next task's instructions. When touching a file that is not in the instructions, write the reason in `rulings.md` | implement |
 | G12 | Rules for reports: when asking someone to choose, write out what each option means. When changing course, say that the earlier proposal is withdrawn. When a watch times out, do not repeat the same report; write only what changed. retro gives its numbers after reading all the records | All of them, watch, retro |
 
-## 17. What was changed after the first live run (L1–L10)
+## 17. What was changed after the first live run (L1–L14)
 
 The first run on a real Issue (StoreBuddy, 2026-12-22) went from the Issue to the gate without a question. Besides the order of verification and PR (chapter 15 Q5), it showed four things to change. The user asked for all four.
 
@@ -502,3 +502,12 @@ On 2026-12-23 the user asked for a skill that investigates bugs, as SuperPowers 
 |---|---|---|
 | L9 | A defect Issue went straight from trace to design. Several skills said "state a cause only after you reproduced it", but none said how to find one | `/forge:debug` (9.8), a step between trace and design for a defect Issue, and a call from finalize, watch and implement when a cause is not found |
 | L10 | forge began at an existing Issue. Nothing helped to settle the specification, to write it into Figma and Outline, or to write the Issue | `/forge:spec` and `/forge:issue` (9.9) |
+
+The second Issue, a defect, ran from trace to the look-back on 2026-12-24. The user asked for four of the look-back's five proposals; the fifth, a CI that never ran reported as passed, was already covered in 3.0.0.
+
+| L | What happened | What changed |
+|---|---|---|
+| L11 | After the approval, Figma was changed while the CI was still being awaited, and the log lines were written together afterwards, so the order could not be read from them | Each action after the approval ends, and is logged, before the next begins. A write-back first looks for the `ci` line after the last `approved` line |
+| L12 | The log line of the approval holds the word `merge`. It was sent in one command with `gh`, and the hook refused both | That line is written in a command of its own, without `gh` |
+| L13 | The reply suggested at the gate said "keep the rest", and the ledger rows were not listed | The suggested reply names the number of every ledger row that is not back yet, as restored or kept |
+| L14 | The Issue named a value for a part that came from a starter project. At the gate the person asked for the original's value, and the design was done again | debug and design compare such a part with the original, and "as the original" is one of the options from the start. The Issue still decides |

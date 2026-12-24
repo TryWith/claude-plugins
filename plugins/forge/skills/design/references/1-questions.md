@@ -94,6 +94,12 @@ Before you ask anyone, or choose between options, find out how the repository al
   and of the kind of input. Cite the rule in the Basis with its `path:line`, or write `no component rule found` and where
   you searched. A choice that goes against the rule says so in the Basis and why, and its `[decide]` line says it too.
 
+- **Parts taken from elsewhere**: a component, theme or template that came from a library or a starter project. When
+  the decision changes how such a part looks or behaves, compare the value here with the original, at the version the
+  repository took it from (the installed package, else its public source). "As the original" is then one of the
+  options, also when the Issue names another value: the Issue still decides, and the `[decide]` line says what the
+  original has. Cite what you read, or write `original not read` and why.
+
 Open the file and the line before you cite it. What the repository does becomes the default of the decision, and its
 `path:line` the Basis. Only what is still open after this is a question.
 

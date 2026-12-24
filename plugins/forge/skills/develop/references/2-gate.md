@@ -189,7 +189,8 @@ asks for a change of code, a document or the PR's content that this run has to m
    all anything about access, data loss or money. After them, the rows of item 5 that could be restored,
    with the same numbers, one line each.
 6. **A reply they can send as it is**: a block that approves the commit, with their answers, the
-   follow-ups you recommend, what stays (the data and containers), and that nothing is merged. It is a
+   follow-ups you recommend, the number of **every** ledger row that is not back yet, each as restored or kept
+   ("restore 4; keep 1 to 3"), and that nothing is merged. It is a
    suggestion: nothing in it counts until they send it, changed or not.
 
 Aim for 40 lines or fewer. Shortening never hides: a failure, a `[blocked]` action, an unchecked item and a
@@ -324,7 +325,8 @@ The run goes back to the earliest step that holds the thing to change.
    `sha` is `<sha>`, `at` is `date -u +%Y-%m-%dT%H:%M:%SZ`, `text` is the person's words as they wrote them,
    cut at 500 characters, `unverifiedAccepted` is the `unverified` of that commit's `result.json` (0 when
    none), `failuresAccepted` its number of `fail` entries (`failed` of 2.2), which the gate report named. The
-   merge hook lets a merge through only while `sha` equals the PR head. Then:
+   merge hook lets a merge through only while `sha` equals the PR head. Then, in a command of its own that does not
+   call `gh` (the log line holds the word `merge`, and the hook would refuse the two together):
 
    ```bash
    printf 'approved\n' > '<run>/stage'
@@ -332,7 +334,8 @@ The run goes back to the earliest step that holds the thing to change.
    ```
 
    A new session reads from the log line what the person decided (`references/3-resume.md`).
-4. **Then, in this order,** each followed by its log line (3.1) and a short progress line. An action that
+4. **Then, in this order,** one finished before the next starts, each followed **at once** by its log line (3.1) and a
+   short progress line. While the CI is awaited, nothing below it is begun. An action that
    the harness refuses is a `[blocked]` line (`-- develop: <action>`), and the next one still runs.
    1. **`forge/verify`.** When `status` in `result.json` is `pending` (nothing failed, some entry is
       unverified): set `success`, with a description made only of counts and fixed words (no `'`, at most
@@ -396,7 +399,8 @@ out. The repository's own documents are not write-backs: the plan made tasks for
    read the place to be sure, do not guess from the Link inventory. Then search each system with its own
    search tool for the old wording or value: other documents that say the same are targets too. Nothing is
    added to the list after the approval.
-2. **Per target, after approval.** In this order, each step finished before the next:
+2. **Per target, after approval.** Before the first one, read `<run>/develop/log.md`: with no `ci` line after the last
+   `approved` line, the CI was not read yet; do that first (2.5). In this order, each step finished before the next:
    1. **Open it** with the tool of this session, and follow that tool's own instructions (the Figma
       tool, for a write, has a skill of its own to load first). Missing, needs a login, refused: write
       `[unopened]` or `[blocked]` (`-- develop: write-back <target>`: the document, why, what is missing),

@@ -39,7 +39,9 @@ Use the ones that fit, and keep the output of each:
 - **What changed.** `git log` and `git blame` on the lines involved, new dependency versions, settings,
   migrations. A version known to be good: `git bisect`, in the throwaway worktree only.
 - **Compare with one that works.** A similar screen, call or test in the same repository: list every
-  difference, small ones too, and do not dismiss one before you tested it.
+  difference, small ones too, and do not dismiss one before you tested it. A part that came from a library or a starter
+  project (a component, a theme, a template): compare it with the original too, at the version it was taken from, and
+  write the difference under Where to fix, so that the design can offer "as the original".
 
 ## 1.4 One hypothesis at a time (Step 4)
 
