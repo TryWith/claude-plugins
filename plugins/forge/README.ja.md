@@ -2,180 +2,142 @@
 
 [English](./README.md) | **日本語** | [中文](./README.zh-CN.md)
 
-実装前の設計書レビューに加え、既存の開発系コマンドをオーケストレーションし、PR作成後のCI・レビュー監視・自動修正までを完遂する、AI コーディングエージェント向けのプラグイン（Claude Code 向けに書かれています）。
+GitHub の Issue 番号を渡すと、動作確認済みの Pull Request ができるまでを AI が進めるプラグインです。資料の確認、設計、計画、実装、PR の作成、実際の画面での動作確認、レビューへの対応までを行います。あなたの承認を待つのはマージ前の 1 回だけで、指示がない限りマージはしません。
 
-## インストール
+AI コーディングエージェント向けのプラグインで、Claude Code 用に作られています。
 
-```bash
-# Claude Code
-/plugin marketplace add TryWith/trywith-dev-agent-plugins
-/plugin install forge@trywith-dev
+> **実際の Issue で全工程を実行したのは、まだ 1 回だけです。** その 1 回には、マージと実機での確認は含まれていません。PR を作る前に動作確認する現在の順番と、各工程の単独実行は未確認です。確認済みの範囲は[エージェント別の対応状況](../../README.ja.md#エージェント別の対応状況)に記載しています。
 
-# Codex
-codex plugin marketplace add TryWith/trywith-dev-agent-plugins
-codex plugin add forge@trywith-dev
+## 全体の流れ
 
-# Grok
-grok plugin marketplace add TryWith/trywith-dev-agent-plugins
-grok plugin install forge --trust
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
+flowchart TD
+    issue(["GitHub の Issue"]) --> trace["<b>trace（要件の整理）</b><br/>リンクをすべて開き、要件一覧を作る"]
+    trace -->|"不具合の Issue"| debug["<b>debug（原因調査）</b><br/>再現させ、原因を確かめる"]
+    debug --> design
+    trace --> design["<b>design（設計）</b><br/>設計書を書く"]
+    design --> plan["<b>plan（計画）</b><br/>作業をタスクに分け、順番を決める"]
+    plan --> implement["<b>implement（実装）</b><br/>タスクごとにテスト、実装、レビューを行う"]
+    implement --> finalize["<b>finalize（レビュー）</b><br/>CI と同じチェックとコードレビューを行う。まだ push しない"]
+    finalize --> verify["<b>verify（動作確認）</b><br/>ブラウザ、シミュレーター、エミュレーター、<br/>実機でアプリを動かし、Figma と比較する"]
+    verify -->|"不具合あり：修正する"| finalize
+    verify --> pr["<b>finalize（PR 作成）</b><br/>確認したコミットを push し、結果を載せた下書き PR を作る"]
+    pr --> watch["<b>watch（CI・レビュー対応）</b><br/>CI の結果を待ち、修正し、レビューに返信する"]
+    watch -->|"修正した時：もう一度確認する"| verify
+    watch -->|"問題なし、または要対応"| gate{{"<b>最終承認</b><br/>あなたが結果を見て返事をする"}}
+    gate -->|"修正を依頼"| design
+    gate -->|"承認"| after["決定事項を資料に反映する<br/>マージは指示があった時だけ"]
+    after --> retro["<b>retro（振り返り）</b><br/>今回の進め方を振り返る"]
+
+    classDef person fill:#fde68a,stroke:#b45309,stroke-width:3px,color:#111827
+    class gate person
 ```
 
-Cursor では、自分用には `cursor-agent plugin marketplace add https://github.com/TryWith/trywith-dev-agent-plugins` を実行します。チームでは、管理者がこのリポジトリをチーム用マーケットプレイスとして取り込みます。forge は Claude Code 向けに書かれています。ほかのエージェントで動く範囲と、旧マーケットプレイス `trywith` からの移り方は、[エージェントごとに動くもの](../../README.ja.md#エージェントごとに動くもの) を見てください。
-
-## 依存コマンド
-
-事前に以下が利用可能であること:
-
-| コマンド | 提供元 |
-|---------|--------|
-| `/commit-commands:commit-push-pr` | `commit-commands` Plugin |
-| `/code-review --fix` | Claude Code 組み込み |
-| `/security-review` | Claude Code 標準バンドルSkill |
-
-> **`/code-review` について:** Claude 側から起動できるかどうかは Claude Code の
-> バージョンではなく**実行時のフィーチャーゲート**で決まる。Step 2 はまず起動を
-> 試み、許可されていればそのまま自動でレビューが走る。拒否された場合のみ一旦
-> 停止して `/code-review --fix` の入力を促し（レビュー1周ごとに1回）、完了後は
-> 自動で再開する。コマンド自体が利用できない場合（未検出・無効化）は警告を出して
-> Step 2 をスキップする。いずれの場合もそれ以外の挙動は変わらない。
-
-> **`/forge:review-design` について:** 上記の依存コマンドはいずれも不要で、
-> Markdown ファイルを読む（修正を適用したときはその同じファイルを書き換える）だけなので
-> 素の Claude Code でも動作する。
-> `superpowers` プラグインは任意で、フローの両端にのみ関わる。レビュー対象の
-> 設計書・実装計画を生成するのは `superpowers` 側であり、`READY` と判定された
-> 実装計画の受け渡し先となる `superpowers:subagent-driven-development` /
-> `superpowers:executing-plans` を提供するのも `superpowers` 側である。
+あなたの返事を待つのは、黄色の「最終承認」だけです。ツールが足りない、工程が完了しなかったなどの理由で続けられない時は、途中でも停止して理由を伝えます。
 
 ## 使い方
 
-実装完了後、以下を実行するだけ:
+1. **インストールします**（Claude Code の場合。ほかのエージェントは[インストール](../../README.ja.md#インストール)を参照）。
 
-```bash
-/forge:finalize
-```
+   ```bash
+   /plugin marketplace add TryWith/trywith-dev-agent-plugins
+   /plugin install forge@trywith-dev
+   ```
 
-以下が実行される:
+2. **対象のリポジトリで Claude Code を開き**、Issue 番号を渡します。専用の git worktree で開くことをおすすめします。
 
-1. `/commit-commands:commit-push-pr` — コミット・プッシュ・PR作成
-2. `/code-review --fix` — セッションが許可していれば自動起動、拒否された場合のみレビュー1周ごとに入力を依頼。適用された修正をコミットし、クリーンになるまで再レビュー。レビューが報告したが**修正しなかった**指摘は捨てずに精査し、実際の欠陥は修正して再レビュー、スコープ外のものは PR コメントとして投稿してランを跨いで残す
-3. `/security-review` — 条件付き実行: diff がセキュリティ関連箇所に触れる場合のみ。重大・大は自動修正、中・低はユーザーに判断依頼
-4. PR監視ループ（5分間隔・連続2回クリアで完了）
-   - CI失敗 → 自動修正
-   - CI承認待ち・スタック → 検知して通知（cap まで黙って待ち続けない）
-   - レビューコメント → 自動対応
-   - Changes Requested → 自動対応
-5. macOSデスクトップ通知
+   ```bash
+   /forge:develop 123
+   ```
+
+3. **最終承認まで待ちます。** 工程が終わるたびに報告があり、途中で質問されることはありません。判断が必要なことは仮に決めて進め、最終承認の時にまとめて提示します。
+
+4. **結果を見て返事をします。** 普段の言葉で構いません。[最終承認ですること](#最終承認ですること)を参照してください。
+
+会話を閉じた時、会話が要約された時、途中で停止した時は、番号を付けずに `/forge:develop` を実行すると、続きから再開します。
+
+**必要なもの**は、`git`、`gh`（ログイン済み）、`node`、`jq`、リポジトリの CI です。ほかのプラグインは不要です。[詳しい動作環境](./docs/guide.ja.md#動作環境)
 
 ## コマンド一覧
 
-| コマンド | 用途 |
-|---------|------|
-| `/forge:finalize` | フルワークフロー |
-| `/forge:watch` | PR監視ループのみ |
-| `/forge:review-design` | 実装前に superpowers の設計書・実装計画をレビュー |
-| `/forge:review-pr` | PR の最終レビュー（人間による確認）の準備をする |
+| やりたいこと | コマンド |
+|---|---|
+| Issue から動作確認済みの PR まで、すべて任せる | `/forge:develop 123` |
+| Issue のリンクをすべて開き、要件を整理する | `/forge:trace 123` |
+| 不具合やテストの失敗の原因を調べる（コードは変更しない） | `/forge:debug 123` |
+| 設計書を書く | `/forge:design 123` |
+| 設計書から実装計画を作る | `/forge:plan` |
+| 計画に沿って実装する | `/forge:implement` |
+| コードレビューとローカルでの動作確認を行い、push して PR を作る | `/forge:finalize` |
+| PR の最新のコミットを、実際の画面で動作確認する | `/forge:verify 456` |
+| CI とレビューの対応が終わるまで監視する | `/forge:watch 456` |
+| 問題点とその原因を振り返る | `/forge:retro 456` |
+| 設計書や計画書が、実装に進める内容かを判定する | `/forge:review-design` |
+| 自分が最終レビューする PR を、事前に調べてもらう | `/forge:review-pr 456` |
 
-`/forge:review-design` は `superpowers:brainstorming` が生成した設計書（spec）
-または `superpowers:writing-plans` が生成した実装計画（plan）を読み、実装に
-進んでよいかを判定します。完全性・内部整合性・リポジトリとの整合・抜け観点・
-実装可能性・スコープ・前提の根拠・代替案の痕跡・YAGNI・受け入れ条件の10観点を
-確認し、`Blocker` と `Major` と未解決の `Ask` がすべて 0 のときだけ `READY` と
-判定します。
+`123` は Issue 番号、`456` は PR 番号の例です。工程を単独で実行した時は、最終承認を待たずにその場で質問します。[各工程の内容](./docs/guide.ja.md#各工程の内容)
 
-既定では対話形式です。判定を出したあと、指摘を 1 件ずつ選択式のカードで示し
-（修正を適用するか文書のままにするか、設計判断ならどの案にするか）、回答を
-まとめて反映して再レビューします（最大 3 周）。最初のカードでは全文レポートを
-選ぶこともできます。`--report-only` を付けるとレポートで止まりファイルを変更
-しないので、フックや CI からはこちらを使ってください。質問できない環境
-（`claude -p`、フック、eval のサンドボックス）では自動的にこのモードに落ちます。
-完全に無人で実行するには `--report-only` に加えて、種別が一意に定まるパス
-（`specs/` または `plans/` 配下、もしくは `-design.md` で終わるファイル名。
-ただし両方を含むパスは除く）を明示的に渡してください。渡さない場合、対象文書
-やその種別を質問することがあります。`--fix` は互換のため受け付けますが、
-動作は既定と同じです。**1.x から上げる場合:** フックや CI でフラグなしに
-`/forge:review-design <path>` を回していたなら `--report-only` を足してください。
-フラグなしでも動くのは、ヘッドレスのセッションに質問ツールが無いからにすぎません。
+## 最終承認ですること
 
-```bash
-# 最新の設計書をレビューし、指摘をカードで 1 件ずつ確認する。superpowers の
-# 標準構成では同じ機能の spec と plan が同じ日付になるため、通常は先にどちらを
-# 見るか質問されます。
-/forge:review-design
+最初に結果を伝えます。次に、決めてほしいことを一つずつ、説明とおすすめ、必要に応じて図を添えて確認します。最後に承認を求め、そのまま送れる返信の例を示します。未解決の項目には、次のタグが付きます。
 
-# レポートのみ（フックや CI のゲート向け）
-/forge:review-design docs/superpowers/specs/2026-08-29-foo-design.md --report-only
+| タグ | 意味 |
+|---|---|
+| `[decide]` | あなたの代わりに仮に決めたこと |
+| `[unopened]` | 開けなかったリンク |
+| `[unverified]` | 確認できなかったこと |
+| `[blocked]` | 拒否された操作 |
+| `[follow-up]` | この Issue の範囲外のこと |
+| `[waiting]` | 人にしかできないこと |
+
+内容を確認して、返事をします。報告に失敗した項目がある場合、承認するとその失敗も了承したことになります。
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
+flowchart LR
+    gate{{"あなたの返事"}} -->|"承認"| a["PR をレビュー可能にし、<br/>決定事項を資料に反映する"]
+    gate -->|"承認して squash マージ"| b["上と同じ処理の後、<br/>承認したコミットをマージする"]
+    gate -->|"修正を依頼"| c["設計または計画からやり直し、<br/>もう一度、最終承認に進む"]
+
+    classDef person fill:#fde68a,stroke:#b45309,stroke-width:3px,color:#111827
+    class gate person
 ```
 
-superpowers と組み合わせた典型的な流れ:
+承認後も PR を下書きのままにしたい場合は、返事でそう伝えてください。承認後に PR へ新しいコミットが追加されていた場合は、マージせずに、もう一度承認を求めます。[最終承認の詳細](./docs/guide.ja.md#最終承認)
 
-```
-superpowers:brainstorming  →  /forge:review-design  →  superpowers:writing-plans
-                                                    →  /forge:review-design
-                                                    →  実装
-```
+## 自動で行うこと・指示が必要なこと
 
-`/forge:review-pr` は、PR を人間が最終レビューするための準備をします。PR・
-関連 Issue の完了定義・リポジトリのルール（`CLAUDE.md`・`REVIEW.md`・セット
-アップ手順）・一次レビューをすべて読み、AI が確認できること（コード・テスト・
-CI ログ・Issue の照会、1 回の確認のあとにローカル環境での E2E とブラウザ確認）を
-実行します。出力は 2 つの Markdown ファイルです。1 つは **レビュアーがやること
-の一覧（これで全部）** を冒頭に置き（判断・期待結果つきの手順・AI の根拠の抜き
-取り確認）、チェックリスト全体を付録にしたもの、もう 1 つは提出用のレビュー文
-の下書きです。どちらも実行した worktree の `.forge/review-pr/` の下（本体のチェック
-アウトでは `.git/forge/review-pr/` の下）に書き、実行時にフルパスを表示します。
-worktree の中で実行すると PR の head をそこに detached で、git の hook を止めて
-checkout し、追跡ファイルに未コミットの変更があれば止まります。PR が Claude Code
-の設定や `CLAUDE.md` を変えている場合は、PR のコードを実行してよいとあなたが答え
-るまで head をディスクに置きません。本体のチェックアウトでは何も checkout しませ
-ん。`.forge/` の下のファイルは未追跡で、専用の `.gitignore` により `git add` に拾われず、worktree と一緒に消えます。頼まれない限り GitHub には投稿せず、結論の判断はしま
-せん。提出前には head のコミットを確認し直します。環境を作ると PR のコードを
-手元で実行するため、先に確認を取ります。環境を作らない場合は `--no-env` を
-付けます。
+| `/forge:develop` を実行すると自動で行うこと | 最終承認の後、指示があった時だけ行うこと |
+|---|---|
+| 作業用ブランチへの切り替え、コミット、そのブランチの push | マージ |
+| 下書き PR の作成と本文の記入 | Figma や資料への反映 |
+| レビューコメントへの返信 | 新しい Issue の作成 |
+| コミットステータス `forge/verify` の設定と、`success` の時に PR をレビュー可能にすること | 最終承認の後に PR をレビュー可能にすること |
+| | データやコンテナに加えた変更を元に戻すこと |
 
-```bash
-/forge:review-pr https://github.com/OWNER/REPO/pull/123
-/forge:review-pr 123 --no-env
-```
+Claude Code では、`/forge:develop` の実行中に承認されていないマージが行われないよう、フックでも防ぎます。ただし、すべてのマージを防げるわけではありません。GitHub 側で確実に防ぐには、ブランチ保護を設定してください。[誤ったマージを防ぐ仕組み](./docs/guide.ja.md#誤ったマージを防ぐ仕組み)・[ブランチ保護](./docs/guide.ja.md#ブランチ保護任意)
 
-## 出力言語
+## ファイルの保存場所
 
-メッセージ・通知・コミットメッセージ本文・レビューリプライは、**会話している
-言語で返ります。**設定は不要です。日本語で話しかければ日本語、英語なら英語です。
+| 場所 | 内容 | 保存されるか |
+|---|---|---|
+| `docs/forge/specs/`・`docs/forge/plans/` | 設計書と計画書 | 残る（PR と一緒にコミット。作業文書を git で管理しないリポジトリでは手元だけ） |
+| GitHub の PR | 要件一覧、動作確認の結果、コミットステータス `forge/verify` | 残る |
+| worktree の `.forge/` | スクリーンショット、リンクの一覧、振り返り | **残らない。** git の管理対象外で、worktree を削除すると消える |
 
-> **1.6 で撤去:** 以前のバージョンは `FORGE_LANG` 環境変数を読んでいました
-> （`FORGE_LANG=en /forge:finalize`、または `export FORGE_LANG=en`）。現在は
-> どこからも読まれず、設定しても何も起きません。代替はありません — 会話の言語
-> がその答えであり、それを言い直すだけの変数は同じ事実の 2 つ目の置き場でした。
-> シェルの profile に `export FORGE_LANG=…` が残っていれば、その行は削除して
-> 構いません。
+`.forge/` に残しておきたいファイルがある場合は、worktree を削除する前にコピーしてください。[保存されるファイルの一覧](./docs/guide.ja.md#ファイルの保存場所)
 
-> **翻訳されないもの:** 人ではなく機械が読む文字列は、どの言語でも英語のまま
-> です。Conventional Commits の接頭辞（`fix:` など）、すべての絵文字、コマンド名
-> とファイル名、そして各コマンドが自身の出力から読み戻す内部キーが該当します。
-> CI のゲートは `/forge:review-design` の出力を `Verdict:` や `NOT READY` で
-> grep するため、これらを翻訳すると壊れます。
->
-> ここに一覧は置きません。該当する文字列はすべて、コマンドファイル内の定義箇所
-> に「何がそれを読むのか」と併せて明記してあります。ここにも一覧を置くとそれは
-> 二つ目の複製になり、キーが増えた最初の一回で古くなります。
+## 詳しい説明
 
-## 前提条件
+[詳細ガイド](./docs/guide.ja.md)に、次の内容を記載しています。
 
-`/forge:review-design` に必要なのは **git リポジトリ** だけです。全てのパスを
-リポジトリルート基準で解決するため、リポジトリ内で実行してください。以下の
-項目はいずれもこのコマンドには不要です。
+- [各工程の内容](./docs/guide.ja.md#各工程の内容)と[工程の単独実行](./docs/guide.ja.md#工程の単独実行)
+- [実機のスマートフォンやタブレットで動作確認するための初期設定](./docs/guide.ja.md#実機の初期設定)
+- [`/forge:review-design`](./docs/guide.ja.md#forgereview-design) と [`/forge:review-pr`](./docs/guide.ja.md#forgereview-pr) のオプションと、フックや CI での使い方
+- [出力言語](./docs/guide.ja.md#出力言語)：会話で使っている言語で出力します
+- [使用する機能](./docs/guide.ja.md#使用する機能)と[動作環境](./docs/guide.ja.md#動作環境)
 
-`/forge:review-pr` は、PR のリポジトリをクローンした手元のリポジトリの中で実行
-してください（fork でも、そのリポジトリを指すリモートがあれば使えます）。そのクロー
-ンの worktree の中なら PR の head を checkout します（本体のチェックアウトでは head
-を fetch するだけです）。また、リポジトリを読める権限で認証済みの `gh` CLI が必要
-です。確認用の環境を作る場合は、そのリポジトリのセットアップ手順が求めるものも
-必要です。
+## 謝辞
 
-`/forge:finalize` と `/forge:watch` には加えて以下が必要です:
-
-- `gh` CLI がインストール・認証済み
-- macOS（通知機能を利用する場合）
-- リポジトリで GitHub Actions などの CI が稼働
-- 上記「依存コマンド」が全て利用可能
+工程の順番は [SuperPowers](https://github.com/obra/superpowers) v7.1.0（obra/superpowers、MIT）を参考にしています。取り入れたのは考え方だけで、文章は流用していません。SuperPowers のインストールは不要です。

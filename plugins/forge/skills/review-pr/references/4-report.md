@@ -23,8 +23,8 @@ Create it with `mkdir -p`. In a linked worktree, also write a file
 printf '*\n' > "$(git rev-parse --path-format=absolute --show-toplevel)/.forge/.gitignore"
 ```
 
-`/forge:finalize` and `/forge:watch` stage with `git add .`, and so do many
-people by hand; without this file that sweeps the package — environment
+`/forge:finalize` and `/forge:watch` stage by file name, but people and other
+tools stage with `git add .`; without this file that sweeps the package — environment
 URLs, test-account names — into the next commit and push.
 
 Take `<owner>/<repo>` from the PR's `url` field fetched in Step 1.1,
@@ -98,7 +98,8 @@ a linked worktree, "HEAD before the review" — the branch or SHA Step 1.1
 recorded or carried over, written on every run even when this run did not
 move HEAD, so the next re-review can still put it back; the verification
 environment and how it was built (or "none" with the reason: `--no-env`, the user declined,
-or no question tool was available); the date of this run.
+or no question tool was available); the link counts of Step 1.3 (found, opened, not opened);
+what `forge/verify` showed on the head and whether it was used (Step 3.3); the date of this run.
 
 ### 2. Your to-do list (this is everything)
 
@@ -108,12 +109,18 @@ numbered list, grouped in this order, each task one line with the checklist
 item numbers it settles (`→ No.4, 12`) and an estimate when useful:
 
 1. **Decide** (owner B) — for each: the question, the facts, the options,
-   the recommended option and why.
-2. **Check by hand** (owner C, visual checks) — for each: numbered steps
+   the recommended option and why. Every link that did not open is a task
+   here: the link, why, what the Issue cited it for, and the options (give
+   the AI access, paste the content for the next run, or accept the gap).
+   Second-level links not followed are one task for each source document.
+2. **Check by hand** (owner C, visual checks, and real-device checks the AI
+   could not drive) — for each: numbered steps
    the reviewer can follow without reading code: URL or command, action,
    expected result, what to note if it differs. Put commands in fenced
    blocks, one command per block. Use the environment from Step 3 (URLs,
-   test accounts, mailbox) when it exists.
+   test accounts, mailbox) when it exists. For a device the AI could not
+   drive, name the missing setup step as well, so that the person can do it
+   and ask for a re-run (Step 3.4).
 3. **Spot-check the AI's evidence** — two or three high-risk A items: the
    `file:line` to open, what to read, the matching test, and an optional
    one-line hands-on confirmation.
@@ -149,11 +156,16 @@ Start with that sentence, then:
   confirms purpose/spec → AI shows key code, human reads → human judges →
   author fixes/answers and the AI re-reviews the new head → human
   decides). Mark what the AI has done and what the human has not.
-- **C. Not seen**: everything not read or not run, and why.
-- **D. Clean-up**: commands to remove what Step 3 created and, in a linked
-  worktree, the command that puts HEAD back where Step 1.1 found it; mark
-  the ones that need the human (admin rights).
+- **C. Not seen**: everything not read or not run, and why — a device not
+  driven and the setup step it waits for, a `forge/verify` result that was
+  stale, unusable or unreadable.
+- **D. Clean-up**: commands to remove what Step 3 created and what Step 1.3
+  downloaded (its temporary directory) and, in a linked worktree, the command
+  that puts HEAD back where Step 1.1 found it; mark the ones that need the
+  human (admin rights).
 - **E. Glossary**: short definitions of terms the reader may not know.
+- **F. Link inventory**: the whole table of Step 1.3, every row, opened or
+  not, with the reasons.
 
 ## 4.4 The review draft
 
@@ -175,13 +187,21 @@ Written to be posted as a GitHub review by the human:
 ## 4.5 Chat summary
 
 Five to ten lines: reviewed SHA; overall picture; the Important findings;
-**the number of to-do items and the first one to do**; the two file paths;
+how many links did not open; **the number of to-do items and the first one
+to do**; the two file paths;
 and the choice the user has next. In a linked worktree add two lines: the
 files are untracked — hidden from `git status` by `.forge/.gitignore` — and
 disappear with the worktree (copy them elsewhere to keep them); and HEAD is detached at the PR head (or, when Step 1.1 did not
 check it out, why not), with the command that puts it back on the branch
 recorded in the header — until then a commit made here lands on no branch. Then stop. Do not post, approve, or
 comment on the PR unless the user asks.
+
+End the summary with the first task of the to-do list, in full and with its picture (`SKILL.md`, Rules):
+"task 1 of <N>". For a check by hand the picture is the way through the screens and what should be seen
+at the end. When the user answers, write their verdict into the package (theirs, with the date), then show the
+next task, until the last or until they say that they will read the file by themselves. Then bring the
+review draft (4.4) in line with their verdicts and say what changed in it. "Approve" as the answer to the last
+task is their verdict, not a request to submit.
 
 When the user later asks to submit, re-check the head SHA first (Step 5).
 If it moved, say so and do not submit the old draft.

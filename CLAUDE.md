@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repository is
 
-A marketplace of development plugins for AI coding agents — Claude Code, Codex, Cursor and Grok — published as `TryWith/trywith-dev-agent-plugins` under the marketplace name `trywith-dev`. Each agent reads its own catalog and its own manifest in each plugin; the skills themselves exist once. **There is no build pipeline** — every "command" is a markdown file that the agent reads and interprets at invocation time, and the only executable code in the repository is the eval suite's fixtures, its grader-pattern checker, and the catalog checker under `scripts/`. Behaviour is checked by an eval suite under `plugins/forge/evals/` (see *Validation*). Currently ships one plugin: `forge`, written for Claude Code; the root `README.md` says what of it works on the other agents.
+A marketplace of development plugins for AI coding agents — Claude Code, Codex, Cursor and Grok — published as `TryWith/trywith-dev-agent-plugins` under the marketplace name `trywith-dev`. Each agent reads its own catalog and its own manifest in each plugin; the skills themselves exist once. **There is no build pipeline** — every skill is a markdown file that the agent reads and interprets at invocation time. The executable code in the repository is the forge hooks and the guard script they share with the skills (`plugins/forge/hooks/`), the programs that a skill's `references/` hold (`plugins/forge/skills/*/references/*.mjs`), the tests of both, the eval suite's fixtures, its grader-pattern checker, and the catalog checker under `scripts/` with its test (`scripts/check-marketplace.test.mjs`). The eval suite under `plugins/forge/evals/` covers `/forge:review-design` and `/forge:review-pr` only; the other skills have no eval yet (see *Validation*). Currently ships one plugin: `forge`, written for Claude Code; the root `README.md` says what of it works on the other agents.
 
 ## Repository layout
 
@@ -13,8 +13,9 @@ A marketplace of development plugins for AI coding agents — Claude Code, Codex
 - `.cursor-plugin/marketplace.json` — catalog read by Cursor (and Grok's team marketplaces). Its plugin entries may carry only `name`, `source` and `description`
 - `plugins/<name>/.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.cursor-plugin/plugin.json` — the plugin's manifest for each agent. There is deliberately no `plugin.json` at the plugin root: Grok reads one there as a different schema
 - `scripts/check-marketplace.mjs` — fails when the catalogs or manifests disagree (see *Adding a plugin*)
-- `plugins/<name>/commands/*.md` — slash command files; frontmatter `description:` exposes each one as `/<plugin>:<command>`. Each command or skill is self-contained — a skill's `references/` belong to that skill alone, and there is no shared library directory; reuse across commands happens by invoking another slash command (e.g. `/forge:finalize` invokes `/forge:watch`).
-- `plugins/<name>/skills/<skill>/SKILL.md` — a skill, invoked as `/<plugin>:<skill>` like a command. Its steps name the files under its own `references/` directory, which Claude reads only when a step reaches them. `/forge:review-design` and `/forge:review-pr` live here.
+- `plugins/<name>/skills/<skill>/SKILL.md` — a skill, invoked as `/<plugin>:<skill>`; frontmatter `name` (equal to the directory) and `description:` expose it. Its steps name the files under its own `references/` directory, which Claude reads only when a step reaches them. Each skill is self-contained — a skill's `references/` belong to that skill alone, and there is no shared library directory; reuse across skills happens by invoking another skill (e.g. `/forge:develop` calls `/forge:trace`, `/forge:debug`, `/forge:design`, `/forge:plan`, `/forge:implement`, `/forge:finalize`, `/forge:verify`, `/forge:watch` and `/forge:retro`; `/forge:finalize` calls `/forge:watch` when it is called alone). forge's skills are `trace`, `debug`, `design`, `plan`, `implement`, `finalize`, `verify`, `watch`, `retro`, `develop`, `review-design` and `review-pr`.
+- `plugins/<name>/hooks/hooks.json` — the Claude Code hooks (forge: a `Stop` and a `PreToolUse` guard, both run by `forge-guard.mjs`, which the skills also call as `check-head`). Claude Code reads it from this path with no manifest field: `claude plugin validate plugins/forge` lists the two hooks as provided. In a live run (2026-12-22) the `PreToolUse` guard ran and refused two multi-line commands that were not merges; a real merge without approval, and the `Stop` guard, have not been seen live. The Codex manifest says `"hooks": {}` so that Codex loads no hooks, but whether Codex honours that is not verified; whether Cursor or Grok read the file is not checked either.
+- `docs/forge/specs/`, `docs/forge/plans/` — the design documents and plans for forge itself, in the layout that `/forge:design` and `/forge:plan` write. `.forge/` (git-ignored) holds the local files of a run.
 
 ## Validation (there is no build)
 
@@ -23,6 +24,8 @@ claude plugin validate . --strict
 claude plugin validate plugins/<name> --strict
 node scripts/check-marketplace.mjs
 node --test scripts/
+node --test plugins/forge/hooks/
+node --test plugins/forge/skills/
 node plugins/forge/evals/check-patterns.mjs
 ```
 
@@ -41,6 +44,8 @@ nobody. `--strict` turns those warnings into a non-zero exit. Pointed at a
 directory rather than a manifest it also validates the skills, agents and
 commands under it.
 
+`node --test plugins/forge/hooks/` tests the hooks and the guard script, and also reads every fenced shell block of every skill (`skill-blocks.test.mjs`): to the merge hook, a block that has a `gh` word and the word `merge` anywhere, even in a comment, is a merge, so run it after editing a skill's shell block. `node --test plugins/forge/skills/` tests the programs under the skills' `references/`.
+
 The eval check is free and takes a second. Run it after **any** edit under
 `plugins/forge/evals/` — it is the only check that catches a mistyped `regex`
 grader (a `not_contains` pattern that matches nothing passes every eval run,
@@ -53,14 +58,14 @@ stands in for it.
 ### Evals
 
 `plugins/forge/evals/` is a `claude plugin eval` suite for `/forge:review-design`
-(cases `01`–`08`) and `/forge:review-pr` (cases `09`–`12`).
+(cases `01`–`08` and `13`) and `/forge:review-pr` (cases `09`–`12`).
 How to run it, what it costs, and what a change must keep passing are in
 `plugins/forge/evals/BASELINE.md` — follow its *Run* section, not a copy of it.
 
 ### Loading a change you just made
 
-There is no build step, but there are **three copies** of every command file, and
-editing the first does not update the third:
+There is no build step, but there are **three copies** of every skill file (and of the hooks and
+scripts beside them), and editing the first does not update the third:
 
 1. this repository — where you edit
 2. `~/.claude/plugins/marketplaces/trywith-dev/` — a git clone of the GitHub repo
@@ -69,7 +74,7 @@ editing the first does not update the third:
 The cache is keyed on the `version` in `plugin.json`. While that string is
 unchanged, neither syncing the clone nor `/reload-plugins` replaces the cached
 copy — Claude Code keeps serving the build that first populated that version's
-directory. A whole afternoon of "verification" can run against a stale command
+directory. A whole afternoon of "verification" can run against a stale skill
 without a single error appearing.
 
 To test an edit end to end, **bump `version` in `plugins/forge/.claude-plugin/plugin.json`**
@@ -102,8 +107,8 @@ after that.
 
 1. Create `plugins/<name>/` with its skills under `skills/<skill>/SKILL.md`. Give every
    `SKILL.md` a frontmatter `name` equal to its directory and a `description`: Codex,
-   Cursor and Grok find skills by that frontmatter. Prefer skills to `commands/`, which
-   Codex does not read.
+   Cursor and Grok find skills by that frontmatter. Write skills, not slash-command
+   files: Codex does not read command files.
 2. Write the three manifests — `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`
    and `.cursor-plugin/plugin.json` — with the same `name`, `version`, `description`,
    `author`, `license` (`Apache-2.0`), `repository` and `keywords`. The Codex and Cursor
@@ -117,26 +122,28 @@ after that.
 
 ## Non-obvious conventions
 
-### Command files are prompts, not scripts
+### Skill files are prompts, not scripts
 
-`finalize.md`, `watch.md`, etc. are read **by Claude as instructions**. The shell snippets inside (`gh ...`, `git ...`) are templates Claude executes and may adapt — substituting variables, translating strings, etc. They are not raw bash scripts.
+Each `SKILL.md`, and the `references/` files it names, are read **by Claude as instructions**. The shell snippets inside (`gh ...`, `git ...`) are templates Claude executes and may adapt — substituting variables, translating strings, etc. They are not raw bash scripts. The `.mjs` files are the exception: they are real programs with tests. A skill names the guard script once, in its `SKILL.md`, as `${CLAUDE_PLUGIN_ROOT}/hooks/forge-guard.mjs`, because Claude Code fills that variable in when it loads a `SKILL.md` and not for the `references/` files read later; that substitution has not been checked in a live session yet.
+
+Keep them short: `SKILL.md` is loaded whole at every call, and `/forge:develop` loads ten or eleven skills into one conversation. Write the rule, and a reason only when the rule would be misapplied without it. History and rationale belong in `docs/forge/specs/`; detail that one step needs belongs in the reference that step reads.
 
 ### i18n: English source, conversation-language output
 
-All command files are written in English as the **source language**. At execution time Claude writes to the user in the language of the conversation. That is its default behaviour — there is no resolution step, no env var, and no translation table.
+All skill files are written in English as the **source language**. At execution time Claude writes to the user in the language of the conversation. That is its default behaviour — there is no resolution step, no env var, and no translation table.
 
-When editing command files:
+When editing skill files:
 - Keep prose and template strings in English
-- Do **not** hard-code Japanese / other-language strings into command files — they belong only in the `README.ja.md` / `README.zh-CN.md` translations
-- Where a string is **read by something rather than by a person** — a `grep` in a hook, a Conventional Commits parser, a marker the command finds its own PR comment by, a literal it reads back out of its own output — say so **where that string is defined**, and say what reads it. Claude keeps it verbatim because it is an identifier, not because a list told it to. A separate "do not translate" table is a copy of that fact, and copies drift: every i18n defect in this plugin's history was a table that had fallen behind the thing it described.
+- Do **not** hard-code Japanese / other-language strings into skill files — they belong only in the `README.ja.md` / `README.zh-CN.md` translations
+- Where a string is **read by something rather than by a person** — a `grep` in a hook, a Conventional Commits parser, a marker the skill finds its own PR comment by, a literal it reads back out of its own output — say so **where that string is defined**, and say what reads it. Claude keeps it verbatim because it is an identifier, not because a list told it to. A separate "do not translate" table is a copy of that fact, and copies drift: every i18n defect in this plugin's history was a table that had fallen behind the thing it described.
 
-### Two-level command composition
+### Skills call other skills
 
-`/forge:finalize` invokes other commands by name: `/commit-commands:commit-push-pr` (external plugin — must be installed separately) and `/code-review` (Claude Code bundled skill). If a user's environment uses different namespaces, the call sites in `finalize.md` need editing.
+`/forge:develop` calls the other forge skills one after another with the Skill tool, and each of them also runs on its own: with `<run>/active` present a skill is in the chain and asks nothing, without it the skill asks on the spot. `/forge:finalize` runs `/forge:verify --local` before it pushes, so a PR is opened only with work that was already tried on its screens, and `/forge:verify --publish` after it. It needs no other plugin — it commits, pushes and opens the PR with `git` and `gh` itself — but it calls two Claude Code features by name, `/code-review` (built-in) and `/security-review` (bundled skill). If a user's environment names them differently, or lacks them, the call sites in `skills/finalize/references/4-code-review.md` and `5-security.md` need editing: a missing one is skipped and the gap is written down.
 
 ### READMEs: English by default, one file per language
 
-The repository's default language is English. Each README is three files: `README.md` (English), `README.ja.md` (Japanese) and `README.zh-CN.md` (Chinese), at the repository root and in each plugin directory. Each file opens with the same language switcher, linking the other two by relative path. When adding or modifying user-facing docs, update **all three** files — do not let them drift out of sync. A link into a README section points at the file in the same language (`../../README.ja.md#エージェントごとに動くもの`, not `../../README.md#...`).
+The repository's default language is English. Each README is three files: `README.md` (English), `README.ja.md` (Japanese) and `README.zh-CN.md` (Chinese), at the repository root and in each plugin directory. forge's README is the short entry page; its details live in `plugins/forge/docs/guide.md`, `guide.ja.md` and `guide.zh-CN.md`, under the same rules. Each file opens with the same language switcher, linking the other two by relative path. When adding or modifying user-facing docs, update **all three** files — do not let them drift out of sync. A link into a README section points at the file in the same language (`../../README.ja.md#エージェント別の対応状況`, not `../../README.md#...`).
 
 ## License
 

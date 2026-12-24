@@ -20,6 +20,8 @@ the last run — the author's replies may close questions.
   identifiers or codes, new migrations or one-time rebuild instructions,
   changed contracts (status codes, accepted values), and claims in the old
   package or draft that are now false.
+- Read the PR body, the Issues and their comments again for new or changed
+  links (Step 1.3): keep the old rows, add the new, retry the unopened.
 - Add items for new behaviour; keep old numbers.
 
 ## 5.3 Re-verify
@@ -42,7 +44,8 @@ with Step 1.1's sub-steps 3 to 5 (clean-tree check, the list of files the
 session acts on, checkout with hooks off), otherwise the verification
 worktree — follow
 the rebuild notes the question showed, re-run E2E and the affected checks,
-and update the Status column with the new SHA prefix. Keep earlier human results but mark which
+read `forge/verify` again for the new head (Step 3.3: a result for the old
+head is stale), and update the Status column with the new SHA prefix. Keep earlier human results but mark which
 SHA they were done at; ask the human to redo a hands-on check only when
 the delta touches it.
 

@@ -34,6 +34,9 @@ or a one-line reason why it does not apply to this PR.
   whose criteria are not all checked, that is its own item. It is usually
   the real finding behind several "implementation differs from spec"
   observations: the issue may already list them as remaining work.
+- **A link that did not open** leaves the items it would normally decide
+  unverified: their Status says `source not read: <Link>` (Step 1.3). Do not
+  grade them as met or unmet.
 - **Claims become items.** "Does not change X", "verified on Y",
   "N tests passed" in the PR body are each something to confirm.
 - **Every first-pass finding** gets an item or is folded into one, with its
@@ -45,14 +48,18 @@ Assign each item exactly one owner:
 
 | Owner | Meaning | Who acts |
 |---|---|---|
-| **A** | An AI can verify it: read code, run tests, read CI logs, query issues, drive a browser, call the API | The AI, in Step 3. The human only spot-checks the evidence |
+| **A** | An AI can verify it: read code, run tests, read CI logs, query issues, drive a browser, call the API, drive a real device that is set up and listed (Step 3.4) | The AI, in Step 3. The human only spot-checks the evidence |
 | **B** | A human must decide: accept a spec change, accept a risk, agree with a "won't fix", choose the release/rollback policy | The human |
-| **C** | Only a human or the author can verify it: a real phone, a third-party console, production, a person's visual judgement, actions needing admin rights on the reviewer's machine | The human, or the author on request |
+| **C** | Only a human or the author can verify it: a real phone the AI is not set up to drive (the item names the missing setup step), a third-party console, production, a person's visual judgement, actions needing admin rights on the reviewer's machine | The human, or the author on request |
 
 An item may be `A/B` (AI gathers the facts, a human decides) or `A/C`
 (AI covers the local part, a human covers the external part). Keep A
 items as A even when they are tedious: the purpose of this skill is that the
-AI does them.
+AI does them. Decide a real-device item by whether the setup exists now: set
+up and listed, it is A; otherwise C, and it turns into A when the person
+finishes the setup and asks for a re-run. Step 3.4 decides again once it has
+seen the device and the diff. An item that needs another app on the device (a
+messaging app's in-app browser, the OS browser) is C: it is not driven.
 
 ## 2.4 Severity
 
@@ -76,7 +83,7 @@ Columns, in this order:
 - **OK when**: an observable condition, not "works correctly".
 - **Status / unverified**: filled in Step 3 with `[short-sha]` prefixes;
   leave "not yet run" until then.
-- **Human verdict**: always empty. Only the human fills it.
+- **Human verdict**: empty until the human gives it; then their words, with the date.
 
 Number items once and keep the numbers stable across re-reviews; add new
 items at the end of their perspective with new numbers rather than

@@ -1,81 +1,73 @@
 ---
 name: review-design
-description: Review a superpowers design document (spec or plan) and judge whether it is ready for implementation.
+description: Review a design document (a spec or a plan, written by forge's design and plan skills or by SuperPowers) and judge whether it is ready for implementation. For a forge document it also checks that every row of the trace table is carried.
 argument-hint: "[<path>] [--report-only]"
 ---
 
 # /forge:review-design
 
-Review a superpowers design document — a spec produced by
-`superpowers:brainstorming` or a plan produced by `superpowers:writing-plans` —
-against ten perspectives, and report whether it is ready for implementation.
+Review a design document — a spec or a plan — against ten perspectives, and
+report whether it is ready for implementation. It reads two families of
+document, which Section 2 tells apart: forge's (`/forge:design` writes specs
+under `docs/forge/specs/`, `/forge:plan` plans under `docs/forge/plans/`) and
+SuperPowers' (`superpowers:brainstorming`, `superpowers:writing-plans`). Section
+3 adds five checks. Four run on any document: input limits and error responses,
+combinations of data states, documents and API definitions the change makes
+untrue, and who else uses the shared code that changes. The fifth, that every
+row of the trace table is carried, runs on a forge document only; when the table
+cannot be found it is skipped and the report says so in one line — never a
+failure.
 
 ```
 /forge:review-design [<path>] [--report-only]
 ```
 
-By default this command is **interactive**: after the review it prints the
-verdict and the per-perspective counts, then puts every finding to you as a
-multiple-choice card — apply this fix, or keep the document as written; for a
-design decision, pick among the alternatives — and applies your answers in one
-batch, re-reviewing after each round (up to three). Pass `--report-only` to
-stop at the report instead: the run then never writes to the target file and
-never puts a finding to the user *as a question*, and the full report is the
-whole output. A run also falls back to report-only on its own when the
-AskUserQuestion tool is not available in the session — a CI job, a hook, or
-`claude -p` — so a gate needs no flag to be safe, though passing it says what
-you mean. `--fix` is still accepted and changes nothing: the interactive run
-is what it used to switch on. Section 4's verdict **formula** is the same in
-both modes, but what it is fed differs: only an interactive run resolves an
-`Ask`, and only an interactive run can be told where a companion spec the
-lookup missed actually lives (Section 6). The same document can therefore
-report `NOT READY` report-only and `READY` interactively — gate on the
-report-only run, which is the one whose verdict depends on nothing but the
-document.
+- **Default: interactive.** Print the verdict and the per-perspective counts,
+  put the findings to the user one at a time as multiple-choice cards, apply the
+  answers in one batch, and re-review after each round (up to three).
+- **`--report-only`**: never write to the target file and never put a finding to
+  the user *as a question*; the full report is the whole output. A run falls back
+  to this on its own when the AskUserQuestion tool is not available (a CI job, a
+  hook, `claude -p`).
+- **`--fix`** is accepted and changes nothing.
 
-Target resolution runs before the review, and it is the one place a question
-can still arise. It asks nothing when `<path>` is **given** and is
-**self-typing** — the path has a `specs/` component, or a `plans/` component,
-or a filename ending in `-design.md`, and does **not** carry both a `specs/`
-and a `plans/` component, so the Document type table in Section 2 resolves
-without help. Carrying both is row 0, which asks however the filename ends.
+The verdict **formula** (Section 4) is the same in both modes, but only an
+interactive run can resolve an `Ask` or be told where a missed companion spec
+lives (Section 6), so one document can be `NOT READY` report-only and `READY`
+interactively. Gate on the report-only run.
 
-It asks at most one question per unresolved dimension
-otherwise: when the resolved path matches none of those patterns, when `<path>`
-is omitted and the search finds several candidates it cannot rank, and always
-when the search had to fall through to Stage 3 or to Stage 2's `*design*` /
-`*plan*` guess patterns. Those last are guesses, and Section 2 never takes a
-guess silently, however well the candidate happens to type itself.
+Target resolution runs first and is the one place a report-only run can still
+ask, at most one question per unresolved dimension. It asks nothing when
+`<path>` is **given** and **self-typing**: it has a `specs/` or a `plans/`
+component, or a filename ending in `-design.md`, and does **not** carry both a
+`specs/` and a `plans/` component. It asks when the path matches none of those
+or carries both, when `<path>` is omitted and the search finds several
+candidates it cannot rank, and always when the candidate came from Stage 3 or
+from Stage 2's `*design*` / `*plan*` guess patterns.
 
 **For unattended use, pass an explicit, self-typing `<path>` and
 `--report-only`** — for example
-`docs/superpowers/specs/2026-08-29-foo-design.md --report-only`. That is the
-condition under which the whole run is non-interactive. A path outside those
-conventions can still need one question about its type, and the default mode
-asks by construction — it is the mode that puts the findings to the user.
+`docs/forge/specs/2026-08-29-foo-design.md --report-only`. Only then is the whole
+run non-interactive.
 
 ## How this command is laid out
 
-Work through the steps below in order. Each step names one file under
-`references/`, relative to this skill's base directory. Read that file **in
-full** before acting on it: every rule in it applies, and a rule you did not
-read is a rule you break. The files keep this command's section numbers, so a
-cross-reference such as "Section 4" or "Section 8's `pass n/3`" is found
-through the table below.
+Work through the steps in order. Each names one file under `references/`,
+relative to this skill's base directory: read it **in full** before acting on
+it. "Section n" in any file is found through the table below.
 
 1. **Resolve the target.** Read `references/1-resolve.md`.
 2. **Review the document, then challenge every finding.** Read
-   `references/2-review.md`. Its last subsection is not optional: no finding
-   reaches step 3 unchallenged.
+   `references/2-review.md`. No finding reaches step 3 unchallenged.
 3. **Judge and report.** Read `references/3-verdict.md`. Its *Where to stop*
    decides whether the run ends with the full report (`INTERACTIVE` is `0`)
    or prints the compact header and continues to the cards (`INTERACTIVE`
    is `1`).
 4. **Put the findings to the user, apply, re-review** — when `INTERACTIVE`
-   is `1`. Read `references/4-fix.md`. A report-only run opens it for one
-   thing only:
-   when *Where to stop* sends a `READY` plan to Section 8's *Handing off to
-   implementation* block, read that block there and print it.
+   is `1`. Read `references/4-fix.md`. A report-only run opens it for one thing
+   only: to print Section 8's *Handing off to implementation* block when *Where
+   to stop* sends a `READY` SuperPowers plan there. A forge plan gets no such
+   block.
 
 | Section | File |
 |---|---|
