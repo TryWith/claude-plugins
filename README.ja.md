@@ -82,7 +82,7 @@ forge は Claude Code 向けに作られているため、Claude Code の機能�
 | `review-design`・`review-pr` | ✅ | ✅ レポートのみ | ✅ レポートのみ | ✅ レポートのみ |
 | `develop`・`trace`・`design`・`plan`・`implement`・`verify`・`retro` | 通しで 1 回実行 | 未確認 | 未確認 | 未確認 |
 | `finalize`・`watch`（コマンドからスキルに変更） | 通しで 1 回実行 | 未確認 | 未確認 | 未確認 |
-| `debug` | 未確認 | 未確認 | 未確認 | 未確認 |
+| `debug`・`issue`・`spec` | 未確認 | 未確認 | 未確認 | 未確認 |
 | フック：古い確認結果のまま終了するのを防ぐフックと、承認前のマージを防ぐフック | 一部確認 | manifest に `"hooks": {}`（効果は未確認） | 未確認 | 未確認 |
 
 - **レポートのみ**：指摘を 1 件ずつ確認するための質問ツールがないため、`review-design` はレポートを出力して終了します。

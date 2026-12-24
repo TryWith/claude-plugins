@@ -82,7 +82,7 @@ forge 专为 Claude Code 开发，因此使用 Claude Code 功能的部分可能
 | `review-design`、`review-pr` | ✅ | ✅ 仅报告 | ✅ 仅报告 | ✅ 仅报告 |
 | `develop`、`trace`、`design`、`plan`、`implement`、`verify`、`retro` | 完整运行过 1 次 | 未验证 | 未验证 | 未验证 |
 | `finalize`、`watch`（由命令改为技能） | 完整运行过 1 次 | 未验证 | 未验证 | 未验证 |
-| `debug` | 未验证 | 未验证 | 未验证 | 未验证 |
+| `debug`、`issue`、`spec` | 未验证 | 未验证 | 未验证 | 未验证 |
 | 钩子：防止依据过时的测试结果结束工作，以及防止在批准前合并 | 部分验证 | manifest 中为 `"hooks": {}`（效果未验证） | 未验证 | 未验证 |
 
 - **仅报告**：该代理没有用于逐条确认的提问工具，因此 `review-design` 输出报告后即结束。

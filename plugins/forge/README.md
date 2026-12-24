@@ -59,10 +59,31 @@ If you closed the conversation, it was summarized, or the work stopped, run `/fo
 
 **You need** `git`, `gh` (logged in), `node`, `jq`, and CI on the repository. No other plugin is required. [Full requirements](./docs/guide.md#requirements)
 
+### Before there is an Issue
+
+```mermaid
+flowchart LR
+    idea(["An idea"]) --> spec
+    ask(["An Issue asking for a design"]) --> spec
+    doc(["A document to revise"]) --> spec
+    spec["<b>spec</b> (specification)<br/>Decide what to build with you,<br/>write or change the design documents"] --> new
+    subject(["A subject, such as &quot;menu&quot;"]) --> new["<b>issue</b> (Issues)<br/>Find the Issues that exist,<br/>propose what is missing and how to divide it"]
+    new -->|"for each Issue"| dev["<b>develop</b><br/>The workflow above"]
+```
+
+Both work with you: they ask one question at a time, show what they would write, and write only after you approve.
+
+- **`spec`** first settles with you which documents to write and where to save them, for example screens in Figma and behaviour in Outline. If your repository already defines this, it follows that.
+- **`issue`** looks before it proposes. `/forge:issue menu` shows the Issues about menus, what is done and what is missing. If there is none, it proposes new Issues and how to divide the work.
+
+You start each step yourself.
+
 ## Commands
 
 | What you want to do | Command |
 |---|---|
+| Decide what to build, and write or revise the design documents (Figma, Outline, files) | `/forge:spec <idea, Issue or document>` |
+| See which Issues a subject has, and create the missing ones | `/forge:issue menu` |
 | Take an Issue all the way to a tested PR | `/forge:develop 123` |
 | Open every link in an Issue and list its requirements | `/forge:trace 123` |
 | Find the cause of a bug or a failing test, without changing code | `/forge:debug 123` |
