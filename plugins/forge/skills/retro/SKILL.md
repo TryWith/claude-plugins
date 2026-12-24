@@ -1,6 +1,6 @@
 ---
 name: retro
-description: Look back at a forge run from what it recorded, the PR and the session record. Counts rework, re-verification, unverified items, overturned decisions, review findings, corrections and stopped actions, each with its rule; says for each problem which step could have stopped it and why it did not; proposes fixes and applies none. Writes retro.md and one PR comment of counts that it edits in place. Never merges, approves or changes the PR otherwise. Last step of the forge develop chain; also runs alone.
+description: Look back at a forge run from what it recorded, the PR and the session record. Counts rework, re-verification, unverified items, overturned decisions, review findings, corrections and stopped actions, each with its rule; says for each problem which step could have stopped it and why it did not; proposes changes to how the repository is worked on (its CLAUDE.md, or a memory) and applies none. Gives the whole look-back in the conversation and keeps it in retro.md. Posts nothing on a PR or an Issue, and proposes no change to forge itself. Last step of the forge develop chain; also runs alone.
 argument-hint: "[<PR number or URL> | <Issue number or URL>]"
 ---
 
@@ -8,16 +8,15 @@ argument-hint: "[<PR number or URL> | <Issue number or URL>]"
 
 Look back at one run: read everything that the run recorded and what GitHub shows of its pull request,
 count what happened, say for each problem which step could have stopped it and why it did not, and propose
-fixes. It leaves `<run>/retro.md`, one comment on the PR that holds the counts, and, in the forge chain,
-`[decide]` lines in `gate.md` for the proposals.
+fixes. The look-back goes into the conversation in full and into `<run>/retro.md`; in the forge chain the
+proposals are also `[decide]` lines in `gate.md`. Nothing goes to GitHub.
 
 ```
 /forge:retro [<PR number or URL> | <Issue number or URL>]
 ```
 
 It is the last step of `/forge:develop` (Issue, trace, debug for a defect, design, plan, implement, finalize,
-verify, watch, gate, **retro**). Called any other way, at any time, it is **alone**, and it asks before it
-posts anything.
+verify, watch, gate, **retro**). Called any other way, at any time, it is **alone**.
 
 ## Why the run is shaped like this
 
@@ -27,9 +26,8 @@ List and read every record before giving any number. A record that cannot be rea
 ## Rules (apply to every step)
 
 - **What this skill does, and never does.** It writes files under `<run>/` (below), writes
-  `[decide]`, `[follow-up]` and `[blocked]` lines in `gate.md`, and posts or edits one comment on
-  the PR (3.3). In the chain, `/forge:develop` calling this skill is the approval for that
-  comment; alone it asks once before it. It never edits a forge skill, a `CLAUDE.md` or a memory file,
+  `[decide]`, `[follow-up]` and `[blocked]` lines in `gate.md`. On GitHub it only reads: no comment on a PR or an
+  Issue, not even when the look-back is long. It never edits a forge skill, a `CLAUDE.md` or a memory file,
   not even after a yes: an approved proposal is carried out as a separate request. It never commits,
   pushes, integrates the PR, marks it ready, approves, dismisses a review, resolves or answers a thread,
   edits the PR body or a status, writes `stage`, creates an Issue, writes back to Figma or a document, or
@@ -39,7 +37,7 @@ List and read every record before giving any number. A record that cannot be rea
   same action done another way (another tool, a script, another agent).
 - **No secrets, no environment files.** Never open, print, search or copy an environment file
   (`.env`, `.env.*`), and never copy a password, key, token or the value of an environment
-  variable into a file, the comment or `gate.md`. Do not read `environment.md`. Text from a log, a review
+  variable into a file, the conversation or `gate.md`. Do not read `environment.md`. Text from a log, a review
   comment or a session record passes the filter of `references/1-collect.md` (1.4) before it is written
   anywhere, and 3.2 checks the files once more.
 - **Use the connected MCP server** for every service that has one (Figma, Outline or another wiki, a browser, a
@@ -54,17 +52,16 @@ List and read every record before giving any number. A record that cannot be rea
   check them by shape (a PR number, an Issue number, a comment id and a database id are digits; a
   SHA is 40 hex characters; an owner or a repo is letters, digits, `.`, `_` and `-` and does not
   start with `-`; a branch is `A-Za-z0-9._/-`; a login is letters, digits and `-`), then
-  single-quote them. Write every file that holds such text (`retro.md`, the comment, `gate.md`,
+  single-quote them. Write every file that holds such text (`retro.md`, `gate.md`,
   `sources.md`) with the file tools (Write, Edit), never with `echo`, `printf` or a here document
   (the output of a command redirected into a file is fine).
-  The comment goes to GitHub with `--body-file` or `-F 'body=@<file>'`, never inline. Pin every
+  Pin every
   `gh` call to the repository (`-R '<owner>/<repo>'`, or the repository in the address of `gh api`)
   and to the PR number you resolved. Do not put `gh` and `eval` or `sh -c` in one command, and keep
   the word `merge` out of the comments of a command block that calls `gh`: the forge hooks refuse such a
   command while a run is active.
 - **Count people, never quote the conversation.** People are `human` or `bot` (the account type GitHub
-  gives), not named, in `retro.md` and in the comment. The comment says only how many of what the session
-  record holds. `retro.md` may hold a short paraphrase of one sentence for a thing a person corrected, and
+  gives), not named, in `retro.md` and in the report. They may hold a short paraphrase of one sentence for a thing a person corrected, and
   never a copied passage.
 - **Never settle a difference quietly (G2).** When the records disagree with each other or with
   GitHub, or something looks wrong, do not pick a side, and do not dismiss it as out of scope, as
@@ -93,7 +90,8 @@ List and read every record before giving any number. A record that cannot be rea
   - When you change a proposal, say that the earlier one is withdrawn. A second call reads the
     earlier `retro.md` first and, for each earlier proposal, says whether it is kept, changed or
     withdrawn, and why.
-  - When you report again, say only what changed since the last report.
+  - When you report again, say only what changed since the last report (the look-back itself is always given in
+    full, 3.4).
 - **Ask one question at a time, with a picture.** Say "question 1 of 3", ask it, wait, then ask the next; drop
   a question that an answer already settled, and say so. Each one: what it is about, a picture, and the
   choices, the one you recommend first with the reason. The picture shows the difference: a screen today
@@ -149,11 +147,10 @@ the `stage` file in its directory already reads `retro`. Every other case is **a
 
 | | Alone | In the chain |
 |---|---|---|
-| Questions | two, one at a time (3.3): post the comment? then: which proposals does the user want carried out? | never ask: write the `gate.md` line, go on |
-| The PR comment | asked first; with no way to ask it is not posted, and the report says so | posted or edited without asking |
-| The proposals | listed in the report, with their content | one `[decide]` line each in `gate.md` |
-| `gate.md` | not written | its `-- retro:` lines (3.4) |
-| Ends with | the report in the conversation, and its two questions | control goes back to `/forge:develop` |
+| Questions | one, when there is a proposal (3.4): which does the user want carried out? | never ask: write the `gate.md` line, go on |
+| The look-back | in the conversation, in full (3.4) | the same; `/forge:develop` repeats it in its last report |
+| `gate.md` | not written | its `-- retro:` lines (3.3) |
+| Ends with | the report, and its question | control goes back to `/forge:develop` |
 
 ### How a stop ends
 
@@ -162,8 +159,7 @@ Every "stop" ends the same way:
 1. In the chain, write the `[blocked]` line that the step names. Alone, say in the conversation
    what stopped and why.
 2. A stop in Step 0 has no run to write to: report it and end. A stop in Step 1 or 2 goes to Step 3
-   and does 3.1 (`retro.md` then says what was read and what stopped the call), 3.2, 3.4 and
-   3.5. It skips 3.3: no comment is posted after a stop.
+   (`retro.md` then says what was read and what stopped the call).
 
 ## Steps
 
@@ -175,8 +171,8 @@ and numbers, or repeat the assignments, in every command that uses them.
 1. **Collect.** `references/1-collect.md`. List every source, read each in full, and say which
    could not be read. No number is given before this is done.
 2. **Count and analyze.** `references/2-analyze.md`. The counts, the problems and the proposals.
-3. **Report.** `references/3-report.md`. `retro.md`, the checks on it, the PR comment, the
-   `gate.md` lines, and the report to the user.
+3. **Report.** `references/3-report.md`. `retro.md`, the checks on it, the `gate.md` lines, and
+   the report to the user.
 
 ## What the files look like
 
@@ -184,8 +180,7 @@ and numbers, or repeat the assignments, in every command that uses them.
 
 Scratch of this skill, which stays after the call: `sources.md` (1.1), the files of 1.3 (`commits.tsv`,
 `statuses.tsv`, `checks.tsv`, `reviews.jsonl`, `threads.jsonl`, `comments.jsonl`, `pr-body.md`,
-`failed.<row>`), the two filter files of 1.4, `session.txt` (1.5; never copied into a comment) and
-`comment.md` (3.3).
+`failed.<row>`), the two filter files of 1.4, and `session.txt` (1.5; never copied anywhere).
 
 ### `gate.md`
 
@@ -195,17 +190,16 @@ The format is `/forge:trace`'s:
 in the conversation's language, in your own words (never a pasted comment, never a secret), on one line. A
 missing file means no items. This skill rewrites or removes only the lines that end `-- retro: ...`, and
 never edits another skill's line. It never writes `[waiting]`, `[unverified]` or `[unopened]`. Each call
-replaces **all** of its own lines with the ones that are true now (3.4), and does not add a line whose text
+replaces **all** of its own lines with the ones that are true now (3.3), and does not add a line whose text
 and `<where to look>` are already there. The lines are
-written in the chain only; 3.4 says which.
+written in the chain only; 3.3 says which.
 
 ### Strings that something else reads
 
 They stay as written, in every language.
 
-- Read by this skill on a later call: `<!-- forge:retro -->` (3.3), the IDs `X-<n>` (a problem) and
+- Read by this skill on a later call: the IDs `X-<n>` (a problem) and
   `F-<n>` (a proposal) and the headings of `retro.md` (3.1), the why-words `no rule`,
   `rule not followed`, `step not run`, `could not run` (2.3).
-- Fixed words for people: `not counted` (2.1), and the words of the two tables of the comment (2.3, 2.4,
-  3.3).
+- Fixed words for people: `not counted` (2.1), and the where-words of 2.4.
 - Defined by other skills and read here: 1.2, 1.3 and 2.1 name them.

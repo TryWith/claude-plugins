@@ -351,8 +351,8 @@ The comment goes to GitHub from the file, never inline:
 PR_NUMBER='<n>'
 MARKER='<!-- forge:deferred-findings -->'
 
-# Find the comment by its author and its marker, the way /forge:retro finds its
-# own: never by "my last comment", which may be retro's or watch's, and editing
+# Find the comment by its author and its marker,
+# never by "my last comment", which may be watch's, and editing
 # that would overwrite it. Only a comment whose body starts with the marker is
 # this one (a reply that quotes it further down is not). Stop if the login
 # cannot be read: an empty one matches no comment and would post a duplicate.

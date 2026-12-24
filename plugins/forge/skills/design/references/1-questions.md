@@ -94,6 +94,12 @@ Before you ask anyone, or choose between options, find out how the repository al
   and of the kind of input. Cite the rule in the Basis with its `path:line`, or write `no component rule found` and where
   you searched. A choice that goes against the rule says so in the Basis and why, and its `[decide]` line says it too.
 
+- **Parts taken from elsewhere**: a component, theme or template that came from a library or a starter project. When
+  the decision changes how such a part looks or behaves, compare the value here with the original, at the version the
+  repository took it from (the installed package, else its public source). "As the original" is then one of the
+  options. When a source names another value, the source still decides, but write a `D-` row all the same (`Chosen`: the
+  source's value; `Over`: as the original, with its value) and its `[decide]` line. Cite what you read, or write `original not read` and why.
+
 Open the file and the line before you cite it. What the repository does becomes the default of the decision, and its
 `path:line` the Basis. Only what is still open after this is a question.
 
@@ -139,4 +145,4 @@ unless the user decided it, a `[decide]` line in `gate.md`, written the moment t
 - [decide] Draft text is kept on the server (over browser local storage): the existing autosave does the same -- design: Decisions D-001
 ```
 
-Do not restate what a source already says as a `D-` row: that buries the real choices on the gate list.
+Do not restate what a source already says as a `D-` row (except for parts taken from elsewhere, 1.4): that buries the real choices on the gate list.

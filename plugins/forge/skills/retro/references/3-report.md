@@ -1,6 +1,5 @@
 # Step 3: Report
 
-After a stop, do only the sub-steps that "How a stop ends" in `SKILL.md` names (not 3.3).
 `<owner>/<repo>`, `<n>`, `<run>` and `<state>` are those of Step 0. Write every file here with
 the file tools (Write, Edit).
 
@@ -51,8 +50,8 @@ words are read by this skill on a later call and stay exactly as written:
 - Earlier call: kept | changed | withdrawn, and why (only when an earlier `retro.md` had it)
 
 ## Questions
-(what the records suggest and is not a proposal: a check that looks too strict, a difference that
-only a person can settle)
+(what the records suggest and is not a proposal: a check of the repository that looks too strict, a difference
+that only a person can settle)
 
 ## Not readable
 - <what could not be read, why, and which numbers became `not counted`>
@@ -71,8 +70,7 @@ later call keeps an earlier ID for the same thing and never reuses one. A `retro
 
 ## 3.2 Check it (G8)
 
-1. **Credentials.** The shapes of 1.4, in `retro.md` here, and in `comment.md` (3.3) and `gate.md`
-   (3.4) when those exist. Any hit is replaced by `<redacted>` in the file, and the command is run
+1. **Credentials.** The shapes of 1.4, in `retro.md` here, and in `gate.md` (3.3) when it exists. Any hit is replaced by `<redacted>` in the file, and the command is run
    again until it prints nothing:
 
    ```bash
@@ -97,145 +95,9 @@ later call keeps an earlier ID for the same thing and never reuses one. A `retro
      the rest only.
 3. **A second call.** Read the moved-aside `retro.md` and, for each earlier proposal, write
    `kept`, `changed` or `withdrawn` under `Earlier call` (G12). A proposal that you drop is said to
-   be withdrawn, not left out.
+   be withdrawn, not left out; so is an earlier one for a forge skill (2.4).
 
-## 3.3 The PR comment
-
-Skip this sub-step when there is no PR, and after a stop. Otherwise it is the only thing this
-skill writes on GitHub.
-
-**Write `<state>/comment.md`** with the file tools:
-
-```markdown
-<!-- forge:retro -->
-
-### Look-back on this run
-
-Read at PR head `<first 7 characters>` (<OPEN, MERGED or CLOSED>) on <time from `date`>. Each
-number says how it was counted. `not counted` means the source could not be read; it is not 0.
-The numbers of one count are never added.
-
-| Count | Number | How it was counted |
-|---|---|---|
-
-Problems, by the step that could have stopped them, why it did not, and the coverage item:
-
-| Step | Why it did not stop it | Coverage item | Problems |
-|---|---|---|---|
-
-Proposed fixes, by where they would be made (none was applied):
-
-| Where | Proposals |
-|---|---|
-
-Not read: <the row ids of `Not readable` with the word of their Result, for example `R7 not readable`>.
-
-The analysis of each problem and the text of the proposals are in `retro.md` in the run directory
-of the checkout that ran this skill. They are not posted here, and they go when that checkout's
-worktree is deleted.
-```
-
-The first line is a machine key: this skill finds its own comment by it on a later call. Keep it byte for
-byte the same in every run and language, or the next call posts a duplicate. The headings and the
-sentences are in the conversation's language.
-
-What goes into the first table: the counts C1 to C10 of 2.1 and nothing else, one row for each
-number, with the rule in a few words. Of the session record only counts (corrections, refused calls,
-summarised stretches), and no word of the session itself.
-
-The two other tables hold **fixed words and numbers only, no free text**: no title, no sentence and no ID.
-One row for each combination that has at least one problem (or proposal), in the order of the words here, and
-no row for an empty combination. In the problem table the cells are: the **step** word of 2.3 (`trace`,
-`design`, `plan`, `review-design`, `implement`, `finalize`, `verify`, `watch`, `develop`, `outside the
-chain`), then one of the four why-words (`no rule`, `rule not followed`, `step not run`, `could
-not run`), then `G1` to `G12` or `new`, then the number of problems of `retro.md` that carry
-those three. In the proposal table the **where** word of 2.4 (`forge skill`, `CLAUDE.md`,
-`memory`) and the number of proposals that carry it. A look-back with no problem has no rows in the table
-and says under it, as a count, how many signals of 2.2 it looked at: `Signals looked at: <n> of <m>`.
-
-No name of a person (`human` and `bot` only), no copied text of a comment, a log or a commit
-message, no secret, no file path, no name that a person gave a device.
-
-**Check `comment.md` before it goes anywhere.** Do all of it, repair what is wrong in the file, and do
-it again until it is clean:
-
-- the size and the marker (under 10,000 bytes, the marker once, on the first line):
-
-  ```bash
-  wc -c '<state>/comment.md'
-  grep -c -F '<!-- forge:retro -->' '<state>/comment.md'
-  head -n 1 '<state>/comment.md'
-  ```
-
-- the credential shapes of 3.2 step 1; it prints nothing when clean:
-
-  ```bash
-  grep -n -i -E -f '<state>/credential-patterns.txt' '<state>/comment.md'
-  ```
-
-- its tables against `retro.md`: each row of the problem table has the number of `X-` items that carry that
-  step, that why-word and that coverage item, each row of the proposal table the number of `F-` items that
-  carry that where, and the rows add up to the number of problems and of proposals in `retro.md`; and every
-  number of the first table is the one that `retro.md` gives for that count (`not counted` there is not a
-  number here).
-
-**Alone, ask first.** Show the user the table of the comment, the proposals with their
-content (what each changes and what it gives up), and ask two questions, one after the other:
-
-- (a) post the comment on PR #`<n>` of `<owner>/<repo>`? Say whether it is a new comment or replaces the
-  text of the earlier one (give its address), that everyone who can see the PR will read it, and
-  that an edit stays in the comment's edit history.
-- (b) which proposals, if any, does the user want carried out? Each would be a separate change that the
-  user asks for next; this skill makes none.
-
-Do 3.5 first and end the report with question (a); post when the answer comes, add one line with the
-address, or say that nothing was posted, and then ask (b). With no way to ask (no question tool, or a
-non-interactive run), do not post: say where `comment.md` is, and write nothing else to GitHub.
-
-**In the chain** (`SKILL.md`, "Alone or in the chain") there is no question: `/forge:develop` calling this
-skill covers this one comment. Every other case is alone, and asks, even when a person typed `/forge:retro`
-in the middle of a run.
-
-**Find the comment that is yours:** written by your login, with a body that **starts** with the marker (a
-comment that only quotes it further down is not yours):
-
-```bash
-gh api user --jq .login
-```
-
-Check the answer by shape (letters, digits and `-`). If it cannot be read, do not post: write a
-`[blocked]` line (`retro: Step 3`: the login could not be read) and say so. The login passes through the
-environment (`gh --jq` has no `--arg`):
-
-```bash
-ME='<login>' MARKER='<!-- forge:retro -->' gh api 'repos/<owner>/<repo>/issues/<n>/comments' --paginate --jq '.[] | select(.user.login == env.ME and (.body | startswith(env.MARKER))) | .id'
-```
-
-The ids are digits. None: create. One: edit it. More than one: edit the oldest, name the others in
-the report, and delete none. A comment with the marker by someone else is not yours: leave it, and
-create your own. Create:
-
-```bash
-gh pr comment <n> -R '<owner>/<repo>' --body-file '<state>/comment.md'
-```
-
-Edit (`<id>` is the digits found above):
-
-```bash
-gh api -X PATCH 'repos/<owner>/<repo>/issues/comments/<id>' -F 'body=@<state>/comment.md' --jq .html_url
-```
-
-Read it back, and say what it printed. The first line must be the marker. After a create, take
-`<id>` from the digits after `issuecomment-` in the address that `gh pr comment` printed:
-
-```bash
-gh api 'repos/<owner>/<repo>/issues/comments/<id>' --jq '.body | split("\n")[0]'
-```
-
-When a call is refused or fails (a permission check, a 403, a 404), write a `[blocked]` line (in
-the chain) or say so (alone), do not post another way, and say where `comment.md` is.
-
-## 3.4 The `gate.md` lines (in the chain)
+## 3.3 The `gate.md` lines (in the chain)
 
 Read `<run>/gate.md` (make it when it is missing and you have a line to add). Replace the lines that end
 `-- retro: ...` with the ones that are true now, in the format of `SKILL.md` (`gate.md`), and touch no other
@@ -246,24 +108,29 @@ skill's line:
 | each proposal (`F-<n>` of `retro.md`) | `[decide]` | where, what to change and why, in plain words; it was not applied; `retro: F-<n>` |
 | the records disagree with each other or with GitHub, and you could not settle it | `[decide]` | both sides in plain words; `retro: Step 2` |
 | something found that lies outside this Issue (a defect of the repository that no comment asked about) | `[follow-up]` | a draft title for a new Issue and one sentence why; `retro: <X- ID>` |
-| the comment could not be posted or edited (a refused call, a permission check), or a stop after the run was known | `[blocked]` | what was stopped and why; it was recorded, not worked around; `retro: Step 3` |
+| a refused call, or a stop after the run was known | `[blocked]` | what was stopped and why; it was recorded, not worked around; `retro: Step 3` |
+
+Then run the command of 3.2 step 1 on `<run>/gate.md`, for your own lines.
 
 Alone there is no `gate.md` to write: the same facts are in the report.
 
-## 3.5 The report
+## 3.4 The report
 
-Say only what a reader needs, and when there was an earlier look-back, only what changed since it (G12).
+**Give the look-back itself, not a summary that points to a file.** From `retro.md`, in the conversation's
+language, in this order:
 
-- What was read: the line of 1.6, and the sources that could not be read.
-- The counts: a short table (the count, the number, what one is). The rules are in `retro.md`.
-- The problems: one line each, `X-<n>`, the step that could have stopped it, the word of 2.3 and
-  the one fact behind it. No quotation of the session.
-- The proposals: each by what it changes and what it gives up (not by `F-<n>` alone). That none was
-  applied, and that a proposal is carried out when the user asks for it as a separate request.
-- What could not be counted, and why.
-- Where things went: `<run>/retro.md`; the address of the PR comment, or why none was posted; how
-  many lines went to `gate.md`.
-- That `retro.md`, `retro/` and the `gate.md` lines are under `.forge/`, which git ignores, and are deleted
-  with the worktree (only the counts on the PR stay), and where to copy `retro.md` to keep the analysis.
-- In the chain control goes back to `/forge:develop`. Alone, the call ends with this report and,
-  where 3.3 says so, its two questions, one at a time.
+1. What was read: the line of 1.6, and what could not be read, with the numbers that became `not counted`.
+2. **Counts**: a table (the count, the number, what one is). The counts that are 0 go on one line together.
+3. **Problems**: every one, with its title, what happened, the step that could have stopped it and why it did not.
+   None: which signals were looked at.
+4. **Proposals**: every one, with where, the sentence to add, why, and what it costs. Say that none was applied. None:
+   say so.
+5. **Questions**, when there are any.
+6. That nothing was posted on GitHub; that `<run>/retro.md` holds the same text, is not in git and goes with the
+   worktree.
+
+The rules of 3.1 hold here too: no secret, no name of a person, no quotation of the session. When there was an earlier
+look-back, begin with what changed since it (G12), then give the rest.
+
+In the chain control goes back to `/forge:develop`. Alone, when there is a proposal, end with one question: which ones,
+if any, does the user want carried out? Each is a separate change that the user asks for next; this skill makes none.

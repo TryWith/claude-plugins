@@ -114,8 +114,8 @@ gh api graphql --paginate -f query='
 jq -s '[.[].data.repository.pullRequest.reviewThreads.nodes[]]' '<state>/threads.jsonl' | jq 'length'
 ```
 
-H5. The conversation of the PR (comments that are not on a line). This skill's own comment (the marker of
-3.3) and `/forge:finalize`'s deferred findings (the marker `<!-- forge:deferred-findings -->`) are not
+H5. The conversation of the PR (comments that are not on a line). A comment that an earlier version of this skill
+posted (the marker `<!-- forge:retro -->`) and `/forge:finalize`'s deferred findings (the marker `<!-- forge:deferred-findings -->`) are not
 findings of a reviewer:
 
 ```bash
@@ -152,7 +152,7 @@ from the API (rewritten history) has no rows; say so.
 
 The files of 1.3 hold the text exactly as GitHub gave it and can hold a secret. They stay in `<state>`
 (git ignores it): do not post them or copy them whole. Whatever is carried from them, or from the session
-record, into `retro.md`, `comment.md`, `gate.md`, `session.txt` or a message passes this filter first. Write
+record, into `retro.md`, `gate.md`, `session.txt` or a message passes this filter first. Write
 the two files once, with the file tools; their text is fixed. `redact.jq` is a jq module (it replaces what
 looks like a credential with `<redacted>`), `credential-patterns.txt` holds the same shapes for the check
 of 3.2:
@@ -200,8 +200,8 @@ may be.
 
 ## 1.5 The session record
 
-Row `S1`: the conversation as the agent stored it. Only counts leave this step: the comment
-never holds a word of it, and `retro.md` only a paraphrase (`SKILL.md`, Rules).
+Row `S1`: the conversation as the agent stored it. Only counts leave this step, and
+`retro.md` and the report hold at most a paraphrase (`SKILL.md`, Rules).
 
 1. **Does this agent keep one that you can read?** Claude Code keeps one file of JSON lines for
    each session, in `~/.claude/projects/<slug>/`, where `<slug>` is the absolute path of the

@@ -1,7 +1,7 @@
 # forge: Design for the Skills That Take an Issue Through to a PR and a Retrospective
 
 - Date: 2026-12-21
-- Status: implemented in forge 3.0.0 (not yet run end to end)
+- Status: implemented in forge 3.0.0; run end to end on two Issues (2026-12-22 and 2026-12-24)
 - Target: `plugins/forge` (the plugin stays named `forge`; the marketplace is `trywith-dev`)
 - Diagrams: [forge-develop-flow.drawio](forge-develop-flow.drawio), page 1 the whole flow with `forge:spec` and `forge:issue`, page 2 `forge:develop` in detail
 - Upstream used as reference: SuperPowers (obra/superpowers) **v7.1.0** (GitHub tag v7.1.0, MIT License). I read the v7.1.0 source, not the 7.0.2 in the local cache.
@@ -272,12 +272,12 @@ Added at the user's further request. It builds from the records the post-mortem 
 - **Steps**
   1. Count (say what was counted and how): the number of redos, the number of re-verifications, the number of unverified items, the number of provisional decisions that were overturned at the gate, the number and kinds of review comments, the number of times a person corrected the AI, and the number of pieces of work stopped in auto mode.
   2. For each problem that happened, write "in which step it could have been stopped" and "why it was not stopped".
-  3. Propose fixes: to forge's skills, to that repository's CLAUDE.md, and to memory. It only proposes; a person approves before anything is fixed.
+  3. Propose fixes: to that repository's CLAUDE.md, and to memory. Not to forge itself (L16). It only proposes; a person approves before anything is fixed.
 - **Output**:
   - `<run>/retro.md`
-  - A PR comment (so that it remains even if the worktree is deleted). Find the comment by the marker `<!-- forge:retro -->` and rewrite that 1 comment. The marker is a string that a machine reads; do not translate it.
+  - The whole look-back in the conversation. Nothing is posted on the PR or the Issue (L15).
 - **When to call it**:
-  - develop stops at the gate, so it cannot act by itself after the merge. When it hands over the results at the gate, it tells the person to "call `/forge:retro` after the merge".
+  - develop stops at the gate, so it cannot act by itself after the merge. A person can call `/forge:retro` again after the merge.
   - When the AI merged because it was told "merge it" in the conversation, it runs retro right after.
   - It can also be called alone at any time (even before the merge).
 
@@ -356,7 +356,7 @@ The flow in watch that replies to the thread and then resolves it (lines 453 and
 |---|---|---|
 | Design and plan documents | `docs/forge/specs/`, `docs/forge/plans/` | Yes (they go into the PR), unless the repository keeps such documents out of git (chapter 17, L2) |
 | Trace table, records, screenshots, progress, gate list, retrospective | `.forge/develop/<owner>/<repo>/<Issue>/` | No. `.forge/.gitignore` (whose content is `*`) keeps `git add` from picking them up (the same way as `review-pr`) |
-| PR body, `forge/verify`, replies to review comments, the retrospective comment | GitHub | — |
+| PR body, `forge/verify`, replies to review comments | GitHub | — |
 | Writing back what was decided | Figma, Outline and so on | Only after the approval at the gate |
 
 `.forge/` disappears together with the worktree. What the merge decision needs, "which SHA was verified", stays in GitHub's commit status and in the PR body. The screenshots go into the verification section of the PR body, close-ups first and whole screens folded (the user's decision, 2026-12-23, after a trial on a real PR). GitHub Actions artifacts were not chosen: they belong to a workflow run, cannot be uploaded from outside one, and expire. In a public repository a person has to agree first.
@@ -401,7 +401,7 @@ The columns other than Claude Code are only what I found by reading; I did not r
 - Use a real device only when the app's screen changed.
 - When a new commit is pushed, redo everything, even if the fix is small.
 - Put design and plan documents in `docs/forge/`.
-- Also leave the result of `forge:retro` in a PR comment.
+- Also leave the result of `forge:retro` in a PR comment (withdrawn on 2026-12-24, L15).
 - This document was translated from the Japanese original.
 
 ## 15. Answers to the reviewer's questions (my judgment)
@@ -449,8 +449,8 @@ When I had a reviewer agent read the design document, it returned 8 points that 
 - In 1 worktree, at most 1 run can be active at a time. If a 2nd one is about to start, tell the person which run is active and stop (when called alone).
 
 **Q8. Does retro put what it picked up from the conversation log into the PR?**
-- The PR comment holds only the numbers, and what can be learned from GitHub and the records. For "where a person corrected the AI", picked up from the conversation log, it puts only the count, and writes the content only in the local `retro.md`. It does not quote the conversation in the PR.
-- When it is called alone, it asks before commenting on the PR. When it runs on from develop, it is inside the scope of approval (6.4), so it posts as it is.
+- Withdrawn by L15: nothing goes into the PR. The earlier answer was: the PR comment holds only the numbers, and what can be learned from GitHub and the records. For "where a person corrected the AI", picked up from the conversation log, it puts only the count, and writes the content only in the local `retro.md`. It does not quote the conversation in the PR.
+- (Withdrawn by L15) When it is called alone, it asks before commenting on the PR. When it runs on from develop, it is inside the scope of approval (6.4), so it posts as it is.
 
 ## 16. What was added after checking against the post-mortems (G1–G12)
 
@@ -471,7 +471,7 @@ We checked the 87 post-mortem items of the 2 StoreBuddy sessions against this de
 | G11 | Put what was learned in the earlier task (the points the review corrected) into the next task's instructions. When touching a file that is not in the instructions, write the reason in `rulings.md` | implement |
 | G12 | Rules for reports: when asking someone to choose, write out what each option means. When changing course, say that the earlier proposal is withdrawn. When a watch times out, do not repeat the same report; write only what changed. retro gives its numbers after reading all the records | All of them, watch, retro |
 
-## 17. What was changed after the first live run (L1–L10)
+## 17. What was changed after the first live run (L1–L16)
 
 The first run on a real Issue (StoreBuddy, 2026-12-22) went from the Issue to the gate without a question. Besides the order of verification and PR (chapter 15 Q5), it showed four things to change. The user asked for all four.
 
@@ -502,3 +502,19 @@ On 2026-12-23 the user asked for a skill that investigates bugs, as SuperPowers 
 |---|---|---|
 | L9 | A defect Issue went straight from trace to design. Several skills said "state a cause only after you reproduced it", but none said how to find one | `/forge:debug` (9.8), a step between trace and design for a defect Issue, and a call from finalize, watch and implement when a cause is not found |
 | L10 | forge began at an existing Issue. Nothing helped to settle the specification, to write it into Figma and Outline, or to write the Issue | `/forge:spec` and `/forge:issue` (9.9) |
+
+The second Issue, a defect, ran from trace to the look-back on 2026-12-24. The user asked for four of the look-back's five proposals; the fifth, a CI that never ran reported as passed, was already covered in 3.0.0.
+
+| L | What happened | What changed |
+|---|---|---|
+| L11 | After the approval, Figma was changed while the CI was still being awaited, and the log lines were written together afterwards, so the order could not be read from them | Each action after the approval ends, and is logged, before the next begins. A write-back first looks for the `ci` line after the last `approved` line |
+| L12 | The log line of the approval holds the word `merge`. It was sent in one command with `gh`, and the hook refused both | That line is written in a command of its own, without `gh` |
+| L13 | The reply suggested at the gate said "keep the rest", and the ledger rows were not listed | The suggested reply names the number of every ledger row that is not back yet, as restored or kept |
+| L14 | The Issue named a value for a part that came from a starter project. At the gate the person asked for the original's value, and the design was done again | debug and design compare such a part with the original, and "as the original" is one of the options from the start. The Issue still decides |
+
+On the same day the user asked for two changes to the look-back.
+
+| L | What happened | What changed |
+|---|---|---|
+| L15 | The PR comment held only counts, and the analysis was in a file that goes with the worktree | retro gives the whole look-back in the conversation, and develop repeats it in its last report. It posts nothing on a PR or an Issue |
+| L16 | Most proposals were about forge's own skills, which the people who work on the repository do not maintain | retro proposes changes to the repository's `CLAUDE.md` and to memory only. A problem that only a change to forge would stop is still listed, without a proposal |

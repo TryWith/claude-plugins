@@ -63,7 +63,7 @@
           <mxGeometry x="140" y="1640" width="400" height="60" as="geometry"/>
         </mxCell>
 
-        <mxCell id="retro" value="&lt;b&gt;7. forge:retro (analysis and retrospective)&lt;/b&gt;&lt;br&gt;• Count from the records: redos, re-verifications, unverified&lt;br&gt;&amp;nbsp;&amp;nbsp;items, overturned decisions, comments, blocked work&lt;br&gt;• For each problem, write which step could have stopped it&lt;br&gt;• Propose fixes to skills and CLAUDE.md (after approval)&lt;br&gt;• Leave the result in a PR comment (kept after the&lt;br&gt;&amp;nbsp;&amp;nbsp;worktree is deleted)" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
+        <mxCell id="retro" value="&lt;b&gt;7. forge:retro (analysis and retrospective)&lt;/b&gt;&lt;br&gt;• Count from the records: redos, re-verifications, unverified&lt;br&gt;&amp;nbsp;&amp;nbsp;items, overturned decisions, comments, blocked work&lt;br&gt;• For each problem, write which step could have stopped it&lt;br&gt;• Propose fixes to CLAUDE.md and memory (none applied)&lt;br&gt;• Show the result in the conversation; post nothing on&lt;br&gt;&amp;nbsp;&amp;nbsp;GitHub" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
           <mxGeometry x="140" y="1740" width="400" height="120" as="geometry"/>
         </mxCell>
 

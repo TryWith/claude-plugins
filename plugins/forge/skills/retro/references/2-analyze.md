@@ -267,11 +267,9 @@ Write each problem with these fields. The words in code are fixed:
 A proposal is a change that would have stopped a problem, or made it cheaper. Write each as `F-<n>`
 with these fields:
 
-- **Where**: one of the words `forge skill` (name the file and the section), `CLAUDE.md` (the one
-  of the repository of the PR) or `memory`. A forge skill is changed in the plugin's own
-  repository, with its own checks: say so.
-- **Change**: the sentence to add, or the sentence and what replaces it, in plain words. A sentence
-  for a forge skill file is written in English; the rest of the proposal is in the conversation's language.
+- **Where**: one of the words `CLAUDE.md` (the one of the repository of the PR; name the section) or `memory`.
+- **Change**: the sentence to add, or the sentence and what replaces it, in plain words, in
+  the conversation's language.
   For a memory: one short note that would let a later session avoid the problem, with the reason, and no
   secret and no private detail of a person.
 - **Why**: the `X-` problems it answers, and the coverage item.
@@ -279,11 +277,13 @@ with these fields:
 
 Rules for what to propose:
 
-- One proposal for one cause. A problem whose reason is `rule not followed` seldom needs a new
-  rule: propose how the existing one is made harder to skip (a command that checks it, a place
-  nearer the step's start), or say that no change is proposed and why.
+- **None for forge itself** (its skills, hooks and programs), also not as a question or a `[follow-up]` line, and
+  not turned into a `CLAUDE.md` or `memory` rule that only repeats a forge step. A problem that only such a change
+  would stop stays under Problems, with no proposal.
+- One proposal for one cause. A problem whose reason is `rule not followed` seldom needs a new rule. When the rule
+  is the repository's own, propose how it is made harder to skip (a command that checks it).
 - A proposal never removes or weakens a check, a hook, the gate or an approval. If the records
-  suggest that one is too strict, write it in `retro.md` under `Questions`, for a person.
-- Never propose what a skill already says: open the text first.
+  suggest that a check of the repository is too strict, write it in `retro.md` under `Questions`, for a person.
+- Never propose what a skill or the repository's `CLAUDE.md` already says: open the text first.
 - A proposal this skill wrote in an earlier call is kept, changed or withdrawn (`SKILL.md`, G12):
   say which, and why.
