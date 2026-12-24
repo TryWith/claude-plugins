@@ -186,7 +186,7 @@ asks for a change of code, a document or the PR's content that this run has to m
    the `limits` of `result.json` in one or two lines, and any `gate.md` line that is not in the format.
 4. **What approving does** (item 8), in one or two sentences, with the documents that will be changed.
 5. **Follow-ups**: the draft titles, numbered, a few words each. Mark the ones you recommend, first of
-   all anything about access, data loss or money. After them, the rows of item 5 that could be restored,
+   all anything about access, data loss or money. After them, every row of item 5 that is not back yet,
    with the same numbers, one line each.
 6. **A reply they can send as it is**: a block that approves the commit, with their answers, the
    follow-ups you recommend, the number of **every** ledger row that is not back yet, each as restored or kept

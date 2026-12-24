@@ -40,8 +40,10 @@ Use the ones that fit, and keep the output of each:
   migrations. A version known to be good: `git bisect`, in the throwaway worktree only.
 - **Compare with one that works.** A similar screen, call or test in the same repository: list every
   difference, small ones too, and do not dismiss one before you tested it. A part that came from a library or a starter
-  project (a component, a theme, a template): compare it with the original too, at the version it was taken from, and
-  write the difference under Where to fix, so that the design can offer "as the original".
+  project (a component, a theme, a template): compare it with the original too, at the version it was taken from (the installed
+  package, else its public source, read only; not readable: write `original not read` and why). A difference is a
+  candidate for 1.4, no more. When it turns out to be the place to fix, write the original's value under Where to
+  fix, so that the design can offer "as the original".
 
 ## 1.4 One hypothesis at a time (Step 4)
 
