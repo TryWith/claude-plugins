@@ -110,6 +110,8 @@ skill's line:
 | something found that lies outside this Issue (a defect of the repository that no comment asked about) | `[follow-up]` | a draft title for a new Issue and one sentence why; `retro: <X- ID>` |
 | a refused call, or a stop after the run was known | `[blocked]` | what was stopped and why; it was recorded, not worked around; `retro: Step 3` |
 
+Then run the command of 3.2 step 1 on `<run>/gate.md`, for your own lines.
+
 Alone there is no `gate.md` to write: the same facts are in the report.
 
 ## 3.4 The report

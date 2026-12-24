@@ -90,7 +90,8 @@ List and read every record before giving any number. A record that cannot be rea
   - When you change a proposal, say that the earlier one is withdrawn. A second call reads the
     earlier `retro.md` first and, for each earlier proposal, says whether it is kept, changed or
     withdrawn, and why.
-  - When you report again, say only what changed since the last report.
+  - When you report again, say only what changed since the last report (the look-back itself is always given in
+    full, 3.4).
 - **Ask one question at a time, with a picture.** Say "question 1 of 3", ask it, wait, then ask the next; drop
   a question that an answer already settled, and say so. Each one: what it is about, a picture, and the
   choices, the one you recommend first with the reason. The picture shows the difference: a screen today

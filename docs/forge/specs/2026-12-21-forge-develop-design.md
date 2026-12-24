@@ -277,7 +277,7 @@ Added at the user's further request. It builds from the records the post-mortem 
   - `<run>/retro.md`
   - The whole look-back in the conversation. Nothing is posted on the PR or the Issue (L15).
 - **When to call it**:
-  - develop stops at the gate, so it cannot act by itself after the merge. When it hands over the results at the gate, it tells the person to "call `/forge:retro` after the merge".
+  - develop stops at the gate, so it cannot act by itself after the merge. A person can call `/forge:retro` again after the merge.
   - When the AI merged because it was told "merge it" in the conversation, it runs retro right after.
   - It can also be called alone at any time (even before the merge).
 
@@ -450,7 +450,7 @@ When I had a reviewer agent read the design document, it returned 8 points that 
 
 **Q8. Does retro put what it picked up from the conversation log into the PR?**
 - Withdrawn by L15: nothing goes into the PR. The earlier answer was: the PR comment holds only the numbers, and what can be learned from GitHub and the records. For "where a person corrected the AI", picked up from the conversation log, it puts only the count, and writes the content only in the local `retro.md`. It does not quote the conversation in the PR.
-- When it is called alone, it asks before commenting on the PR. When it runs on from develop, it is inside the scope of approval (6.4), so it posts as it is.
+- (Withdrawn by L15) When it is called alone, it asks before commenting on the PR. When it runs on from develop, it is inside the scope of approval (6.4), so it posts as it is.
 
 ## 16. What was added after checking against the post-mortems (G1–G12)
 

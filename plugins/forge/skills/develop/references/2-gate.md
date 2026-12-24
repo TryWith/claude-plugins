@@ -546,7 +546,8 @@ retro`) and go on.
      example `pending`): this skill does not rewrite it after it sets `success`;
    - every `[blocked]`, `[unverified]` and `[unopened]` line this phase added;
    - the look-back **in full**, from `<run>/retro.md`, laid out as 3.4 of retro's `references/3-report.md` says: the
-     person may not have seen retro's own report. A proposal is carried out only when the person asks, as a
+     person may not have seen retro's own report. Retro did not run: say so and why, and do not show an earlier
+     `retro.md` as this one. A proposal is carried out only when the person asks, as a
      separate request;
    - that the run's records are under `<run>`, are not in git, and go with the worktree.
 

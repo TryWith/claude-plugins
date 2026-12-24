@@ -283,7 +283,7 @@ Rules for what to propose:
 - One proposal for one cause. A problem whose reason is `rule not followed` seldom needs a new rule. When the rule
   is the repository's own, propose how it is made harder to skip (a command that checks it).
 - A proposal never removes or weakens a check, a hook, the gate or an approval. If the records
-  suggest that one is too strict, write it in `retro.md` under `Questions`, for a person.
+  suggest that a check of the repository is too strict, write it in `retro.md` under `Questions`, for a person.
 - Never propose what a skill or the repository's `CLAUDE.md` already says: open the text first.
 - A proposal this skill wrote in an earlier call is kept, changed or withdrawn (`SKILL.md`, G12):
   say which, and why.
