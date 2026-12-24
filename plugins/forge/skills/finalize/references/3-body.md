@@ -15,7 +15,7 @@ guessed.
 - **The Issue address**: the `- Issue:` line of `trace.md`, used only if it is exactly
   `https://github.com/<owner>/<repo>/issues/<digits>`. With no trace, the Issue that Step 0 found (the argument,
   or the Issue that the PR already closes); with none, there is no Issue.
-- **The design and the plan**: the files Step 0 found (0.8 in `SKILL.md`; when several designs matched, say in
+- **The design and the plan**: the files Step 0 found (0.8 in `0-setup.md`; when several designs matched, say in
   the report which one was taken). With `<run>/local-docs.md` they are not in the repository: do not link them
   or name their paths; say in one line that the design was kept on the author's machine.
 - **The diff**: what this branch adds to the base (`<default>` is from 2.1):

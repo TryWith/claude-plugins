@@ -31,6 +31,15 @@ conversation's language; tags, IDs and file names stay as written.
    gh api 'repos/<owner>/<repo>/commits/<sha>/statuses' --jq '([.[] | select(.context == "forge/verify")][0] // {state: "none", description: ""}) | .state + " " + .description'
    ```
 
+   **And the CI on GitHub**, read now (leave out `forge/verify`): how many checks passed, failed, are pending and
+   were skipped. A skipped check did not run. **Every** check skipped means that **CI has not run** on this
+   commit; no entry at all, that the repository has none. Never call either of them passed, whatever a line of
+   an earlier step says.
+
+   ```bash
+   gh pr checks <pr> -R '<owner>/<repo>' --json name,bucket --jq 'map(select(.name != "forge/verify")) | group_by(.bucket) | map("\(.[0].bucket) \(length)") | join(", ")'
+   ```
+
 2. **The result of the verification.** The counts of `result.json`, and what they count: entries
    of `checks` and of `screens`, each `pass`, `fail` or `unverified`.
 
@@ -98,7 +107,7 @@ conversation's language; tags, IDs and file names stay as written.
 8. **What approving does.** List, in this order, exactly what 2.5 will do: set `forge/verify` to `success`
    (only when the status is `pending`; say how many unverified entries that accepts); accept the failures
    by name (when the status is `failure`: it stays `failure` on GitHub, and a branch protection that
-   requires it still blocks); mark the PR ready for review, which starts a CI that waits for that; the
+   requires it still blocks); mark the PR ready for review (whether that starts a CI: item 1 of the first message, below); the
    write-backs above, the links left unopened in the PR body, the Issues named, the restores named, retro,
    and the removal of `active`. Say that nothing is merged unless the person says to.
 9. **The question.** Ask for approval of `<sha>`, or for what to change, by naming the ID or the line.
@@ -141,7 +150,10 @@ so is one marked `not done`, with what was learned.
 
 1. **The result in two or three sentences** (for a defect, also its cause, from `<run>/cause.md`): what now works, for whom, whether it was tried on real
    screens, and whether anything failed. Then the PR's address, the first 7 characters of the commit,
-   the counts of item 2 in one line, and the address of the full report, `<run>/gate-report.md`.
+   the counts of item 2 in one line, the CI of item 1 in one line (when it has not run: that, why, and what
+   starts it. Say that approval starts it only when the PR is a draft and the workflow file lists
+   `ready_for_review` among its `pull_request` types: without `types` GitHub does not start it then. Otherwise say
+   that nothing is known to start it), and the address of the full report, `<run>/gate-report.md`.
 2. **How many decisions there are**, with their titles in one line each, and that the approval comes after
    them. Say that "all as you recommend" answers the rest at once.
 3. **Question 1**, as below.
@@ -166,9 +178,10 @@ asks for a change of code, a document or the PR's content that this run has to m
 1. **What they decided**, one line for each question: the title, the answer, and what it does on approval
    (a document left alone, a PR that stays a draft, a row restored, an Issue made).
 2. **What was decided for them**: how many open `[decide]` items, then one short line, with its ID, for
-   each one that changes what a user sees, an API, or a rule of the repository. The rest by number only.
+   each one that changes what a user sees, an API, or a rule of the repository, and for the `verify: pictures` line, with the words that attach them. The rest by
+   number only.
    Then the decisions left over the five.
-3. **What was not checked**: every entry of `result.json` that is `unverified` and every other open
+3. **What was not checked**: a CI that has not run; every entry of `result.json` that is `unverified` and every other open
    `[unverified]`, `[unopened]` and `[waiting]` item, one line each; join those with the same cause. Then
    the `limits` of `result.json` in one or two lines, and any `gate.md` line that is not in the format.
 4. **What approving does** (item 8), in one or two sentences, with the documents that will be changed.
@@ -253,6 +266,9 @@ The run goes back to the earliest step that holds the thing to change.
      git and leaves them on disk. Skip sub-step 5. The commit is new, so it is verified again: say that
      before you start. With other changes in the same reply, go back to the earliest step among them
      instead, and do not skip sub-step 5: finalize takes the files out when the run reaches it.
+   - **The pictures should be in the PR** (the `verify: pictures` line of a public repository). No step is redone.
+     Write the file `<run>/pictures-allowed` (the time from `date`), run `/forge:verify --publish <pr>`, then write `stage` `gate`
+     again. The commit is the same: skip sub-steps 3 to 5.
    - No trace row at all (new behaviour that this Issue does not ask for): do not send the run back. Say
      that it does not belong to this run, offer a `[follow-up]` draft title for it, and ask again.
 3. **Record the answer.** One line in `<run>/answers.md` for each ID the person **changed**, with the file
@@ -347,6 +363,8 @@ The run goes back to the earliest step that holds the thing to change.
       **Then the CI,** whenever the PR is not a draft now, whoever made it ready. Read it as 2.11 says:
 
       - `passed`, or `none`: log `ci passed` or `ci none`, go on.
+      - `not run`: log `ci not-run`, go on, and say in the last report that the CI never ran on this commit and why, as
+        far as you can see it. The merge is not run (2.8).
       - `failed`, and every failed check was already named in the report the person approved: log `ci known`,
         go on. The merge is not run (2.8).
       - `failed` otherwise: the code the person approved does not pass. Log `ci failed`, write `stage`
@@ -464,7 +482,8 @@ earlier is repeated back there. No request: do nothing here. A request made afte
 1. **Check the head.** Run the head check: verified, and `evidenceSha` equals `sha` in `approval`. If not,
    do not merge: say that the PR moved after the approval.
 2. **Check the CI.** Read it now as 2.11 says, every time, also on a resume and when the person asks again
-   later. Only `passed` and `none` go on. `failed` (also when the failure was known) or `waiting`: do not
+   later. Only `passed` and `none` go on. `not run`: do not merge yet. Say that no check ran on this commit, and
+   what would start one; go on only when the person, told this, asks for the merge again. `failed` (also when the failure was known) or `waiting`: do not
    merge. Say which checks, and that the person can ask again once they pass; for `failed` also write
    `[blocked]` (`-- develop: merge`). The hook does not look at the CI: this step is the only guard.
 3. **The method.** The one the `approved` line of the log names, or, for a request made after the approval,
@@ -543,7 +562,7 @@ this plugin's own status, and it stays `failure` when the person accepted a fail
 
 Results from the time when the PR was a draft may still be there until the new runs register. So measure
 from the time of the last `approved` line of the log. An entry is **new** when it is not `skipping` and its
-`startedAt` is after that time. Until five minutes after that time, `none` and `passed` need a new entry to
+`startedAt` is after that time. Until five minutes after that time, `none`, `not run` and `passed` need a new entry to
 count, and so does a `failed` whose checks were all named in the report the person approved; ask again until
 then. A failure the report did not name counts at once.
 
@@ -553,5 +572,6 @@ Then the first that holds:
 |---|---|
 | `failed` | an entry's `bucket` is `fail` or `cancel`. When the report named all of them: only once no entry is `pending` |
 | `waiting` | an entry is `pending` and 30 minutes have gone by since you began to ask. Before that, ask again, at most every minute |
-| `none` | no entries, or only skipped ones |
+| `none` | no entries: the repository has no checks |
+| `not run` | entries, and every one is `skipping` |
 | `passed` | every entry is `pass` or `skipping`, at least one is `pass`, and two readings a minute apart agree (a later job may register only when an earlier one ends) |

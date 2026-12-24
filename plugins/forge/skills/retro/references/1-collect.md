@@ -1,7 +1,7 @@
 # Step 1: Collect
 
 Nothing here changes the PR. `<owner>/<repo>`, `<n>` (the PR; there may be none), `<run>` and `<state>`
-(`<run>/retro`) are those of Step 0 of `SKILL.md`. Write every file of this step with the file tools (Write,
+(`<run>/retro`) are those of Step 0 (`0-setup.md`). Write every file of this step with the file tools (Write,
 Edit), except the ones that a command writes by redirection.
 
 ## 1.1 The list of sources

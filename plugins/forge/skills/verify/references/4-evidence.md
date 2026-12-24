@@ -49,7 +49,8 @@ Figma, on each of its targets, per component, not per screen.
 
 `<run>/evidence/<sha>/` now holds `checklist.md` (2.2), `targets.md` (1.5, 3.2, 3.6), `logs/`,
 `screens/`, and `figma.md`. Write `result.json` there with the file tools, from `checklist.md`. The key
-names and the values below stay exactly as written, in every language:
+names and the values below stay exactly as written, in every language. READ BY `/forge:develop` (the gate
+shows its counts and lists) and `/forge:retro` (counts):
 
 ```json
 {
@@ -83,7 +84,7 @@ names and the values below stay exactly as written, in every language:
   "result": "unverified", "reason": "no check could be found"}`, so that it is `pending`.
 - `limits`: every sentence you collected (2.1, 2.3, 2.5, 2.7, 3.5, 4.1).
 
-**After a changed tree** (`SKILL.md`, "The head check"), without trying anything more: a real `fail`
+**After a changed tree** (`restart.md`), without trying anything more: a real `fail`
 stays `fail`. Every `pass`, every item that has not run and every screen and target not tried becomes
 `unverified`, with the reason `a check rewrote tracked files: <paths>`, so the status is `failure` or
 `pending`. `result.json` must still be complete: an entry for every row of `checklist.md`, and for
@@ -113,7 +114,9 @@ that is not `n/a` appears exactly once, with the same result); open two screensh
 two screens) that you recorded as `pass`, and look at them again against their trace rows; and check
 that no `pass` row lacks its evidence file. Correct what you find, and run `recount` again.
 
-Then write `<run>/evidence/latest`: the 40-hex `<sha>` of this result and a newline, with the
+`<run>/evidence/latest` is READ BY the forge hooks and by `check-head` (`hooks/forge-guard.mjs`): the Stop
+hook stops a report of "done" when it differs from the PR head. Now that `result.json` is complete,
+write it: the 40-hex `<sha>` of this result and a newline, with the
 Write tool, and only now that `recount` has passed on `<run>/evidence/<sha>/result.json`. Never
 write a SHA there whose `result.json` is not complete.
 
@@ -149,10 +152,12 @@ The state is the `status` of `result.json`, and nothing else decides it:
 Never set `success` while `unverified` is above 0: at the gate, after a person accepts the unverified
 entries, `/forge:develop` does.
 
-**Alone, ask once before the first write to GitHub** (this one, the PR body, and the ready
+**Alone, ask once before the first write to GitHub** (first do P.1 and P.2 of `references/pictures.md`: the question
+says how many pictures go up; in a public repository they are a choice of their own, and the rest can be written
+without them) (this one, the PR body, and the ready
 mark), naming in plain words: the commit (its short SHA); the state `forge/verify` will get;
-that the verification part of the PR body will be rewritten and the text outside the markers
-left as it is; and, only on `success`, that the draft will be marked ready, which notifies the
+that the verification part of the PR body will be rewritten, with how many pictures of the screens (in a
+public repository, that anyone can open them), and the text outside the markers left as it is; and, only on `success`, that the draft will be marked ready, which notifies the
 reviewers. The next run replaces the status and the body part; the ready mark can be taken
 back (`gh pr ready --undo`), but the notification is already sent. If the user says no, write
 nothing and report what you would have written. In the chain there is no question.
@@ -197,7 +202,8 @@ Do not edit the body yourself; the text goes through the tools:
    4.6 with the PR section stated as not written. An empty body that was read with exit 0 is fine.
 
 2. With the file tools write the section, **without** the two markers, to
-   `<run>/evidence/<sha>/pr-section.md` (its layout is below).
+   `<run>/evidence/<sha>/pr-section.md` (its layout is below). When `screens/` holds images, add the pictures now,
+   as `references/pictures.md` says; it also adds to steps 3, 4 and 5.
 3. Let the tools put it in:
 
    ```bash
@@ -207,7 +213,8 @@ Do not edit the body yourself; the text goes through the tools:
    It replaces what lies between exactly one marker pair, or, with no marker, appends the section.
    Anything else (one marker without the other, more than one pair, the end before the start, a marker
    inside the section, a body over 65,000 bytes): nothing is written, the exit code is 3, and the
-   JSON line says why. On exit 3, or any other failure, leave the body as it is, write a `[blocked]`
+   JSON line says why. On exit 3 (for the size, with pictures in the section: first
+   "Too long" of `references/pictures.md`), or any other failure, leave the body as it is, write a `[blocked]`
    line (`verify: Step 4`) with the reason, and go on to 4.6 with the PR section stated as not
    written.
 4. Give the result to GitHub from the file, never inline:
@@ -246,13 +253,15 @@ Coverage of the changed lines: <x of y, by which tool>, or `cannot measure here:
 
 **Unverified**
 - <each unverified entry, the reason, and the preparation that is missing>
+
+<the pictures: references/pictures.md, P.3>
 ```
 
 - `/forge:review-pr` reads the SHA on the `verified commit` line (40 hex characters in backticks);
   nothing else of the section is parsed.
 - A screen row links its Figma node by URL (from `figma.md`).
 - List every row when there are 40 or fewer; with more, list the failed and the unverified ones, and
-  give the counts of the rest. Keep the section under about 8,000 characters; the detail stays in
+  give the counts of the rest. Keep the section, without the pictures, under about 8,000 characters; the detail stays in
   `evidence/<sha>/`.
 - No password, key, token, or value of an environment variable goes in it, and no name that a person
   gave a device.

@@ -1,7 +1,7 @@
 # Step 2: Count and analyze
 
-Nothing here changes the PR. `<owner>/<repo>`, `<n>`, `<run>` and `<state>` are those of Step 0 of
-`SKILL.md`. Work from `<state>/sources.md` and the files of Step 1, not from memory of them. `<sha>` is a
+Nothing here changes the PR. `<owner>/<repo>`, `<n>`, `<run>` and `<state>` are those of Step 0
+(`0-setup.md`). Work from `<state>/sources.md` and the files of Step 1, not from memory of them. `<sha>` is a
 40-hex commit name taken from a file name or a record, checked by shape before it goes into a command.
 
 ## 2.1 The counts

@@ -26,7 +26,7 @@ that 2.1 reads: write that SHA into every command below.
 3. **Read the PR head.**
 
    ```bash
-   gh pr view <n> -R '<owner>/<repo>' --json state,headRefOid --jq '.state, .headRefOid'
+   gh pr view <n> -R '<owner>/<repo>' --json state,isDraft,headRefOid --jq '.state, .isDraft, .headRefOid'
    ```
 
    `state` must still be `OPEN`; if it is `MERGED` or `CLOSED`, stop (a `[blocked]` line in the
@@ -74,6 +74,8 @@ printf '%s' "$CHECKS" | jq -c --slurpfile blocked '<state>/blocked.json' --argjs
       pending: [$open[] | select(.bucket == "pending") | select(.name as $n | ($parked | index($n)) | not) | .name],
       parked:  [$open[] | select(.bucket == "fail" or .bucket == "cancel" or .bucket == "pending") | select(.name as $n | ($parked | index($n))) | .name],
       blocked: $blocked[0],
+      passed:  [$open[] | select(.bucket == "pass") | .name],
+      skipped: [$open[] | select(.bucket == "skipping") | .name],
       total:   length }' | tee '<state>/ci.json'
 ```
 
@@ -88,6 +90,12 @@ for a PR with no checks into an empty list. The third leaves out `forge/verify`,
    verdict (2.5).
 3. `pending` is not empty: ⏳ (3.3).
 4. Otherwise: ✅ (every check is `pass`, `skipping`, blocked or parked).
+
+**A skipped check did not run, and is never reported as passed.** Say the two numbers apart ("4 passed, 2
+skipped"). When **every** check was skipped (`skipped` is
+not empty; `passed`, `fail`, `pending`, `parked` and `blocked` are), **CI has not run** on this commit. That is still ✅ for
+the loop, because waiting changes nothing, but say "CI has not run" in place of any word for success. Say why
+when you can see it: the PR is a draft (`isDraft` of 2.1) and the workflow leaves drafts out, or a path filter.
 
 Say how many checks you counted (`total`), and that 0 means the PR has none: it is "clear" only in
 that it has nothing to wait for, and the report says so.
@@ -201,7 +209,8 @@ wins**:
 | otherwise | ✅ clear: 3.2. In the chain, when blocked or parked checks, unreviewed requests or asked threads remain, say "clear except what waits on a person", and name each one (check names, reviewers, threads) |
 
 Say the verdict in one line in the conversation's language: the time (from `date`), the
-check number, the results (names of the failing, pending, blocked and parked checks; how many
+check number, the results (how many checks passed and how many were skipped, or that CI has not run;
+names of the failing, pending, blocked and parked checks; how many
 threads and reviews), and the head's first 7 characters. If it is the same as the line of the
 check before, say so in one line instead (G12).
 

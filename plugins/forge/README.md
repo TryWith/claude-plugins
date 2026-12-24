@@ -6,7 +6,7 @@ Give forge a GitHub Issue number, and the AI takes it to a tested pull request: 
 
 It is a plugin for AI coding agents, built for Claude Code.
 
-> **The full workflow has been run only once on a real Issue.** That run did not include a merge or a real device. The current order, which tests before opening the PR, has not been run yet, and neither has each step on its own. [Support by agent](../../README.md#support-by-agent) lists what has been checked.
+> **Still new.** The full workflow has been run once on a real Issue, so check the results before you rely on them. [What has been checked](../../docs/forge/agent-support.md)
 
 ## Workflow
 
@@ -144,8 +144,8 @@ On Claude Code, hooks also help prevent unapproved merges while `/forge:develop`
 | Location | Contents | Kept? |
 |---|---|---|
 | `docs/forge/specs/`, `docs/forge/plans/` | Design document and plan | Yes, committed with the PR (on your machine only if the repository keeps such documents out of git) |
-| The PR on GitHub | Requirements list, test results, commit status `forge/verify` | Yes |
-| `.forge/` in the worktree | Screenshots, list of links, retrospective | **No.** It is not tracked by git and is deleted with the worktree |
+| The PR on GitHub | Requirements list, test results with screenshots, commit status `forge/verify` | Yes |
+| `.forge/` in the worktree | All screenshots, list of links, retrospective | **No.** It is not tracked by git and is deleted with the worktree |
 
 Copy anything you want to keep from `.forge/` before you delete the worktree. [Full list of files](./docs/guide.md#where-files-are-saved)
 

@@ -31,11 +31,8 @@ In the chain finalize calls it before the push, and watch after each push of its
 replaces 1.1 to 1.3; the head check has only its third part; the remote CI is not read; 4.3 to 4.6
 are skipped; `stage` is not written; no question about writes to GitHub is asked.
 
-**`--publish`** tries nothing again. Do 0.1 to 0.5 of Step 0 and leave `<run>/verify.md` as it is.
-Then all of these must hold: the head check passes with `<sha>` read from `<run>/evidence/latest`;
-`<run>/evidence/<sha>/result.json` exists; `recount` (4.2) exits 0 on it. If they hold, do 4.4 to
-4.7 (with the head check of 4.6), then the report. If not, say so and carry on as a plain call,
-from 0.6. Never publish the result of one commit on another.
+**`--publish`** tries nothing again: "`--publish`" at the end of `references/0-setup.md` says what it does. Never publish
+the result of one commit on another.
 
 ## Why the run is shaped like this
 
@@ -47,7 +44,7 @@ at), and write down as unverified what could not be checked.
 
 - **Writes stay small, and the code does not change.** Write only in `<run>/` and, except with
   `--local`, three things on GitHub: the commit status `forge/verify` on the verified commit, the
-  part of the PR body between two markers, and the draft flag (`gh pr ready`). In the checkout only
+  part of the PR body between two markers (with pictures of the screens), and the draft flag (`gh pr ready`). In the checkout only
   fast-forward (1.2). No commit, no push, no edit of a tracked file, an Issue, Figma or a document.
   Never deploy, never migrate, seed or reset a shared database, never write to a shared service, never
   merge. In the chain the call of `/forge:develop` covers the three GitHub
@@ -204,113 +201,26 @@ that moved is a restart from 1.0.
    With no PR, compare the pushed branch (`git ls-remote origin 'refs/heads/<branch>'`, 1.3).
 3. **The checkout.** `git rev-parse HEAD` is `<sha>`, and
    `git -c core.quotepath=false status --porcelain --untracked-files=no` prints nothing,
-   unless `<run>/verify.md` already says `tree: changed` (below).
+   unless `<run>/verify.md` already says `tree: changed`.
 
 | What the check shows | What you do |
 |---|---|
 | the PR head (`prHeadSha`, or your own read) and `localHead` are both `<sha>`, and the tracked files are clean (or `tree: changed` is already noted) | the check passes: go on |
-| the PR head is another commit, or `localHead` is not `<sha>` | **restart** (below) |
+| the PR head is another commit, or `localHead` is not `<sha>` | **restart** |
 | the head is still unknown after one more try and your own read failed too | write a `[blocked]` line (`verify: Step <n>`, the head cannot be read), write nothing more to GitHub, do 4.7 and report |
-| tracked files have changes, and `tree: changed` is not noted yet | **changed tree** (below) |
+| tracked files have changes, and `tree: changed` is not noted yet | **changed tree** |
 
-**Changed tree** (once for each commit this call verifies). Do not revert, stash or reset the files:
-they may be someone's work, and the stash is shared. Add to `<run>/verify.md` a line `tree: changed`
-and one line `tree path: <path>` for each path, and write a `[decide]` line (`verify: tree`: the
-paths, and the check that most likely rewrote them). Then try nothing more, and settle the results by
-"After a changed tree" in 4.2 (`references/4-evidence.md`): at 2.4 (the usual case) do not start
-Step 3, go to 4.2; at 4.3, 4.6 or Step 5 rewrite `result.json` as it says. Later head checks for this
-commit skip the clean-tree test; the commit tests still apply.
-
-**Restart.** Nothing more goes to GitHub for `<sha>` (what is already there is not undone), and the
-word "verified" is not said. In `<run>/verify.md` change the `restarts` line to one more, and remove
-every line that starts with `tree`; keep every other line. At 3 or more, stop: write a `[blocked]`
-line (`verify: Step <n>`: the PR head moved while verifying, `<k>` times, then exactly which of the
-status, the PR section and the ready mark this call had written for `<sha>`, or that it had written
-nothing), do 4.7 and report. Otherwise (two restarts at most) go back to Step 1 with the new head:
-check everything again and carry over no result. The evidence of the old SHA stays.
+Changed tree and restart: read `references/restart.md` when the table sends you there, and do what it says.
 
 ## Steps
 
-Work in order. Steps 1 to 4 each name a file under `references/` of this skill: read it in full when
-the step is reached, not before. Keep
+Work in order. Steps 0 to 4 each name a file under `references/` of this skill: read it in full when
+the step is reached, not before. Shell variables do not survive from one command to the next: write the
+literal paths, or repeat the assignments, in every command that uses them. Keep
 `evidence/<sha>/checklist.md` current as results come in (it survives a summarised conversation), and
 append to `gate.md` the moment an item is known.
 
-0. **Set up the run.** In this order:
-   1. **Resolve the argument.** `--local` or `--publish` first, if it is there; after `--local` an
-      Issue number (digits only) may follow, after `--publish` a PR number must. In the chain
-      `/forge:develop` may pass the PR number, and `active` holds `pr`. Alone, the argument is
-      optional: a PR number (digits only) or the URL of a PR
-      (`https://github.com/<owner>/<repo>/pull/<n>`, with the shapes above). Stop if it is neither.
-      With no argument, the PR is the one of the current branch (1.1).
-   2. **Find out whether you are alone or in the chain.** List the `active` files of the
-      worktree:
-
-      ```bash
-      TOP="$(git rev-parse --path-format=absolute --show-toplevel)"
-      find "${TOP}/.forge/develop" -mindepth 4 -maxdepth 4 -name active -type f 2>/dev/null
-      ```
-
-      - Exactly one, and not for another PR (its `pr` is absent or equals the argument; with
-        `--local`, which names no PR, its directory is `issue-<n>` for the number given, or no number
-        was given): you are in the chain, and its directory is `<run>`.
-      - One that is for another PR (another run), or two or more: name them and stop.
-      - None: you are alone.
-   3. **Name the checkout's repository.** Ask `gh` from `<top>`; check the answer by
-      shape (`<owner>/<repo>`, each part letters, digits, `.`, `_`, `-`, not starting with
-      `-`). It is the `<owner>/<repo>` of every `-R` and of the status address. Do not
-      take it from an Issue or a PR text.
-
-      ```bash
-      gh repo view --json nameWithOwner --jq .nameWithOwner
-      ```
-
-      If `gh` cannot say (not signed in, several remotes and no default), do not run
-      `gh repo set-default` (it writes the user's git configuration). Alone, ask which repository it
-      is. In the chain write a `[blocked]` line and stop. If the argument was a URL and its
-      `<owner>/<repo>` is not this one (compared without regard to case), name both and stop.
-   4. **Find `<run>` (alone only; in the chain it is the directory of `active`).** The PR is
-      the one the argument names or, with none, the open PR whose head is the current branch
-      (the commands are in 1.1 of `references/1-baseline.md`). The key is `issue-<n>` for the
-      Issue the PR closes, else `pr-<n>`, else, with no PR, the branch name with `/` written
-      `-` (letters, digits, `.`, `_`, `-` only, else ask). With `--local <n>` the key is
-      `issue-<n>` and nothing is asked. Otherwise ask GitHub which Issues the PR closes, and take the
-      first address of the form `https://github.com/<owner>/<repo>/issues/<digits>` with this
-      checkout's `<owner>/<repo>` (the digits are `<n>`; an Issue of another repository is not the
-      key):
-
-      ```bash
-      gh pr view <n> -R '<owner>/<repo>' --json closingIssuesReferences --jq '.closingIssuesReferences[].url'
-      ```
-
-      When the directory is missing, make it with the ignore file, so that `git add` cannot sweep
-      `.forge/` into a commit (never edit the repository's own ignore files):
-
-      ```bash
-      mkdir -p '<run>/evidence'
-      [ -f '<top>/.forge/.gitignore' ] || printf '*\n' > '<top>/.forge/.gitignore'
-      ```
-
-      If the path of `<run>` holds a `'`, a `$`, a backtick or a `\`, the quotes in the
-      commands here do not hold: use the file tools for those files and skip the commands
-      that name them.
-   5. **In the chain, write the stage** (one word and a newline; the forge hooks read it).
-      Alone, and with `--local`, write nothing:
-
-      ```bash
-      printf 'verify\n' > '<run>/stage'
-      ```
-
-   6. **The trace.** Verify needs `<run>/trace.md`. Missing: alone, run `/forge:trace` with
-      the Issue (or the PR, when there is no Issue) and let it finish. In the chain, write a
-      `[blocked]` line (`verify: Step 0`) and stop. Never make the design or the plan here: without
-      them, the checks that depend on them are reported as not done (2.1).
-   7. **Write `<run>/verify.md`** with the file tools: `restarts: 0` and `started: <time
-      from date>`, one per line. Only here is the whole file written; a later change (a restart, a
-      changed tree) edits its own lines with the Edit tool and keeps the others.
-
-   Shell variables do not survive from one command to the next: write the literal paths, or
-   repeat the assignments, in every command that uses them.
+0. **Set up.** `references/0-setup.md`.
 1. **Fix the commit and the environment.** `references/1-baseline.md`.
 2. **List what to verify, and run the checks the CI runs.** `references/2-checks.md`.
 3. **Try every screen and state on its target.** `references/3-targets.md`.
@@ -328,16 +238,7 @@ append to `gate.md` the moment an item is known.
 
 ## What the files look like
 
-### `result.json`
-
-Written as `<run>/evidence/<sha>/result.json`; shape and rules: 4.2. READ BY
-`/forge:develop` (the gate shows its counts and lists) and `/forge:retro` (counts).
-
-### `evidence/latest`
-
-The 40-hex SHA of the commit that `result.json` is about, and a newline, written after
-`result.json` is complete (4.2). READ BY the forge hooks and by `check-head`
-(`hooks/forge-guard.mjs`): the Stop hook stops a report of "done" when it differs from the PR head.
+`result.json` and `evidence/latest`: 4.2 of `references/4-evidence.md`.
 
 ### `gate.md`
 
@@ -352,6 +253,7 @@ its own lines with the ones that are true now (4.7). It writes:
 |---|---|---|
 | an entry is `unverified` (something is missing; a check cannot run here; a device is not listed in `.forge/devices`; no environment record; a Figma link the trace opened and no row compared) | `[unverified]` | the check or the row, why, and what preparation is missing; `verify: <T- ID or check name>` |
 | an entry is `fail`, a screen differs from Figma or the trace, or a check rewrote tracked files | `[decide]` | what differs, both values, the cause when it is reproduced; that it was not changed, so a person decides whether to fix it or to accept it; `verify: <T- ID or check name>` |
+| pictures stayed on this machine because the repository is public (`references/pictures.md`, P.1) | `[decide]` | how many, and the words that attach them; `verify: pictures` |
 | the test count fell and the plan does not explain it | `[decide]` | the baseline, the count now, what the plan lists; `verify: test count` |
 | an action was stopped or cannot be done (the checkout is ahead of the PR or has diverged or has changes, the PR head cannot be read, no environment record in the chain, a malformed marker pair, a refused call, the restarts are used up) | `[blocked]` | what was stopped and why; it was recorded, not worked around; `verify: Step <n>` |
 | something found that lies outside this Issue's scope (code the PR does not touch, a screen the Issue does not name) | `[follow-up]` | a draft title for a new Issue and one sentence why; `verify: <T- ID or check name>` |

@@ -31,6 +31,9 @@ Once in this step:
 3. **Read the status.** When it is verified, read `status` and `unverified` in that
    `result.json` (`success`, `pending` or `failure`).
 
+"Ready to merge" also needs a CI that ran: when CI has not run (2.2 in `references/2-check.md`), say that
+instead, whatever the table allows.
+
 | What you find | What you may say |
 |---|---|
 | verified, `status` `success` | alone: that forge verified this commit (give its first 7 characters) and, if CI and the threads are clear, that it is ready to merge; in the chain: the same facts without those words, because the gate comes next |
@@ -55,6 +58,9 @@ now, and touch no other skill's line:
   when you parked them), the reviews not yet given, the standing reviews, and the asked threads and
   reviews. A condition that has cleared loses its line; a new one gets a line. If the loop ended on a
   stop before it read anything, keep the `[waiting]` lines that are there.
+- **CI has not run** (every check was skipped, 2.2): one `[unverified]` line, `watch: PR
+  #<n> CI`: that no CI check ran on `<sha7>`, how many were skipped, why (a draft, a path filter, or not known),
+  and what starts it. Remove the line when that is no longer so.
 - **Add** this call's `[blocked]` line for what stopped it, and, for the cap, the `[decide]`
   line of the table in `SKILL.md` (`watch: Step 2`).
 
@@ -66,7 +72,8 @@ file tools. Alone there is no `gate.md` to write: the same facts go in the repor
 Branch on the outcome, and write the title and body in the conversation's language (the example is
 English). `<the clause of 5.1>` is "Verified by forge." when the head is verified, and otherwise "Not
 verified by forge."; only when it is verified with `success` may the success body say it is ready to
-merge. Where there is no `osascript` the report carries the message:
+merge. When CI has not run, the success body begins "Reviews are clear; CI has not run." and says nothing of
+ready. Where there is no `osascript` the report carries the message:
 
 ```bash
 if [ "<WATCH_RESULT>" = "success" ]; then
@@ -93,8 +100,9 @@ left out of a commit; what stopped the call, if it stopped; and the limits of wh
 review-thread query read the first 100 of `<total>` threads; a PR with no CI checks has nothing to wait
 for).
 
-**Success** (two clear checks). Write "All pass" only when no check was blocked, stuck
-or parked. Otherwise the report reads "clear except for ...", and names each one: the check
+**Success** (two clear checks). Write "All pass" only when no check was blocked, stuck,
+parked or skipped. When CI has not run, the first line reads "Review threads are clear; CI has not run" with ⚠️
+in place of ✅. Otherwise the report reads "clear except for ...", and names each one: the check
 and why it is not counted (waiting for approval, stuck for `<minutes>` minutes, parked and
 why), each asked thread by `<path>:<line>`, each standing review by its reviewer:
 
@@ -109,7 +117,7 @@ why), each asked thread by `<path>:<line>`, each standing review by its reviewer
 
 | Item               | Result |
 |--------------------|--------|
-| CI checks          | ✅ <N> checks; all pass, or: pass except <check> (waiting for approval), <check> (stuck <minutes> min), <check> (parked: <why>) |
+| CI checks          | ✅ <P> passed, <K> skipped; or ⚠️ CI has not run: <K> skipped (<why>); or: pass except <check> (waiting for approval), <check> (stuck <minutes> min), <check> (parked: <why>) |
 | Review threads     | ✅ 0 open to act on (<A> asked a question and wait for a person: <path:line, ...>) |
 | Changes Requested  | ✅ none active (<S> standing and wait for the reviewer: <logins>) |
 | Verified by forge  | <the answer of 5.1: yes, `<sha7>`, status `<status>`; or no, and why> |
@@ -117,6 +125,8 @@ why), each asked thread by `<path>:<line>`, each standing review by its reviewer
 
 Then one closing line that depends on the answer of 5.1:
 
+- CI has not run: that, and what starts it (marking the draft ready, if the workflow lists `ready_for_review`); then the line below without
+  "ready to merge".
 - verified, `status` `success`, **alone**: "🎉 Ready to merge." (a person merges)
 - verified, `status` `success`, **in the chain**: that CI and the threads are clear and the head
   is verified, that what waits on a person is on `gate.md` (how many lines, by tag), and that
@@ -142,7 +152,7 @@ Alone, nothing is parked and the asked and standing counts are not shown.
 
 | Item               | State |
 |--------------------|-------|
-| CI checks          | <the failing, pending, waiting-for-approval and parked check names; "all pass" if none> |
+| CI checks          | <the failing, pending, waiting-for-approval and parked check names; if none, <P> passed and <K> skipped, or that CI has not run> |
 | Review threads     | <N> open |
 | Changes Requested  | <the reviewers with an active one; "none"> |
 | Verified by forge  | <the answer of 5.1> |
@@ -166,7 +176,7 @@ time: <from date>
 head: <the 40-hex PR head>
 outcome: <success | aborted | stopped>
 checks: <number of checks this call made>
-ci: failing=<names, or none>; pending=<names, or none>; waiting=<names, or none>
+ci: passed=<n>; skipped=<n>; failing=<names, or none>; pending=<names, or none>; waiting=<names, or none>
 threads: open=<n>; asked=<n>
 reviews: active=<logins, or none>; standing=<logins, or none>
 pushes: <number of pushes this call made>

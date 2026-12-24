@@ -3,7 +3,7 @@
 Goal: the limits are checked, the state files are ready, the earlier report has been read, and the
 user has been told what is watched. Nothing here changes the PR.
 
-`<owner>/<repo>`, `<n>`, `<run>` and `<state>` (`<run>/watch`) are those of Step 0 of `SKILL.md`.
+`<owner>/<repo>`, `<n>`, `<run>` and `<state>` (`<run>/watch`) are those of Step 0 (`0-setup.md`).
 
 ## 1.1 The limits and the counters
 
@@ -67,7 +67,7 @@ machine keys.
 |---|---|---|
 | `loop.txt` | `iter=<n> clear=<k> start=<the PR head the call started at> head=<the head this check read> pushed=<0 or 1>`, written after each check (3.6) | 2.1, 2.5, and a summarised conversation |
 | `streak.tsv` | for each check that is pending, `<count>`, a tab, `<name>` | 3.3 |
-| `blocked.json`, `ci.json` | the checks that wait for a person, and the line 2.2 printed (`fail`, `pending`, `parked`, `blocked`, `total`) | 3.1, 3.3, 5.2 and 5.4 |
+| `blocked.json`, `ci.json` | the checks that wait for a person, and the line 2.2 printed (`fail`, `pending`, `parked`, `blocked`, `passed`, `skipped`, `total`) | 3.1, 3.3, 5.2 and 5.4 |
 | `parked.tsv` | in the chain, one row for each parked check: the head, a tab, `check:<name>`. Only the rows of the current head apply | 2.2; written by 3.3 and 4.4 |
 | `notified.txt` | the awaiting-approval set that was last notified (alone) | 3.1 |
 | `result.txt` | `success` or `aborted` | Step 5 |

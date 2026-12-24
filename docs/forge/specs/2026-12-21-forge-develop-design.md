@@ -3,7 +3,7 @@
 - Date: 2026-12-21
 - Status: implemented in forge 3.0.0 (not yet run end to end)
 - Target: `plugins/forge` (the plugin stays named `forge`; the marketplace is `trywith-dev`)
-- Diagram of the whole flow: [forge-develop-flow.drawio](forge-develop-flow.drawio)
+- Diagrams: [forge-develop-flow.drawio](forge-develop-flow.drawio), page 1 the whole flow with `forge:spec` and `forge:issue`, page 2 `forge:develop` in detail
 - Upstream used as reference: SuperPowers (obra/superpowers) **v7.1.0** (GitHub tag v7.1.0, MIT License). I read the v7.1.0 source, not the 7.0.2 in the local cache.
 
 ---
@@ -67,7 +67,7 @@ Among the options for handling SuperPowers (make it required / keep a copy / tak
 
 ## 5. The whole flow
 
-The order of the flow follows SuperPowers v7.1.0, and each step adds a countermeasure for the StoreBuddy problems. The diagram is [forge-develop-flow.drawio](forge-develop-flow.drawio).
+The order of the flow follows SuperPowers v7.1.0, and each step adds a countermeasure for the StoreBuddy problems. The diagram is page 2 of [forge-develop-flow.drawio](forge-develop-flow.drawio).
 
 | Step | Skill | Based on this SuperPowers skill | What forge adds |
 |---|---|---|---|
@@ -359,7 +359,7 @@ The flow in watch that replies to the thread and then resolves it (lines 453 and
 | PR body, `forge/verify`, replies to review comments, the retrospective comment | GitHub | — |
 | Writing back what was decided | Figma, Outline and so on | Only after the approval at the gate |
 
-`.forge/` disappears together with the worktree. What the merge decision needs, "which SHA was verified", stays in GitHub's commit status and in the PR body. Whether to paste the screenshots into the PR is left to whoever builds it (chapter 13).
+`.forge/` disappears together with the worktree. What the merge decision needs, "which SHA was verified", stays in GitHub's commit status and in the PR body. The screenshots go into the verification section of the PR body, close-ups first and whole screens folded (the user's decision, 2026-12-23, after a trial on a real PR). GitHub Actions artifacts were not chosen: they belong to a workflow run, cannot be uploaded from outside one, and expire. In a public repository a person has to agree first.
 
 ## 12. What works on each AI
 
@@ -377,7 +377,6 @@ The columns other than Claude Code are only what I found by reading; I did not r
 - How to split each skill's `references/`, and the file names.
 - Whether scripts such as `check-head` are written in bash or node. They should be in a form the hooks can share.
 - The format inside `trace.md`, `gate.md` and `evidence/` (the table columns are as in this document).
-- Whether to paste the screenshots into the PR, and how.
 - How far to add eval cases (`evals/`) for the new skills. At the least, `check-patterns.mjs` must pass.
 - Raise `version` once, right before calling the skills for real to try them (the rule in CLAUDE.md).
 

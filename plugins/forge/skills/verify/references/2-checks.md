@@ -113,7 +113,8 @@ Find what the CI does and rebuild it to run here. Read, with the Read and Grep t
      step showed. If your run does not show the failure, reproduce it as far as you can (G6: the same
      version, the same variables), and write what you could not match in `limits`.
    - `pending` is not an entry; say in the PR section that the remote CI was still running.
-   - `pass`, `skipping` and `cancel` are not entries.
+   - `pass`, `skipping` and `cancel` are not entries. Every check skipped and none passed: the remote CI has not
+     run on this commit. Write that in `limits`, and never call it passed.
 
 ## 2.4 Run them
 

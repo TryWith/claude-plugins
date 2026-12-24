@@ -38,8 +38,8 @@ Then go to 3.6.
 
 ## 3.2 ✅ Clear
 
-Add 1 to `CONSECUTIVE_CLEAR`. Say "clear `<k>`/2" with the time from `date`, and, in the chain, what it
-is clear except for.
+Add 1 to `CONSECUTIVE_CLEAR`. Say "clear `<k>`/2" with the time from `date`, that CI has not run when that
+is so (2.2), and, in the chain, what it is clear except for.
 
 | `CONSECUTIVE_CLEAR` | Action |
 |---|---|
