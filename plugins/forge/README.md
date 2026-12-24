@@ -6,7 +6,7 @@ Give forge a GitHub Issue number, and the AI takes it to a tested pull request: 
 
 It is a plugin for AI coding agents, built for Claude Code.
 
-> **Still new.** The full workflow has been run once on a real Issue, so check the results before you rely on them. [What has been checked](../../docs/forge/agent-support.md)
+> **Still new.** The full workflow has been run on two real Issues, without a merge by forge, so check the results before you rely on them. [What has been checked](../../docs/forge/agent-support.md)
 
 ## Workflow
 
