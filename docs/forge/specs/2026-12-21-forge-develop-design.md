@@ -472,7 +472,7 @@ We checked the 87 post-mortem items of the 2 StoreBuddy sessions against this de
 | G11 | Put what was learned in the earlier task (the points the review corrected) into the next task's instructions. When touching a file that is not in the instructions, write the reason in `rulings.md` | implement |
 | G12 | Rules for reports: when asking someone to choose, write out what each option means. When changing course, say that the earlier proposal is withdrawn. When a watch times out, do not repeat the same report; write only what changed. retro gives its numbers after reading all the records | All of them, watch, retro |
 
-## 17. What was changed after the first live run (L1–L17)
+## 17. What was changed after the first live run (L1–L18)
 
 The first run on a real Issue (StoreBuddy, 2026-12-22) went from the Issue to the gate without a question. Besides the order of verification and PR (chapter 15 Q5), it showed four things to change. The user asked for all four.
 
@@ -525,3 +525,4 @@ On 2026-12-25 the user asked that the test cases come first, and at the design s
 | L | What happened | What changed |
 |---|---|---|
 | L17 | Tests were written first inside each task, but nobody could see all the test cases before the code. A test found while building made the test count differ from the plan, which counted as a failure | Section 9 of the design is a list of test cases with `TC-` IDs (the user's decision, 2026-12-25: a part of design, not a command of its own). The plan puts each in a task, implement builds the tests from them and may add cases in `testcases.md`, never weaken one without a ruling, and verify gives each a result in the PR body |
+| L18 | Whether the cases were enough rested on the AI that wrote the design: the commands showed only that each row had one case | A table of rows by seven viewpoints, each cell a case or a true reason, checked by a command. A second reader works out the cases from the sources before it reads the list. review-design has a check for it, and retro counts the cases added later by viewpoint |

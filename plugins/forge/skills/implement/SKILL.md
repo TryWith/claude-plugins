@@ -230,7 +230,8 @@ together with the heading and the header rows.
 |---|---|---|---|---|---|---|---|---|
 ```
 
-The columns of the design's section 9, the tests the suite gained, who added it (`Task <n>`, `final review`, `finalize`), why.
+The columns of the design's section 9, the tests the suite gained, who added it (`Task <n>`, `final review`, `finalize`), why
+(`<viewpoint>: <reason>`, a heading of `Viewpoints:`).
 IDs go on after the highest `TC-` of section 9 and this file. A case that a new plan or an answer makes untrue: `Done when` starts
 `withdrawn: <reason>`, and `Tests` is 0 once its test is gone. No file means none.
 

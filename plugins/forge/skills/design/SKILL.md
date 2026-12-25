@@ -23,7 +23,7 @@ the code, because nobody said first what it must show; a trace row quietly left 
 
 ## Rules (apply to every step)
 
-- **Writes stay small.** Write only the design document, `<run>/gate.md`, `<run>/local-docs.md` when the
+- **Writes stay small.** Write only the design document, `<run>/gate.md`, `<run>/case-review.md` (by the second reader), `<run>/local-docs.md` when the
   document stays out of git (2.6 in `references/2-document.md`) and, in the chain, `<run>/stage`. Never edit
   `trace.md` or `answers.md`; make no push, PR, comment, merge, or edit of an Issue, Figma or a document, even
   in the chain. Commit the design document, by name (or keep it local where the repository does not want it
@@ -198,8 +198,10 @@ moment an item is known.
 3. **Decide the size.** `references/1-questions.md`, 1.3.
 4. **Decide what the trace leaves open.** `references/1-questions.md`, 1.4 to 1.6. Look in the repository first,
    then ask (alone) or decide provisionally (in the chain), and record each decision at once.
-5. **Write the design document.** `references/2-document.md`, 2.1 to 2.3, and check it (2.4).
-6. **Review it.** `references/2-document.md`, 2.5.
+5. **Write the design document.** `references/2-document.md`, 2.1 to 2.3, with the test cases by viewpoint
+   (`references/3-cases.md`, 3.1), and check it (2.4).
+6. **Review it.** A second reader looks for missing test cases (`references/3-cases.md`, 3.3), then
+   `references/2-document.md`, 2.5.
 7. **Commit it, and finish.** `references/2-document.md`, 2.6 and 2.7.
 
 ## What the files look like

@@ -28,7 +28,7 @@ words are read by this skill on a later call and stay exactly as written:
 
 ## Counts
 | Count | Number | Unit and rule | Rows |
-(one row for each number of 2.1: C1 to C10, the parts of a count on their own rows)
+(one row for each number of 2.1: C1 to C11, the parts of a count on their own rows)
 
 ## Problems
 ### X-001 <a short title>

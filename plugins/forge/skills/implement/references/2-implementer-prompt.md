@@ -282,7 +282,8 @@ third is needed, write a `[blocked]` line (`implement: Task <n>`: what is still 
    - `Decisions I made`: a ruling for each (and a `[decide]` line when it changes what a user sees, what is stored or what
      is refused).
    - `Things I did to data or containers`: a ledger row for each, with its original value.
-   - `Cases added`: a row for each in `<run>/testcases.md` (`SKILL.md`), before the review. In a fix round too; a case that is
+   - `Cases added`: a row for each in `<run>/testcases.md` (`SKILL.md`), before the review; `Why`
+     starts with the viewpoint it was missing from (`Usual`, `States`, `Limits`, `Errors`, `Rights`, `Repeats`, `Reach`). In a fix round too; a case that is
      already there gets no second row. What such a case expects and no source says is also a `Decisions I made`.
    - A concern that a listed case is wrong: compare it with its source. Only when the source agrees with the concern does the case
      change: a ruling that names its `TC-` ID, what was expected, what is now and why, its `[decide]` line, and a message to the

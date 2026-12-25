@@ -6,7 +6,7 @@
   - Run every perspective, including the clean ones
   - Perspective C: grounding against the repository
   - Perspective H: why this is checkable at all
-  - The five numbered checks (check 1 for a forge document only)
+  - The six numbered checks (check 1 for a forge document only)
   - Direction
   - Recording a finding
   - Challenge every finding
@@ -35,13 +35,13 @@ command.
 | A | `Completeness` | TBD / TODO / empty sections / placeholders / vague words ("appropriately", "as needed", "etc.") | ○ | ◎ |
 | B | `Consistency` | Contradictory numbers, names or ordering across sections; drifting terminology; type and signature mismatches between tasks | ◎ | ◎ |
 | C | `Repo Grounding` | Do the paths the document treats as **already present** exist? Are assumed dependencies declared? Does anything contradict a convention written in `CLAUDE.md`? | ◎ | ○ |
-| D | `Blind Spots` | Error handling / test strategy / migration and backward compatibility / security and permissions / observability / concurrency and idempotency / rollback / input limits and error responses / combinations of data states / who else uses shared code that changes (the last three: *The five numbered checks*, any document) | ◎ | ○ |
+| D | `Blind Spots` | Error handling / test strategy / migration and backward compatibility / security and permissions / observability / concurrency and idempotency / rollback / input limits and error responses / combinations of data states / who else uses shared code that changes (the last three: *The six numbered checks*, any document) | ◎ | ○ |
 | E | `Buildability` | Task granularity, dependency ordering, whether an implementer could follow it without getting stuck | – | ◎ |
-| F | `Scope` | Too large for one plan (propose decomposition); scope boundary stated; and when a companion spec was found, coverage in both directions — every spec requirement maps to at least one task, and no task exceeds what the spec calls for; for a forge document, every row of the trace table is carried (check 1); for any document, every document the change makes untrue has a task (check 3) (*The five numbered checks*) | ○ | ◎ |
+| F | `Scope` | Too large for one plan (propose decomposition); scope boundary stated; and when a companion spec was found, coverage in both directions — every spec requirement maps to at least one task, and no task exceeds what the spec calls for; for a forge document, every row of the trace table is carried (check 1); for any document, every document the change makes untrue has a task (check 3) (*The six numbered checks*) | ○ | ◎ |
 | G | `Assumptions` | Are unverified assumptions (traffic, external API behaviour, performance targets) stated, and is a basis given? | ◎ | ○ |
 | H | `Alternatives` | Is there a record of why this approach, and what was rejected and why? | ◎ | – |
 | I | `YAGNI` | Features not needed now, abstractions built for a hypothetical future, unused extension points | ◎ | ○ |
-| J | `Acceptance` | Is it stated what "done" means and how it will be verified? | ◎ | ◎ |
+| J | `Acceptance` | Is it stated what "done" means and how it will be verified? For a forge spec with test cases: are they enough (check 6)? | ◎ | ◎ |
 
 Each perspective's **letter and English name together are its identifier** —
 `A Completeness`, `D Blind Spots`. The header block and the findings list are
@@ -146,11 +146,11 @@ or say why only one fits. A spec with no trace of rejected alternatives skipped
 that step. Perspective I likewise corresponds to brainstorming's "YAGNI
 ruthlessly - remove unnecessary features from every approach and design".
 
-### The five numbered checks (check 1 for a forge document only)
+### The six numbered checks (check 1 for a forge document only)
 
 Check 1 needs the trace table, so it runs only when `DOC_FAMILY` is `forge`
 (Section 2). Checks 2 to 5 run on any document, from its own text and the
-repository. A check whose input is absent is skipped, and its perspective is
+repository. Check 6 runs on a forge spec whose section 9 has a `Case` column. A check whose input is absent is skipped, and its perspective is
 still reported as checked.
 
 Record each finding like any other (*Recording a finding*), under the perspective
@@ -254,6 +254,24 @@ names affected places.
   that is merely unlisted is a `Major`.
 - Adding the use to a plan's `Check scope:` is a `Fix now`; how a spec handles a
   use (still correct, changed, covered by a new row) is an `Ask`.
+
+**6. The test cases are enough** (`J Acceptance`; a forge spec whose section 9 has a
+`Case` column, otherwise skip it). Before you read section 9, work out from sections 3 to 8
+(and the trace table, when `TRACE_FILE` is set) what has to be tried for each row in scope.
+Then read the cases and the table under `Viewpoints:` (`Usual`, `States`, `Limits`, `Errors`,
+`Rights`, `Repeats`, `Reach`). A finding is:
+
+- a behaviour, a cell of section 5, a limit or a response of section 6, a role, or a use of shared code in
+  section 7 that no case shows and no true reason leaves out;
+- a cell that says `not applicable:` with a reason that the document, the trace or the code contradicts, or
+  that is no reason ("not needed", "low risk");
+- a `Done when` that cannot fail ("works", "is shown correctly") or that differs from what sections 3 to 6 say;
+- no `Viewpoints:` table, or a row in scope that is not in it.
+
+One finding for one gap, also when it recurs over several rows; do not ask for a second case that shows the
+same as one that is there. When the document already says what must happen, it is a `Fix now`: *proposed
+text* the last row of the cases followed by the new row with the next unused `TC-` ID, and the changed line
+of the viewpoint table. When nothing says it, an `Ask`.
 
 ### Direction
 

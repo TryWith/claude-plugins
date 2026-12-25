@@ -99,7 +99,7 @@ document's language. The skills named find each by this spelling and by nothing 
 | `(new)` after a file to be created, in section 3 | plan; review-design (does not check it as an existing file) |
 | Sections 3 to 7: the table columns written in 2.3; in section 7 the markers `not in trace` and `not covered` | plan (a task or a test for each row); verify (the states and limits to try); finalize (the impact range of section 7); review-design (sections 5, 6 and 7) |
 | In section 8, the label `Documents and API definitions to update:` (always present), and under it either lines `to update: <path>: <what becomes untrue>` or the one line `not applicable: <reason>` | plan (each `to update:` line becomes a task); finalize; review-design |
-| Section 9: the table columns written in 2.3; IDs `TC-` and at least three digits (`TC-001`), alone in the `Case` cell; `Done when` starting `withdrawn: ` | plan (every case ends in a check of a task); implement (what its tests must show); verify (one result for each case) |
+| Section 9: the table columns written in 2.3; IDs `TC-` and at least three digits (`TC-001`), alone in the `Case` cell; `Done when` starting `withdrawn: `; the line `Viewpoints:` and the headings of the table under it (`references/3-cases.md`, 3.1) | plan (every case ends in a check of a task); implement (what its tests must show); verify (one result for each case); review-design (check 6); retro (the viewpoints) |
 | Section 10: the Decisions columns (1.6 of `references/1-questions.md`); IDs `D-` and at least three digits (`D-001`); Basis starting `user decision <YYYY-MM-DD>` or `withdrawn`; Trace rows `not in trace` | finalize; plan; verify (checks a decision `not in trace` on its own) |
 | Section 11, columns `Trace ID` (only the bare ID, `T-001`, nothing else in the cell), `Handled in`, `Notes`; Handled in `§<number> <item>` or `out of scope: <reason>`; the line starting `Withdrawn in the trace:` | plan (every ID must end in a task); verify (does not check `out of scope` rows); finalize; review-design |
 | Section 11, the provisional table, columns `Provisional ID` (only the bare ID, `P-001`, nothing else in the cell), `Adopted as` (the decision itself), `Handled in`, `Notes` (empty, `clashes with <ID>`, or `user decision <YYYY-MM-DD>`) | finalize; verify |
@@ -243,7 +243,10 @@ statement that can fail. One row for each case.
 - **Environment**: where the check must run when the behaviour depends on it (the browser the problem was seen in, a role, a
   seeded record).
 
-Below the table, list what cannot be checked with what is available, and what preparation is missing for it.
+Under the cases stands the viewpoint table, which shows for each row that no viewpoint was forgotten: read
+`references/3-cases.md` (3.1) and fill it in with the cases, not afterwards. On an update of a design that has none, add it.
+
+Below the tables, list what cannot be checked with what is available, and what preparation is missing for it.
 
 **10. Decisions and assumptions.** Three parts.
 
@@ -319,7 +322,7 @@ Run these, and say in the report that you ran them:
 
 3. **Every `D-` ID in the document is a row of the Decisions table, and the other way round; every row whose Basis does not start with
    `user decision` or `withdrawn` has its `[decide]` line** in `gate.md` (`design: Decisions D-<number>`). Count both sides.
-4. **Every row in scope has a test case, and no case ID is used twice.** The first command prints the `T-` IDs with no case, the
+4. **Every row in scope has a test case, no case ID is used twice, and the viewpoint table is whole** (3.2 of `references/3-cases.md`). The first command prints the `T-` IDs with no case, the
    second the repeated IDs; both must print nothing. Then go through the list of section 9 (2.3) by reading, and say how many
    cells of section 5, inputs and responses of section 6 you compared with cases.
 
@@ -345,6 +348,8 @@ Run these, and say in the report that you ran them:
    run 1 to 8 again.
 
 ## 2.5 Review it (Step 6)
+
+First have a second reader look for missing test cases (`references/3-cases.md`, 3.3).
 
 Call `/forge:review-design` on the file (the Skill tool, with the path as the argument; its characters need no quoting). If the skill is
 not available, write a `[blocked]` line, go to 2.6, and say in the report that the review did not run.
@@ -459,7 +464,7 @@ goes with the worktree. It needs no `gate.md` line.
      IDs are withdrawn;
    - `D-` rows: how many by you, how many by the user, and, in the chain, that each has its `[decide]` line;
    - the test cases of section 9: how many, by what they show (usual, state, limit, response, permission) and by `Checked by`, and the `T-`
-     rows that have only one. Alone, show the table itself, so that the person can correct a case before any code is written;
+     rows that have only one; what the second reader found (3.3), what became of each, and that someone else did look. Alone, show the table itself, so that the person can correct a case before any code is written;
    - the tables: rows in section 4, the data-state tables in section 5, inputs in section 6, and the `to update:` lines of section 8 (or why
      there are none);
    - answers applied from `answers.md`, if the file existed: how many lines (the `PL-` lines you skipped are named, not counted), and any

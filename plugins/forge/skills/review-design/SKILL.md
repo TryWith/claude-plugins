@@ -11,12 +11,13 @@ report whether it is ready for implementation. It reads two families of
 document, which Section 2 tells apart: forge's (`/forge:design` writes specs
 under `docs/forge/specs/`, `/forge:plan` plans under `docs/forge/plans/`) and
 SuperPowers' (`superpowers:brainstorming`, `superpowers:writing-plans`). Section
-3 adds five checks. Four run on any document: input limits and error responses,
+3 adds six checks. Four run on any document: input limits and error responses,
 combinations of data states, documents and API definitions the change makes
 untrue, and who else uses the shared code that changes. The fifth, that every
 row of the trace table is carried, runs on a forge document only; when the table
 cannot be found it is skipped and the report says so in one line — never a
-failure.
+failure. The sixth, that the test cases are enough, runs on a forge spec that lists
+them.
 
 ```
 /forge:review-design [<path>] [--report-only]
