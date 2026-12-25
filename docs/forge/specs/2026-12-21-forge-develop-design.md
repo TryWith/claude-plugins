@@ -519,4 +519,9 @@ On the same day the user asked for two changes to the look-back.
 |---|---|---|
 | L15 | The PR comment held only counts, and the analysis was in a file that goes with the worktree | retro gives the whole look-back in the conversation, and develop repeats it in its last report. It posts nothing on a PR or an Issue |
 | L16 | Most proposals were about forge's own skills, which the people who work on the repository do not maintain | retro proposes changes to the repository's `CLAUDE.md` and to memory only. A problem that only a change to forge would stop is still listed, without a proposal |
+
+On 2026-12-25 the user asked that the test cases come first, and at the design stage.
+
+| L | What happened | What changed |
+|---|---|---|
 | L17 | Tests were written first inside each task, but nobody could see all the test cases before the code. A test found while building made the test count differ from the plan, which counted as a failure | Section 9 of the design is a list of test cases with `TC-` IDs (the user's decision, 2026-12-25: a part of design, not a command of its own). The plan puts each in a task, implement builds the tests from them and may add cases in `testcases.md`, never weaken one without a ruling, and verify gives each a result in the PR body |

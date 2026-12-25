@@ -112,7 +112,8 @@ would see, store or be refused`.
   happens to each and why. The Steps say the same in more words, and what the suite count is
   afterwards. **Tests after** is the whole-suite count expected once the task is done: the count of the
   task before (for the first task, the `Test baseline:` number), plus the tests this task adds, minus
-  those it deletes or skips. Each test or case the Steps name counts one. With no numeric baseline,
+  those it deletes or skips. Each test that the runner counts is one (a data row, when the runner
+  counts it); a `TC-` ID is not a test. With no numeric baseline,
   `unknown: <reason>`. A task that adds, deletes or skips tests has a check row whose `Passes when`
   includes that count as `<n> tests`.
 - **Commit** is a subject in the repository's style (1.2), in your own words for the task and, when the
@@ -192,7 +193,7 @@ The texts show the shape and are not rules; the shape checks of 3.1 (check 4) pa
 
 Steps:
 
-1. Write `OrderNoteTest` (3 tests): a note of 500 characters is saved; a note of 501 answers 422 and saves nothing; an order with no note still saves. Run it: it fails, because the column does not exist.
+1. Write `OrderNoteTest` (3 tests): a note of 500 characters is saved (TC-001); a note of 501 answers 422 and saves nothing (TC-002); an order with no note still saves (TC-003). Run it: it fails, because the column does not exist.
 2. Add the migration (a nullable `note` text column) and the rule `note` (`nullable|string|max:500`) to `OrderRequest`.
 3. Run the test again: it passes. Run the three existing tests of the create form, the edit form and the import command.
 
@@ -200,7 +201,7 @@ Checks:
 
 | Check | Run | Passes when | Runnable here |
 |---|---|---|---|
-| a note of 501 characters is refused (T-002) | `php artisan test --filter=OrderNoteTest` | exit 0, 3 passed | confirmed: the same runner passed on OrderTest (12 passed), 2026-12-21 |
+| the limit of the note (TC-001, TC-002, TC-003; T-002) | `php artisan test --filter=OrderNoteTest` | exit 0, 3 passed | confirmed: the same runner passed on OrderTest (12 passed), 2026-12-21 |
 | the three other users of OrderRequest still pass | `php artisan test --filter='OrderCreateTest\|OrderEditTest\|ImportOrdersTest'` | exit 0, 9 passed | confirmed: ran it, 9 passed, 2026-12-21 |
 | no test was lost (212 before, 3 new) | `php artisan test` | exit 0, 215 tests | confirmed: the same command on the current code, 212 tests, 2026-12-21 |
 
@@ -221,7 +222,7 @@ Checks:
 
 Steps:
 
-1. Write `OrderListNoteTest` (1 test): an order with a note of 100 characters shows its first 80 characters and an ellipsis; run it: it fails, because the view shows no note.
+1. Write `OrderListNoteTest` (1 test): an order with a note of 100 characters shows its first 80 characters and an ellipsis (TC-004); run it: it fails, because the view shows no note.
 2. Show the note under the order number, cut at 80 characters with an ellipsis (PL-001), and nothing when the note is empty.
 3. Run the test again: it passes. Open the list as a staff user: an order without a note shows no empty line.
 
@@ -229,8 +230,8 @@ Checks:
 
 | Check | Run | Passes when | Runnable here |
 |---|---|---|---|
-| the list cuts a long note (PL-001) | `php artisan test --filter=OrderListNoteTest` | exit 0, 1 passed | confirmed: the same runner passed on OrderTest (12 passed), 2026-12-21 |
-| the list shows the note, and no empty line (T-003, T-004) | in the browser tool, signed in as the seeded staff user, open `/orders` | the order with a note shows it; the order without one shows nothing under its number | cannot run here: the database has no seeded staff user; run `php artisan db:seed --class=StaffSeeder` on the local database first |
+| the list cuts a long note (TC-004; PL-001) | `php artisan test --filter=OrderListNoteTest` | exit 0, 1 passed | confirmed: the same runner passed on OrderTest (12 passed), 2026-12-21 |
+| the list shows the note, and no empty line (TC-005, TC-006; T-003, T-004) | in the browser tool, signed in as the seeded staff user, open `/orders` | the order with a note shows it; the order without one shows nothing under its number | cannot run here: the database has no seeded staff user; run `php artisan db:seed --class=StaffSeeder` on the local database first |
 | no test was lost (215 before, 1 new) | `php artisan test` | exit 0, 216 tests | confirmed: the same command on the current code, 212 tests, 2026-12-21 |
 
 ### Task 3: Update docs/api/openapi.yaml

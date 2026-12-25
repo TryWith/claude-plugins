@@ -68,11 +68,13 @@ Do all of these, and write down what you ran and what it printed. A check you di
 2. The rows. For each `T-` row in the asks file, find the code that makes it true and the test tied to it (the Checks table names
    the row in its first cell), read both, and run the test. Mark the row `met`, `not met` or `not checked: <reason>`. Compare each
    size, colour and text in the Figma file with the code that sets it: `matches`, `differs: <code value> vs <Figma value>` or
-   `cannot tell: <why>`. For each case under `## Test cases`, and each row of testcases.md that this task added: the test shows its
-   `Done when`, not less. A case with no such test (and not `cannot run here:`), or one changed with no ruling, is must-fix.
+   `cannot tell: <why>`. For each case under `## Test cases` (if the asks file has it), and each row of testcases.md
+   that this task added and that is not withdrawn: when it is checked by a test, that test shows its `Done when`, not less; any other
+   case: its Checks row ran and shows it. One that falls short (and is not `cannot run here:`), or was changed with no ruling, is must-fix.
 3. The checks. Run every row of the task's Checks table marked `confirmed:`, as written, at this commit, and the check of every use
    in the task's Check scope. Do not run or work around a row marked `cannot run here:`; report it as not run, with its reason.
-   Write each command and its result (exit code, counts).
+   A test count in `Passes when` goes up by the `Tests` of the testcases.md rows whose tests that
+   command runs. Write each command and its result (exit code, counts).
 4. Outside the diff. For each row, open the code it depends on that the diff does not show: the other side of an interface, the
    validation or permission near it, the other states of the same screen, the configuration. For every function, component, route,
    config key, column or message key that the diff changed, renamed or deleted, search the whole repository for its uses (fixed

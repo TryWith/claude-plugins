@@ -33,7 +33,7 @@ heading, digits only.
 3. `## Decisions`: for the IDs on the task's `Decisions:` line, each `D-` row of the design's section 10, each `P-`
    row of the provisional table of its section 11, each `PL-` row of the plan's Plan decisions. `none` when it says
    `none`.
-4. `## Test cases`: each row of the design's section 9 whose `TC-` ID the task's Steps or Checks name. `none` when they name none.
+4. `## Test cases`: each row of the design's section 9 whose `TC-` ID the task's Steps or Checks name. Leave the heading out when they name none.
 
 It holds nothing else, so that a change in the plan, and only that, shows as a difference in it (1.6). Write it as
 `task-<n>-asks.md`; on a reconcile write `task-<n>-asks.new.md` and leave the old one in place until the task is
@@ -162,7 +162,7 @@ Rules.
 
 Do the task in this order.
 1. Tests first. Before any change to the code, write the tests that the task's Steps name and run them. What each shows is the
-   `Done when` of its case under `## Test cases` in the asks file; put the `TC-` ID in the test's name or a comment beside it. Each must fail for
+   `Done when` of its case under `## Test cases` in the asks file, if it is there; put the `TC-` ID in the test's name or a comment beside it. Each must fail for
    the reason the Steps give (a missing column, a missing rule), not for a typo or an import error; make a test that
    passes stronger until it fails. Write into <run>/tasks/task-<n>-record.md, under the heading `## Fails before the
    change`: the command, `git rev-parse HEAD`, and the lines of output that show the failure. Only when no test can fail

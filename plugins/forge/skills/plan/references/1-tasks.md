@@ -214,7 +214,7 @@ tasks that touch a changed row.
    sections 3 to 11 the diff touches. If it says `uncommitted`, or the SHA is not in the history,
    treat every row as changed and say so in the report.
 3. **Find the tasks.** Search the plan for each changed ID (the Grep tool, over the `Trace rows:`,
-   `Decisions:` and `Design rows:` lines), and add the tasks that `Take from` a task you rebuild when
+   `Decisions:` and `Design rows:` lines, and for a changed `TC-` ID the Steps and Checks), and add the tasks that `Take from` a task you rebuild when
    a name it uses changed. Rebuild those; leave every other task exactly as it is.
 4. **A task that no longer applies** (its rows are withdrawn or went out of scope) keeps its heading,
    with `(withdrawn: <reason>)` at the end, and loses every other line. A new task takes the next

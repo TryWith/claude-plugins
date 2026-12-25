@@ -233,7 +233,8 @@ statement that can fail. One row for each case.
 - every `D-` decision that is `not in trace`; for a defect, the reproduction (it fails before the change).
 
 - **Case**: the bare ID. IDs are never reused, also not one that `<run>/testcases.md` has (the cases `/forge:implement` added;
-  they stay in that file). On an update, a case that no longer holds stays, its `Done when` starting `withdrawn: <reason>`.
+  they stay in that file). On an update, a case that no longer holds stays, its `Done when` starting `withdrawn: <reason>`. A
+  case that a row of `<run>/rulings.md` changed is withdrawn too, and written again under a new ID with what holds now.
 - **Steps**: the starting data and the action, with real values. **Done when**: the result a person or a test can see, with the
   exact value, text or status code, never "works".
 - **Trace rows**: the `T-` IDs the case shows; for a decision that is `not in trace`, its `D-` ID.
@@ -330,7 +331,7 @@ Run these, and say in the report that you ran them:
    sed -n '/^## 9\. /,/^## 10\. /p' "$DOC" | grep -oE '^\| TC-[0-9]{3,} ' | sort | uniq -d
    ```
 
-5. **Every cell is filled. Sections 4, 5, 6 and 9 have no blank cell and no "same as above"; a cell that does not apply says
+5. **Every cell is filled.** Sections 4, 5, 6 and 9 have no blank cell and no "same as above"; a cell that does not apply says
    `not applicable: <reason>`.
 6. **Every `path:line` and every path named as existing was opened** in this session; every file to be created says `(new)`.
 7. **Every limit in section 6 has a source**, and every `D-` limit has a Basis. Every `D-` row that picks a UI component names the

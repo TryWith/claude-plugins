@@ -26,7 +26,7 @@ What each gives:
 | Plan, Global Constraints | the commands that every commit must keep passing (each with `confirmed:` or `cannot run here:`), and the `Test baseline:` line |
 | Plan, tasks not withdrawn | each task's `Trace rows`, `Decisions`, `Check scope`, `Tests changed`, `Tests after`, and its Checks table (`Check`, `Run`, `Passes when`, `Runnable here`) |
 | Plan, Plan decisions | the `PL-` rows |
-| Design, section 9, and `<run>/testcases.md` (the cases added while building) | the test cases that are not withdrawn (`Case`, `Steps`, `Done when`, `Trace rows`, `Checked by`, `Environment`): what to check, how, and where. A row of `<run>/rulings.md` that names a `TC-` ID says what that case expects now. No `Case` column (an older design): no `case` rows |
+| Design, section 9, and `<run>/testcases.md` (the cases added while building) | the test cases that are not withdrawn (`Case`, `Steps`, `Done when`, `Trace rows`, `Checked by`, `Environment`): what to check, how, and where. A row of `<run>/rulings.md` that names a `TC-` ID says what that case expects now. No `Case` column (an older design): no `case` rows for the design; those of `testcases.md` still get theirs |
 | Design, sections 4 to 6 | the states, the limits and the error responses to try (an input's limit and one value over it; each response) |
 | Design, section 10 | the Decisions whose `Trace rows` cell is `not in trace` |
 | Design, section 11 | which trace rows are `out of scope: ...` (not checked here; already on the gate list) and the `Withdrawn in the trace:` line |
@@ -128,7 +128,8 @@ to the end: a failure does not stop the others.
 
 - Try a check marked `cannot run here:` in the plan again with what is here now. Only if it still
   cannot run is it `unverified`, with the plan's reason and the preparation that is missing.
-- Run a `confirmed:` check as the plan wrote it. The commands that run the project use the
+- Run a `confirmed:` check as the plan wrote it; a test count in its `Passes when` goes up by the `Tests` of the
+  `testcases.md` rows whose tests it runs. The commands that run the project use the
   environment of `environment.md`.
 - Give a long command a time limit that you state (for example ten minutes). One that hits
   it is `unverified`, with the reason `timed out after <time>`; stop the program by the id of the task

@@ -65,8 +65,9 @@ Do all of these, and write down what you ran and what it printed.
    `out of scope` in the design's section 11): find the code on this branch that makes it
    true and the test for it, read both, and run the test. Mark it `met`, `not met` or
    `not checked: <reason>`. A row that several tasks build in layers is checked whole.
-   Every test case of the design's section 9 that is not withdrawn and is checked by a test, and
-   every row of testcases.md, has a test that shows its `Done when`; one without is must-fix.
+   Every test case of the design's section 9 and of testcases.md that is checked by a test, is
+   not withdrawn and is not `cannot run here:` has a test that shows its `Done when` (as changed
+   by a ruling that names its `TC-` ID); one without is must-fix.
 2. Seams. For each name, column, message or flag that one task hands to another, check that
    the later task uses it as it is spelled. Check the order risks in Review Focus (a
    migration before the code that uses it, a flag that starts off, a step that cannot be
@@ -90,7 +91,7 @@ Do all of these, and write down what you ran and what it printed.
 8. The minor findings in `minor.md`: for each, say whether it still applies and whether a
    fix is cheap and safe. Do not carry a finding forward without an answer.
 9. Rulings and the ledger. A ruling that contradicts the design, the trace or a `D-`, `P-`
-   or `PL-` row; a ruling that changes what a user sees, what is stored or what is refused
+   or `PL-` row (not one that changes a test case and has its `[decide]` line); a ruling that changes what a user sees, what is stored or what is refused
    and has no `[decide]` line in `gate.md`; a data or container change in a task report
    that has no row in `ledger.md`, or a row with no original value.
 10. Look once for how you are wrong. Re-read your own `met` marks and take the three you

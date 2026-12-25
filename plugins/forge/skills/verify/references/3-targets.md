@@ -11,7 +11,7 @@ out for being "the same as another row".
 
 - A **screen row** is a place in an app that a person looks at: a web page, a native screen.
 - A **test case on a screen** (kind `case`) is tried with its trace row, on each of that row's targets, by
-  its own `Steps`, with a capture of its own. It passes only when its `Done when` was seen on each.
+  its own `Steps`, with a capture of its own, `<TC- ID>-<target>.png`. It passes only when its `Done when` was seen on each.
 - An **automated row** has no screen (an interface, a job, a command). Its target is
   `automated`; its entry in `screens` is the result of the check that design section 9 names in
   `Checked by`, which ran in 2.4. A row that no check covers is `unverified`, with the reason `no
