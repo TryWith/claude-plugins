@@ -118,6 +118,7 @@ and `answers.md`, writes `stage` when `active` exists (Step 0), adds to `gate.md
 |---|---|
 | `progress.md` | where each task stands (layout below); this skill resumes from it |
 | `rulings.md` | what was decided on the way (layout below) |
+| `testcases.md` | the test cases added while building (layout below); verify and develop read it |
 | `ledger.md` | what was done to data and containers (layout below); verify and develop add rows in the same columns |
 | `tasks/` | scratch: briefs, records, reports, diffs, findings, the final review's files. `/forge:retro` reads these, so keep the names and literals as written: `task-<n>-findings-<k>.md` and `final-findings.md` (one heading to a finding), `task-<n>-sendbacks.md` (the lines `send-back: <what was missing>` and `re-send: <why>`), `lessons.md` (the lines `- Task <n>: ...`) and `minor.md` (the heading `Task <n>`, then `[minor]` lines) |
 | `environment.md` | how to run the checks here and what is running (`references/1-setup.md`, 1.5) |
@@ -219,6 +220,18 @@ IDs are `R-` and at least three digits, never reused. **Task** is `Task <n>`, `s
 that changes what a user sees, what is stored or what is refused also has a `[decide]` line (`implement: R-<n>`).
 `/forge:develop` (the gate) and retro read the table. A missing file means no rulings: write the first one
 together with the heading and the header rows.
+
+### `testcases.md`
+
+```
+# Test cases added while building
+
+| Case | Steps | Done when | Trace rows | Checked by | Environment | Tests | Added by | Why |
+|---|---|---|---|---|---|---|---|---|
+```
+
+The columns of the design's section 9, then how many tests the suite gained, `Task <n>` or `final review`, and the reason. IDs
+go on after the highest `TC-` of section 9 and this file. No file means none.
 
 ### `ledger.md`
 

@@ -1,6 +1,6 @@
 ---
 name: design
-description: Turn a trace table into a design document. Decides only what the trace leaves open, says where and how every piece of state persists, tabulates the combinations of data states, lists the input limits and error responses, and maps every trace row to the part of the design that handles it. Reviews the document with forge:review-design and commits it. Second step of the forge develop chain; also runs on its own.
+description: Turn a trace table into a design document. Decides only what the trace leaves open, says where and how every piece of state persists, tabulates the combinations of data states, lists the input limits and error responses, writes the test cases before any code, and maps every trace row to the part of the design that handles it. Reviews the document with forge:review-design and commits it. Second step of the forge develop chain; also runs on its own.
 argument-hint: "[<issue number or URL>]"
 ---
 
@@ -18,8 +18,8 @@ Second step of `/forge:develop`; works the same when called alone.
 ## Why the document is shaped like this
 
 Each section prevents one failure: a piece of state whose store, lifetime or readers nobody wrote down; two
-data states whose combination nobody described; an input with no limit and no stated refusal; a trace row
-quietly left out; a choice made on a hunch and presented as settled.
+data states whose combination nobody described; an input with no limit and no stated refusal; a test written to fit
+the code, because nobody said first what it must show; a trace row quietly left out; a choice made on a hunch and presented as settled.
 
 ## Rules (apply to every step)
 
@@ -62,7 +62,7 @@ quietly left out; a choice made on a hunch and presented as settled.
     after you looked at it yourself.
   - A tool is missing, or you cannot run something: write the item as unverified with the reason and what
     preparation is missing. Never skip it and never fill it in.
-  - Look once for a way you are wrong before you finish (`references/2-document.md`, 2.4, item 8).
+  - Look once for a way you are wrong before you finish (`references/2-document.md`, 2.4, item 9).
   - When you give a number, say what you counted and how.
 - **Ask, change course and report plainly.** When you ask the user to choose,
   describe each option by what it does and what it gives up, not by a letter or a

@@ -123,7 +123,7 @@ language. This skill writes:
 | `gate-report.md` | the full gate report (`references/2-gate.md`, 2.2); written again for each gate | the person |
 | `develop/` | scratch: `log.md`, `gate-questions.md`, the lists of the write-backs | this skill |
 
-It reads, and never writes: `trace.md`, `cause.md`, `progress.md`, `rulings.md`, `ledger.md`, `environment.md`,
+It reads, and never writes: `trace.md`, `cause.md`, `progress.md`, `rulings.md`, `ledger.md`, `testcases.md`, `environment.md`,
 `local-docs.md` (written here only when the person asks at the gate for the design and the plan to
 leave the PR, 2.4), `evidence/` (and `evidence/latest`, `evidence/<sha>/result.json`), `watch/`,
 `finalize/`, `retro.md`.

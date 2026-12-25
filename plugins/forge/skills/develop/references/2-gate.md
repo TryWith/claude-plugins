@@ -53,6 +53,8 @@ conversation's language; tags, IDs and file names stay as written.
    jq -r '((.checks // [])[] | select(.result != "pass") | "check \(.name): \(.result): \(.reason)"), ((.screens // [])[] | select(.result != "pass") | "screen \(.id) on \(.target): \(.result): \(.reason)"), ((.limits // [])[] | "limit: \(.)")' '<run>/evidence/<sha>/result.json'
    ```
 
+   Say how many test cases the design had, how many were added while building (`<run>/testcases.md`, when it exists: name
+   each in a few words, with its reason), and how many of both passed.
 3. **The screens, compared with Figma.** The captures (`<run>/evidence/<sha>/screens/`) and the comparison
    table `<run>/evidence/<sha>/figma.md` (one row for each component, with its Figma link and its
    `Result`). Open with the Read tool the images of every `fail` row and every Figma difference, so that the

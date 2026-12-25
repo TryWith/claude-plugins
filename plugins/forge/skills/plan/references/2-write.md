@@ -119,15 +119,15 @@ would see, store or be refused`.
   repository's subjects have it, `(#<n>)` with digits only. Conventional Commits gets the type that
   fits the task (`feat`, `fix`, `test`, `docs`, `refactor`), never `feat:` by habit; any other
   repository gets no prefix. `/forge:implement` adds an attribution line if one is required.
-- **Steps** are numbered, each one action with its result. Test first: say what the test asserts (the
+- **Steps** are numbered, each one action with its result. Test first: name the `TC-` cases the test shows and what it asserts (the
   input, and the expected output, state, status code or message key, with the values of sections 5 and
   6), run it, and say how it fails before the change (`/forge:implement` checks that it can fail). Then
   the change, described by what each file gains. Then run the test again, and the checks of the check
   scope.
 - **Checks**: one row for each thing the task must show, with the IDs it answers in the first cell, the
   command or steps in `Run`, the result in `Passes when` (with a count when it runs tests), and what
-  1.5 found in `Runnable here`. A `|` inside a cell is written `\|`. Every row of section 9 whose Trace
-  rows the task carries becomes a row here, with its `Environment` in `Run`, and its `Done when` not
+  1.5 found in `Runnable here`. A `|` inside a cell is written `\|`. Every test case of section 9 whose Trace
+  rows the task carries is in a row here, by its `TC-` ID in the first cell (cases that one command shows may share a row), with its `Environment` in `Run`, and its `Done when` not
   weakened. Every use in the task's check scope has a row (1.4).
 
 **How to write a step.** Everything an implementer needs is in the task:

@@ -12,7 +12,7 @@ every finding fixed and checked, or on `gate.md`; a report. Read this file when 
    must keep passing, and the suite command of its `Test baseline:` line. A command marked `cannot run here:` is not run; it already has
    its `[unverified]` line. Write the command, the result, the count, the time (from `date`) and `git rev-parse HEAD` to
    `<run>/tasks/final-checks.md`. Compare the count with `Tests after:` of the last task that was not withdrawn, and with the `Test
-   baseline:` count plus what the tasks add and remove. A count that does not agree goes to the reviewer as a place to look, and, if
+   baseline:` count plus what the tasks add and remove, each plus the `Tests` column of `<run>/testcases.md`, added up. A count that does not agree goes to the reviewer as a place to look, and, if
    nothing explains it, becomes a finding.
 3. **The branch's base** is the commit where it left the default branch (the name that 1.3 of `references/1-setup.md` found, only the
    characters `A-Za-z0-9._/-`; with no `origin` remote use the local branch of that name):
@@ -49,7 +49,7 @@ change no code, no test and no plan, and you write no file except your report,
 <run>/tasks/final-review.md. You do run commands.
 
 Read first: <run>/tasks/final.diff, <run>/tasks/final-checks.md, the plan, the design,
-<run>/trace.md, <run>/answers.md (if present), <run>/progress.md, <run>/rulings.md,
+<run>/trace.md, <run>/answers.md and <run>/testcases.md (if present), <run>/progress.md, <run>/rulings.md,
 <run>/ledger.md, <run>/gate.md, <run>/tasks/minor.md, <run>/tasks/lessons.md, and in
 <run>/tasks/ the briefs, reports, records and task reviews. Places to look hardest:
 <places>.
@@ -65,6 +65,8 @@ Do all of these, and write down what you ran and what it printed.
    `out of scope` in the design's section 11): find the code on this branch that makes it
    true and the test for it, read both, and run the test. Mark it `met`, `not met` or
    `not checked: <reason>`. A row that several tasks build in layers is checked whole.
+   Every test case of the design's section 9 that is not withdrawn and is checked by a test, and
+   every row of testcases.md, has a test that shows its `Done when`; one without is must-fix.
 2. Seams. For each name, column, message or flag that one task hands to another, check that
    the later task uses it as it is spelled. Check the order risks in Review Focus (a
    migration before the code that uses it, a flag that starts off, a step that cannot be
@@ -75,7 +77,7 @@ Do all of these, and write down what you ran and what it printed.
    covers: check it, and report it.
 4. The suite. Run the whole suite and every repository check in Global Constraints yourself,
    at this commit, and compare the count with `Test baseline:` and with the last `Tests
-   after:`. A test that is gone and that no `Tests changed:` line lists is must-fix.
+   after:` (plus the `Tests` column of testcases.md, added up). A test that is gone and that no `Tests changed:` line lists is must-fix.
 5. Global Constraints, as they stand now, on the branch as a whole (a rebuilt plan may have
    changed a line that earlier tasks were not built under).
 6. Records. For each task that made a commit, the record shows that its tests failed before
@@ -160,6 +162,7 @@ report's path only:
      line, the wave, what is still open and where it is recorded);
    - checks and tests: the baseline, the final count, whether they agree with the plan's `Tests after:`, how many checks ran and how many could
      not run here, with the `[unverified]` lines;
+   - test cases: how many the design has, how many were added while building and why, and which were changed by a ruling;
    - how many rulings, and which ones changed behaviour; how many ledger rows by `Change`, what is still running (containers, databases) and
      that nothing was restored: `/forge:develop` asks the person at the gate;
    - answers read from `answers.md`, if it existed, and what they changed;

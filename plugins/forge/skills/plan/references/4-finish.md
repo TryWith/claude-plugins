@@ -109,6 +109,7 @@ commit. To commit it:
      commit (the short SHA from `git rev-parse --short HEAD`), or why there is none;
    - coverage: the in-scope `T-` IDs of section 11, how many are on a `Trace rows:` line, how many are out of
      scope, which are withdrawn, and the decisions that no trace row carries with their tasks;
+   - test cases: how many of section 9 (not withdrawn), and that each is in a check of a task;
    - tasks: how many; document tasks against `to update:` lines; how many rebuilt and why, how many withdrawn;
    - shared parts: how many tasks have a check scope other than `none`, and how many uses in all;
    - documents: names searched for, hits, tasks they added, hits that stayed true and why;

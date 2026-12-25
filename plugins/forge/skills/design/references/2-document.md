@@ -80,7 +80,7 @@ How long each section is:
 | 1, 2 | the goal in a sentence or two; the chosen way and one that lost, in a few lines | goal, in scope, out of scope with reasons; two or three approaches, each with what it changes and what it costs |
 | 3 | the list of changes with their files | by surface, in the order of the Trace table |
 | 4 to 8 | as short as the facts; a table of a few rows or one line | full tables |
-| 9 | the criteria and how each is checked, in a few lines | per group of rows, with the environment |
+| 9 | every test case, one short row each | the same, grouped by surface |
 | 10 | the `D-` rows and the assumptions | the same |
 | 11 | every row, always | every row, always |
 
@@ -99,7 +99,7 @@ document's language. The skills named find each by this spelling and by nothing 
 | `(new)` after a file to be created, in section 3 | plan; review-design (does not check it as an existing file) |
 | Sections 3 to 7: the table columns written in 2.3; in section 7 the markers `not in trace` and `not covered` | plan (a task or a test for each row); verify (the states and limits to try); finalize (the impact range of section 7); review-design (sections 5, 6 and 7) |
 | In section 8, the label `Documents and API definitions to update:` (always present), and under it either lines `to update: <path>: <what becomes untrue>` or the one line `not applicable: <reason>` | plan (each `to update:` line becomes a task); finalize; review-design |
-| Section 9: the table columns written in 2.3 | plan (the checks of its tasks); verify (what to check, how, and where) |
+| Section 9: the table columns written in 2.3; IDs `TC-` and at least three digits (`TC-001`), alone in the `Case` cell; `Done when` starting `withdrawn: ` | plan (every case ends in a check of a task); implement (what its tests must show); verify (one result for each case) |
 | Section 10: the Decisions columns (1.6 of `references/1-questions.md`); IDs `D-` and at least three digits (`D-001`); Basis starting `user decision <YYYY-MM-DD>` or `withdrawn`; Trace rows `not in trace` | finalize; plan; verify (checks a decision `not in trace` on its own) |
 | Section 11, columns `Trace ID` (only the bare ID, `T-001`, nothing else in the cell), `Handled in`, `Notes`; Handled in `§<number> <item>` or `out of scope: <reason>`; the line starting `Withdrawn in the trace:` | plan (every ID must end in a task); verify (does not check `out of scope` rows); finalize; review-design |
 | Section 11, the provisional table, columns `Provisional ID` (only the bare ID, `P-001`, nothing else in the cell), `Adopted as` (the decision itself), `Handled in`, `Notes` (empty, `clashes with <ID>`, or `user decision <YYYY-MM-DD>`) | finalize; verify |
@@ -215,11 +215,28 @@ Documents and API definitions to update:
 
 If there is none, the label stays, with one line under it, `- not applicable: <reason>`, with what you searched.
 
-**9. How it will be checked.** What "done" means, as statements that can fail.
+**9. How it will be checked.** The test cases, written before any code: the tests are built from them, so each is a
+statement that can fail. One row for each case.
 
-| Done when | Trace rows | Checked by | Environment |
-|---|---|---|---|
+| Case | Steps | Done when | Trace rows | Checked by | Environment |
+|---|---|---|---|---|---|
+| TC-001 | open the order list with an order whose note has 81 characters | the first 80 characters and an ellipsis show | T-003 | integration test | a staff user |
 
+(The row is an example of the shape.) Write a case for each of these, and no second case for what one already shows:
+
+- every `T-` row in scope: what it does when all is well, and each other state it names (empty, loading, failed);
+- every cell of section 5 that is not `not applicable`;
+- every input of section 6: a value at the limit, one just past it, a missing one when it is required; and every row of its
+  second table that is not `not applicable`;
+- every permission: a role that may, and one that may not;
+- every state of section 4 whose lifetime or scope a user can notice (after a reload, for another user);
+- every `D-` decision that is `not in trace`; for a defect, the reproduction (it fails before the change).
+
+- **Case**: the bare ID. IDs are never reused, also not one that `<run>/testcases.md` has (the cases `/forge:implement` added;
+  they stay in that file). On an update, a case that no longer holds stays, its `Done when` starting `withdrawn: <reason>`.
+- **Steps**: the starting data and the action, with real values. **Done when**: the result a person or a test can see, with the
+  exact value, text or status code, never "works".
+- **Trace rows**: the `T-` IDs the case shows; for a decision that is `not in trace`, its `D-` ID.
 - **Checked by**: a unit or integration test, a browser check, a comparison with the Figma frame, a simulator or device run, a
   read of the code. Name one that you have confirmed can be run here, or say it cannot.
 - **Environment**: where the check must run when the behaviour depends on it (the browser the problem was seen in, a role, a
@@ -301,18 +318,30 @@ Run these, and say in the report that you ran them:
 
 3. **Every `D-` ID in the document is a row of the Decisions table, and the other way round; every row whose Basis does not start with
    `user decision` or `withdrawn` has its `[decide]` line** in `gate.md` (`design: Decisions D-<number>`). Count both sides.
-4. **Every cell is filled.** Sections 4, 5, 6 and 9 have no blank cell and no "same as above"; a cell that does not apply says
+4. **Every row in scope has a test case, and no case ID is used twice.** The first command prints the `T-` IDs with no case, the
+   second the repeated IDs; both must print nothing. Then go through the list of section 9 (2.3) by reading, and say how many
+   cells of section 5, inputs and responses of section 6 you compared with cases.
+
+   ```bash
+   DOC='docs/forge/specs/<date>-<topic>-design.md'
+   comm -23 \
+     <(sed -n '/^## 11\. Trace coverage/,$p' "$DOC" | grep -E '^\| T-[0-9]{3,} ' | grep -vE '^\| T-[0-9]+ +\| +out of scope:' | cut -d'|' -f2 | tr -d ' ' | sort -u) \
+     <(sed -n '/^## 9\. /,/^## 10\. /p' "$DOC" | grep -E '^\| TC-[0-9]{3,} ' | grep -vF '| withdrawn: ' | grep -oE '\bT-[0-9]{3,}' | sort -u)
+   sed -n '/^## 9\. /,/^## 10\. /p' "$DOC" | grep -oE '^\| TC-[0-9]{3,} ' | sort | uniq -d
+   ```
+
+5. **Every cell is filled. Sections 4, 5, 6 and 9 have no blank cell and no "same as above"; a cell that does not apply says
    `not applicable: <reason>`.
-5. **Every `path:line` and every path named as existing was opened** in this session; every file to be created says `(new)`.
-6. **Every limit in section 6 has a source**, and every `D-` limit has a Basis. Every `D-` row that picks a UI component names the
+6. **Every `path:line` and every path named as existing was opened** in this session; every file to be created says `(new)`.
+7. **Every limit in section 6 has a source**, and every `D-` limit has a Basis. Every `D-` row that picks a UI component names the
    component rule in its Basis, or says `no component rule found` (1.4 of `references/1-questions.md`).
-7. **The documents item of section 8 is not empty**: at least one `to update:` line, or `not applicable: <reason>` with what you
+8. **The documents item of section 8 is not empty**: at least one `to update:` line, or `not applicable: <reason>` with what you
    searched. Every row of Sources found in the repository of the kinds in section 8 is on the list, or was checked and is still true
    (say which, in the report).
-8. **Try to prove yourself wrong, once.** Re-read the source of three rows and confirm that the design says what the source says. Pick
+9. **Try to prove yourself wrong, once.** Re-read the source of three rows and confirm that the design says what the source says. Pick
    two cells of section 5 marked `not applicable` and search the code and the trace for evidence that the combination can occur. Run the
    search of one shared component of section 7 again and compare the count. If any of these turns something up, fix the document, then
-   run 1 to 7 again.
+   run 1 to 8 again.
 
 ## 2.5 Review it (Step 6)
 
@@ -428,6 +457,8 @@ goes with the worktree. It needs no `gate.md` line.
    - trace coverage: the non-withdrawn `T-` IDs of the trace against the rows of section 11 (2.4), how many are `out of scope`, and which
      IDs are withdrawn;
    - `D-` rows: how many by you, how many by the user, and, in the chain, that each has its `[decide]` line;
+   - the test cases of section 9: how many, by what they show (usual, state, limit, response, permission) and by `Checked by`, and the `T-`
+     rows that have only one. Alone, show the table itself, so that the person can correct a case before any code is written;
    - the tables: rows in section 4, the data-state tables in section 5, inputs in section 6, and the `to update:` lines of section 8 (or why
      there are none);
    - answers applied from `answers.md`, if the file existed: how many lines (the `PL-` lines you skipped are named, not counted), and any

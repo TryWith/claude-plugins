@@ -195,8 +195,15 @@ By reading, because no script can match free text:
 
    For each entry (and each cell of section 5 that is not `not applicable`), find the task whose
    `Design rows:` names it and the check that exercises it. Say how many you listed and matched.
-9. **Every row of section 9 is a check** in the task that carries its Trace rows, with its
-   `Environment`, and its `Done when` not weakened.
+9. **Every test case of section 9 is a check** in the task that carries its Trace rows, with its
+   `Environment`, and its `Done when` not weakened. Each ID this prints is a case with no check, or
+   (indented) one that the design does not have:
+
+   ```bash
+   comm -3 \
+     <(sed -n '/^## 9\. /,/^## 10\. /p' 'docs/forge/specs/<date>-<topic>-design.md' | grep -E '^\| TC-[0-9]{3,} ' | grep -vF '| withdrawn: ' | cut -d'|' -f2 | tr -d ' ' | sort -u) \
+     <(sed -n '/^## Tasks$/,$p' 'docs/forge/plans/<date>-<topic>.md' | grep -E '^\| ' | cut -d'|' -f2 | grep -oE 'TC-[0-9]{3,}' | sort -u)
+   ```
 10. **Every name a task takes** stands on the `Hands to the next task:` line of the task it is taken
     from, spelled the same.
 11. **Every `Check scope:` line has its search**, and a check row for each use.
