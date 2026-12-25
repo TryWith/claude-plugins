@@ -133,7 +133,7 @@ Do all of these, and write down what you ran and what it printed. A check you di
 
 A finding is `must-fix` when: a row is not met or not checked; a check fails; a count is off; a record is missing or does not show what
 it must; a new test or a guard's test does not fail where it must when you run it; a use of a changed part breaks; a test was lost
-without being listed; a file is outside the list with no ruling; a `P-` value was changed; or the change has a defect. Everything else
+against check 6; a file is outside the list with no ruling; a `P-` value was changed; or the change has a defect. Everything else
 you would change is `minor`. Do not call taste must-fix, and do not drop a difference because it looks out of scope: list it under `Out
 of scope finds`.
 
@@ -145,7 +145,7 @@ Write the report with exactly these lines, and answer me with the Verdict line a
   Checks I ran: a table with the columns Check, Command, Result
   Checks I did not run: none, or `<row>: <why>`
   Uses beyond the check scope: none, or `<name>: <hits not in the scope>: <how I checked them>: <result>`
-  Tests: whole suite <n> tests; Tests after <m>; equal: yes | no; tests removed or weakened and not listed: none | <list>
+  Tests: whole suite <n> tests; Tests after <m>; equal: yes | no; tests removed or weakened, not listed and not of a withdrawn case: none | <list>
   Files outside the list: none, or `<path>: ruling present: yes | no`
   Records: fails before: reproduced (command, result) | no test can fail: reason accepted | reason rejected: <why> | no test files in the diff | not reproduced: <why> | missing | inadequate: <why>; guards: <each guard: reproduced (command, result) | not reproduced: <why> | missing | inadequate: <why>>; worktrees removed and `git worktree list` as before: yes | no: <which>
   Findings: one line for each: `[must-fix] <row or location> — <what is wrong, with the command or lines that show it> — <what to change>`, or `[minor] ...`

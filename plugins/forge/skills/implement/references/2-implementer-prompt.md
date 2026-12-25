@@ -283,8 +283,10 @@ third is needed, write a `[blocked]` line (`implement: Task <n>`: what is still 
      is refused).
    - `Things I did to data or containers`: a ledger row for each, with its original value.
    - `Cases added`: a row for each in `<run>/testcases.md` (`SKILL.md`), before the review; `Why`
-     starts with the viewpoint it was missing from (`Usual`, `States`, `Limits`, `Errors`, `Rights`, `Repeats`, `Reach`). In a fix round too; a case that is
-     already there gets no second row. What such a case expects and no source says is also a `Decisions I made`.
+     starts with the viewpoint it was missing from (`Usual`, `States`, `Limits`, `Errors`, `Rights`, `Repeats`, `Reach`). In a fix round too. More
+     tests for a case that is already in that file: no second row, its `Tests` goes up by the tests added. More tests for a case
+     of section 9 than the plan counted: a row of its own under a new ID, `Why` naming that case. What such a case expects and no source says is also a `Decisions I made`.
+   - A `withdrawn:` case whose test this commit deleted: set its `Tests` to 0, before the review.
    - A concern that a listed case is wrong: compare it with its source. Only when the source agrees with the concern does the case
      change: a ruling that names its `TC-` ID, what was expected, what is now and why, its `[decide]` line, and a message to the
      implementer. The design is not edited.

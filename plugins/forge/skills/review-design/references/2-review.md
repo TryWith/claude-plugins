@@ -268,12 +268,14 @@ Then read the cases and the table under `Viewpoints:` (`Usual`, `States`, `Limit
 - a `Done when` that cannot fail ("works", "is shown correctly") or that differs from what sections 3 to 6 say;
 - no `Viewpoints:` table, or a row in scope that is not in it.
 
-Do not ask for a second case that shows the same as one that is there. **All missing cases whose result the
-document already states are one finding**, a `Fix now` (several would change the same lines): *current text*
-the last row of the cases and each line of the viewpoint table that changes, each with its location;
-*proposed text* the same, with the new rows after the last one and their IDs in the lines. Give each new case
-an ID of its own, above the highest in section 9 and in `testcases.md` beside the trace file, when that is
-there. A missing case whose result nothing states is an `Ask` of its own.
+Do not ask for a second case that shows the same as one that is there. **Everything this check
+finds whose answer the document already states is one finding**, a `Fix now` (several would change the same
+lines): *current text* each row of the cases that changes, the last row when cases are added, and each line of
+the viewpoint table that changes, each once and with its location; *proposed text* the same, changed, with the
+new rows after the last one. Give each new case an ID of its own, above the highest in section 9 and in
+`testcases.md` beside the trace file, when that is there. What nothing states is an `Ask` of its own: its
+choices give the new row and the cell it goes in, and the rows it touches stay out of the `Fix now`; when that
+is the last row of the cases, the new rows of the `Fix now` go after the row before it.
 
 ### Direction
 

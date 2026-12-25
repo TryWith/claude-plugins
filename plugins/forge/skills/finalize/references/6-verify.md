@@ -56,8 +56,8 @@ Decide for each entry of `result.json` whose `result` is `fail`:
 | the cause was not found | call `/forge:debug --run '<run>'` with the failure in your own words, once for each entry. `Result: confirmed`: decide again by this table. Otherwise do not guess: verify's line has it. Go on, except for a CI check (below) |
 | the failure lies outside what this branch changed | verify's line has it. Go on, except for a CI check (below) |
 
-**Fixing.** Write the test that shows the failure first when a test can show it, then the fix. A new test is a row
-of `<run>/testcases.md` (columns and IDs: `/forge:implement`, `Added by` `finalize`, `Why` starting with its viewpoint: `Usual`, `States`, `Limits`, `Errors`, `Rights`, `Repeats` or `Reach`; with no file, first its header:
+**Fixing.** Write the test that shows the failure first when a test can show it, then the fix. A new test, when
+`<run>/progress.md` exists, is a row of `<run>/testcases.md` (columns and IDs: `/forge:implement`, `Added by` `finalize`, `Why` starting with its viewpoint: `Usual`, `States`, `Limits`, `Errors`, `Rights`, `Repeats` or `Reach`; with no file, first its header:
 `# Test cases added while building` and `| Case | Steps | Done when | Trace rows | Checked by | Environment | Tests | Added by | Why |`). Commit as the
 auto-fix loop of `references/5-security.md` (4.3) does, with the paths you created, changed or deleted for the
 fix. Do not use the snapshot blocks of 3.5 of `references/4-code-review.md`: their state files are gone, and the list would come out empty. No

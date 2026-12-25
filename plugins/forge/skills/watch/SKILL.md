@@ -136,6 +136,7 @@ turned into `-`. The names are fixed (other skills and the hooks read them):
 | `stage` | the skill that is working (one word) | writes `watch` only when `active` exists: at the start, and again after each `/forge:verify` run, which writes its own |
 | `trace.md` | `/forge:trace` | reads it when it is there, to judge whether a comment asks for what the Issue and the design settled otherwise |
 | `gate.md` | every skill | adds, and rewrites its own lines (format below) |
+| `testcases.md` | `/forge:implement` | adds rows (4.5) |
 | `environment.md` | `/forge:implement` | reads it when it is there, for the commands and the local targets |
 | `evidence/latest`, `evidence/<sha>/result.json` | `/forge:verify` | reads them for the evidence check (5.1) |
 | `watch/` | this skill | its state and scratch (below); `last-report.md` stays for the next call |
