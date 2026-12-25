@@ -38,7 +38,7 @@ viewpoint is left out. When the sources do not say what should happen, the resul
 
 ## 3.2 Check the table
 
-Prints one line for each fault: a row in scope with no line, an empty cell, a cell with neither a case nor a
+Prints one line for each fault: a row in scope with no line, a line for a row that is not in scope, a wrong number of cells, an empty cell, a cell with neither a case nor a
 reason, a case that is not in section 9 or is withdrawn, a case that stands in no cell. It must print nothing.
 
 ```bash
@@ -58,7 +58,7 @@ sec == "9." && view && /^\| [TD]-[0-9]+ / {
   }
   next
 }
-sec == "10." && /^\| D-[0-9]+ / && /\| not in trace / && !/\| withdrawn/ { split($0, c, "|"); id = c[2]; gsub(/ /, "", id); want[id] = 1 }
+sec == "10." && /^\| D-[0-9]+ / && /\| not in trace / { split($0, c, "|"); id = c[2]; gsub(/ /, "", id); if (c[6] !~ /^ *withdrawn/) want[id] = 1 }
 sec == "11." && /^\| T-[0-9]+ / && !/^\| T-[0-9]+ +\| +out of scope:/ { split($0, c, "|"); id = c[2]; gsub(/ /, "", id); want[id] = 1 }
 END {
   for (r in want) if (!(r in seen)) print r ": no line in the table"

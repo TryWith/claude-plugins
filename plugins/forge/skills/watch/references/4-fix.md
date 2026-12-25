@@ -226,7 +226,9 @@ only through files that you write with the file tools.
 1. **Show that the fix works.** Run what shows it: the failing command of the CI failure, or the
    repository's own format, lint, type check and the tests of the changed files for a comment
    (the commands of `<run>/environment.md`, or the CI workflow's). Correct a fix that breaks one
-   first. Say in the commit message which check cannot run here.
+   first. Say in the commit message which check cannot run here. A new test, with a run, is a row of
+   `<run>/testcases.md` (`/forge:implement`, `SKILL.md`: columns, IDs and `Why`), `Added by` `watch`; with no
+   such file, write its heading and header rows first.
 2. **Find the changed paths.** The output below is the status lines that were not there before
    the fix; each is two status characters (the first is the index column, the second the working tree),
    a space and a path (`??` a new file, ` D` a deleted one, `D ` a deletion that is already staged):

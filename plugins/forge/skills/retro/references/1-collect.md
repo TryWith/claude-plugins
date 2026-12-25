@@ -29,7 +29,7 @@ record of this run` and every number that needs one is `not counted`.
 | Row | Source | Take from it | When it is missing |
 |---|---|---|---|
 | R1 | `trace.md` | the `- Issue:` and `Written:` lines; the Link inventory rows (`Opened`); the Trace table rows; the Provisional decisions rows (`P-`, `Order rule applied`) | `not counted`: the run did not start with a trace, or the file is gone |
-| R2 | the design | its section 10 rows (`D-`, `Basis`) | as R1. The path on the `- Design:` line of `local-docs.md` when that file exists; otherwise the file under `docs/forge/specs/` (glob `*-design.md`) that has the line `- Issue: <address>` of R1 (the address's `.` written `\.` in the pattern; several files: the latest date in the name) |
+| R2 | the design | its section 9 cases (`TC-`) and its section 10 rows (`D-`, `Basis`) | as R1. The path on the `- Design:` line of `local-docs.md` when that file exists; otherwise the file under `docs/forge/specs/` (glob `*-design.md`) that has the line `- Issue: <address>` of R1 (the address's `.` written `\.` in the pattern; several files: the latest date in the name) |
 | R3 | the plan | the Plan decisions rows (`PL-`, `Basis`) | as R1. The `- Plan:` line of `local-docs.md` when that file exists; otherwise the file under `docs/forge/plans/` that has the line ``**Spec:** `<the design's path>` `` |
 | R4 | `progress.md` | the task table (`Status`, `Commit`) | `not counted` |
 | R5 | `rulings.md` | the `R-` rows | none: the file is made with the first ruling |

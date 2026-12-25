@@ -431,9 +431,12 @@ for migrations and lock files (use the SHA from the file only if it is 7 to 40 c
    A change in Global Constraints alone does not run a `done` task again: apply the changed line to the tasks still to run;
    the final review checks the branch against it (4.3). When the line plainly binds code that done tasks wrote (a new rule
    for every error message), run those tasks again and write a ruling that names them.
-3. **Say what happened.** Write one ruling (`setup`) that names the tasks that stay done, run again, or were withdrawn, and
+3. **Go through `testcases.md`,** when it exists. A case that the new plan or an answer makes untrue is marked `withdrawn:`
+   (`SKILL.md`), and the brief of the task that runs again names its test as one to delete (under "Corrections to the task
+   text").
+4. **Say what happened.** Write one ruling (`setup`) that names the tasks that stay done, run again, or were withdrawn, and
    why (a changed row of the plan or a line of `answers.md`, by ID), and say it in the report. A task that stays `done` but
    whose `Takes from:` names a task that runs again: name it in the ruling as **check at the final review** (4.1 gives the
    final review the list). A ruling needs no `[decide]` line unless a withdrawn task left its commit on the branch.
-4. **Update the header:** `Plan at`, `Branch`, `Updated`, and `Final review`, which goes back to `not started` when any task
+5. **Update the header:** `Plan at`, `Branch`, `Updated`, and `Final review`, which goes back to `not started` when any task
    was reset or added.

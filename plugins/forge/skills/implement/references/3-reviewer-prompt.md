@@ -123,7 +123,8 @@ Do all of these, and write down what you ran and what it printed. A check you di
    runs the whole suite, that run is your count. If none does and the task adds, deletes, skips or edits tests, run the suite command of
    the plan's `Test baseline:` once. Otherwise take no extra count. If `Tests after:` is `unknown: <reason>`, report the count you saw,
    or that you could not get one, and whether the tests the diff adds and removes agree with what the Steps say. A test that the diff
-   deletes, renames, skips or weakens and that `Tests changed:` does not list is must-fix.
+   deletes, renames, skips or weakens and that `Tests changed:` does not list and that is not the
+   test of a `withdrawn:` row of testcases.md is must-fix.
 7. Files and commit. The files of the commit must be exactly the task's `Files:`; one that is not listed and has no row in
    <run>/rulings.md is a finding. The subject must equal the plan's `Commit:`.
 8. Decisions. Every `D-`, `P-` and `PL-` value in the asks file is followed. A changed `P-` value is must-fix.

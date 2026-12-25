@@ -26,7 +26,7 @@ every finding fixed and checked, or on `gate.md`; a report. Read this file when 
 4. **The places to look hardest** (the `<places>` of 4.3). A list of file paths and rows, with no pasted text:
    - the plan's Review Focus section;
    - a count in `final-checks.md` that does not agree (sub-step 2);
-   - each task that the setup ruling names **check at the final review** (`references/1-setup.md`, 1.6, sub-step 3);
+   - each task that the setup ruling names **check at the final review** (`references/1-setup.md`, 1.6, sub-step 4);
    - each task that is `blocked`, and each `pending` task that stopped behind it;
    - each `[decide]` line written for a finding left open after the third fix round.
 
@@ -78,7 +78,8 @@ Do all of these, and write down what you ran and what it printed.
    covers: check it, and report it.
 4. The suite. Run the whole suite and every repository check in Global Constraints yourself,
    at this commit, and compare the count with `Test baseline:` and with the last `Tests
-   after:` (plus the `Tests` column of testcases.md, added up). A test that is gone and that no `Tests changed:` line lists is must-fix.
+   after:` (plus the `Tests` column of testcases.md, added up). A test that is gone and that no `Tests changed:` line lists and that is not the
+   test of a `withdrawn:` row of testcases.md, is must-fix.
 5. Global Constraints, as they stand now, on the branch as a whole (a rebuilt plan may have
    changed a line that earlier tasks were not built under).
 6. Records. For each task that made a commit, the record shows that its tests failed before
