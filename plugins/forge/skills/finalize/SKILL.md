@@ -120,7 +120,7 @@ The files of one run live in one directory per Issue, `<run>`:
 | `gate.md` | every skill | add, rewrite own lines (format below) |
 | `progress.md`, `rulings.md`, `environment.md` | `/forge:implement` | read |
 | `ledger.md` | `/forge:implement` | add rows (1.4) |
-| `testcases.md` | `/forge:implement` | add rows (1.3, 6.4) |
+| `testcases.md` | `/forge:implement` | add rows (1.5, 6.4) |
 | `evidence/latest`, `evidence/<sha>/result.json` | `/forge:verify` | read after verify has run (Steps 5, 6 and 7) |
 | `finalize/` | this skill | scratch (below) |
 

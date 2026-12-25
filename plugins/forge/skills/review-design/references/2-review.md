@@ -274,7 +274,8 @@ lines): *current text* each row of the cases that changes, the last row when cas
 the viewpoint table that changes, each once and with its location; *proposed text* the same, changed, with the
 new rows after the last one. Give each new case an ID of its own, above the highest in section 9 and in
 `testcases.md` beside the trace file, when that is there. What nothing states is an `Ask` of its own: its
-choices give the new row and the cell it goes in, and the rows it touches stay out of the `Fix now`; when that
+choices give the new row and the cell it goes in, and the rows it touches stay out of the `Fix now` (its choices
+carry the stated changes of those rows too); when that
 is the last row of the cases, the new rows of the `Fix now` go after the row before it.
 
 ### Direction
