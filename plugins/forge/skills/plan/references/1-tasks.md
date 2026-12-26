@@ -84,6 +84,23 @@ Goal: the facts the plan is written from. Step 5 (`references/2-write.md`) write
    (`design: answers.md`): write none, and name it in the report. A `PL-` answer whose ID matches no
    row of the plan's decisions table (or when there is no plan yet) gets a `[decide]` line that names
    the ID and says that the person is asked again (`plan: answers.md`).
+9. **What the default branch changed.** If `<run>/base-changes.md` exists, its lines `- <id>: <what it rested on>; now
+   <the fact> (<commit>, <file>:<line>)` name decisions whose reason is gone. The design has taken in the `T-`, `P-` and `D-`
+   lines. Its line `- baseline: <n> planned, <m> run before (...)` stands for the tests that came in. Run the baseline's
+   command once, on the code as it is now, and call the difference between that count and `<m>` `<d>`. `Test baseline:`
+   becomes `<n>` plus `<d>` in its usual shape (it already says that number: done, shift nothing). Add `<d>` to `Tests after:`,
+   and to the count in the check row that belongs to it, of every task that is not `done` in `progress.md` or that this call
+   rebuilds. The other `done` tasks keep their number, or they would be built again; when there are any, add this line to Global
+   Constraints, under the baseline (final review and verify read it):
+
+   ```
+   - Default branch taken in: <d> tests are in the baseline and not in `Tests after:` of Task <n>, Task <n>
+   ```
+
+   `<n>` or `<m>` is unknown, or the command cannot run: with no task `done`, write the baseline as sub-step 7 of 1.5 says; with one
+   `done`, the count now holds this PR's own tests, so write `cannot run here: <reason>`. The calculation goes into the report. For a `PL-` line, open the place it names and decide the row again (Basis names the commit), unless its Basis
+   starts with `user decision`. Update the plan as after an answer (1.3), and say in the report
+   what each line changed or why nothing does.
 
 ## 1.2 Read the design and the repository's rules (Step 2)
 
@@ -94,11 +111,11 @@ Goal: the facts the plan is written from. Step 5 (`references/2-write.md`) write
    | header `- Size:` (`small` or `project`) | how long the plan is (1.3) |
    | section 3: files marked `(new)`; files or symbols that change; shapes of requests, responses and events | a `Create:` in the task that builds the file; steps for each change, with the IDs it answers on `Trace rows:`; the exact values in the steps and tests |
    | section 4, each row | the task that creates the store; a test of the scope or the lifetime where one can be written |
-   | section 5, each cell that is not `not applicable` | one test (a table of cases may hold several) in the task that builds the behaviour |
+   | section 5, each cell that is not `not applicable` | the test of its case in section 9 (a table of cases may hold several), in the task that builds the behaviour |
    | section 6, each input, and each row of the second table | a test at the limit, one just past it, and one of the response; for the second table (401, 403, 404, 409, 429, 5xx, unknown result) a test per row, unless it says `not applicable` |
    | section 7, each use, and each component marked `not in trace` or `not covered` | a check in the task's check scope (1.4) |
    | section 8, each `to update:` line under `Documents and API definitions to update:` (or its one `not applicable:` line); the order of shipping; the migration; the backing-out | a task of its own (1.3, "Document tasks"); the order binds the order of tasks; the migration and the backing-out go to Global Constraints |
-   | section 9, each row (`Done when`, `Trace rows`, `Checked by`, `Environment`) | a check (1.5) in the task that carries its Trace rows; the `Environment` goes into `Run` |
+   | section 9, each test case that is not withdrawn (`Case`, `Steps`, `Done when`, `Trace rows`, `Checked by`, `Environment`) | a check (1.5), with the `TC-` ID, in the task that carries its Trace rows or applies its `D-` row (built in layers: the last of them); the `Environment` goes into `Run`. A case checked by a test is also the test of a step. In an older design with no `Case` column, use each row by its `Done when` |
    | section 10, each `D-` row that is not withdrawn | cited on the `Decisions:` line of each task that applies it; a row whose Trace rows is `not in trace` that no task applies gets a task. A row whose Trace rows name only `T-` IDs that are out of scope or withdrawn applies to no task and needs no citation |
    | section 10, each assumption | a Review Focus item: what happens if it is wrong, and the task whose check would show it (2.2) |
    | section 10, each open point | a Review Focus item that names the task it touches. The design already has the `[decide]` line: write none |
@@ -107,7 +124,7 @@ Goal: the facts the plan is written from. Step 5 (`references/2-write.md`) write
 
    Make no task from a section or cell that says `not applicable: <reason>`. Count: the `T-` IDs of
    section 11 in scope and out of scope, the withdrawn IDs, the `to update:` lines, the `D-` rows,
-   the rows of section 9.
+   the test cases of section 9.
 2. **Read what the trace adds:** Shared code touched and Sources found in the repository, in
    `<run>/trace.md`. Without it, section 7 of the design is all you have for 1.4.
 3. **Read the repository's own rules before you write a task.**
@@ -214,7 +231,7 @@ tasks that touch a changed row.
    sections 3 to 11 the diff touches. If it says `uncommitted`, or the SHA is not in the history,
    treat every row as changed and say so in the report.
 3. **Find the tasks.** Search the plan for each changed ID (the Grep tool, over the `Trace rows:`,
-   `Decisions:` and `Design rows:` lines), and add the tasks that `Take from` a task you rebuild when
+   `Decisions:` and `Design rows:` lines, and for a changed `TC-` ID the Steps and Checks), and add the tasks that `Take from` a task you rebuild when
    a name it uses changed. Rebuild those; leave every other task exactly as it is.
 4. **A task that no longer applies** (its rows are withdrawn or went out of scope) keeps its heading,
    with `(withdrawn: <reason>)` at the end, and loses every other line. A new task takes the next

@@ -40,6 +40,20 @@ conversation's language; tags, IDs and file names stay as written.
    gh pr checks <pr> -R '<owner>/<repo>' --json name,bucket --jq 'map(select(.name != "forge/verify")) | group_by(.bucket) | map("\(.[0].bucket) \(length)") | join(", ")'
    ```
 
+   **And the default branch,** read now: how many commits the PR lacks, and which files changed on both sides.
+
+   ```bash
+   git fetch origin '<default>'
+   git rev-list --count '<sha>..origin/<default>'
+   comm -12 <(git diff --no-renames --name-only '<sha>...origin/<default>' | LC_ALL=C sort) <(git diff --no-renames --name-only 'origin/<default>...<sha>' | LC_ALL=C sort)
+   ```
+
+   Name every file the last command prints, with what the other side changed there: nobody tried the two together.
+   Then hold the decisions against those commits as 1.8, sub-step 4, of `references/1-run.md` says (`<from>` is the
+   merge base of the two, `<to>` is `origin/<default>`). One whose reason fell is an item that needs a decision; say in
+   the question that a choice which uses what came in also takes the default branch into the work branch. The fetch
+   fails: say that the default branch could not be read, and count nothing.
+
 2. **The result of the verification.** The counts of `result.json`, and what they count: entries
    of `checks` and of `screens`, each `pass`, `fail` or `unverified`.
 
@@ -53,10 +67,12 @@ conversation's language; tags, IDs and file names stay as written.
    jq -r '((.checks // [])[] | select(.result != "pass") | "check \(.name): \(.result): \(.reason)"), ((.screens // [])[] | select(.result != "pass") | "screen \(.id) on \(.target): \(.result): \(.reason)"), ((.limits // [])[] | "limit: \(.)")' '<run>/evidence/<sha>/result.json'
    ```
 
+   Say how many test cases the design had, how many were added while building (`<run>/testcases.md`, when it exists: name
+   each in a few words, with its reason), and how many of both passed.
 3. **The screens, compared with Figma.** The captures (`<run>/evidence/<sha>/screens/`) and the comparison
    table `<run>/evidence/<sha>/figma.md` (one row for each component, with its Figma link and its
-   `Result`). Open with the Read tool the images of every `fail` row and every Figma difference, so that the
-   person sees them; name the paths of the rest. A screen that was not tried is listed under 2, not here.
+   `Result`). Open with the Read tool the images of every `fail` row and every Figma difference (of several with one
+   cause, one image), so that the person sees them; name the paths of the rest. A screen that was not tried is listed under 2, not here.
 4. **Everything in `gate.md`, by tag.** Count with the commands, and say that you counted the lines that
    begin with `- [<tag>] ` for each of the six tags (a missing `gate.md` counts as 0 lines). Any other
    non-empty line is shown as it is, under "not in the format", and never dropped:
@@ -181,7 +197,7 @@ asks for a change of code, a document or the PR's content that this run has to m
    each one that changes what a user sees, an API, or a rule of the repository, and for the `verify: pictures` line, with the words that attach them. The rest by
    number only.
    Then the decisions left over the five.
-3. **What was not checked**: a CI that has not run; every entry of `result.json` that is `unverified` and every other open
+3. **What was not checked**: a CI that has not run; the files that also changed on the default branch (item 1); every entry of `result.json` that is `unverified` and every other open
    `[unverified]`, `[unopened]` and `[waiting]` item, one line each; join those with the same cause. Then
    the `limits` of `result.json` in one or two lines, and any `gate.md` line that is not in the format.
 4. **What approving does** (item 8), in one or two sentences, with the documents that will be changed.
@@ -264,12 +280,12 @@ The run goes back to the earliest step that holds the thing to change.
      ```
 
      Then log `back finalize`, write `stage` `finalize`, and run finalize: it takes the two files out of
-     git and leaves them on disk. Skip sub-step 5. The commit is new, so it is verified again: say that
+     git and leaves them on disk. Skip sub-step 6. The commit is new, so it is verified again: say that
      before you start. With other changes in the same reply, go back to the earliest step among them
-     instead, and do not skip sub-step 5: finalize takes the files out when the run reaches it.
+     instead, and do not skip sub-step 6: finalize takes the files out when the run reaches it.
    - **The pictures should be in the PR** (the `verify: pictures` line of a public repository). No step is redone.
      Write the file `<run>/pictures-allowed` (the time from `date`), run `/forge:verify --publish <pr>`, then write `stage` `gate`
-     again. The commit is the same: skip sub-steps 3 to 5.
+     again. The commit is the same: skip sub-steps 3 to 6.
    - No trace row at all (new behaviour that this Issue does not ask for): do not send the run back. Say
      that it does not belong to this run, offer a `[follow-up]` draft title for it, and ask again.
 3. **Record the answer.** One line in `<run>/answers.md` for each ID the person **changed**, with the file
@@ -282,13 +298,25 @@ The run goes back to the earliest step that holds the thing to change.
    The ID is what stands before the first colon: design applies the `T-`, `P-` and `D-` lines, plan the
    `PL-` lines. An ID has one line: replace the one it already has. Write the person's meaning in plain
    words and nothing they did not say. A decision they leave alone or call right needs no line.
-4. **Go back.** Append `back <step>` to the log (3.1 of `references/3-resume.md`), write `stage`, and
+4. **Take in the default branch,** only when an answer uses something that the work branch lacks (2.2, item 1), or the last
+   `base` line after the last `gate` line is a `base from` (a session stopped here: abort a merge in progress, and go on with
+   its two SHAs).
+   - Log `base from <merge base> to <SHA of origin/<default>>`, then write `<run>/base-changes.md` with only its `baseline`
+     line (1.8, sub-step 6); its `<m>` is the count of tests that the verification of `<gate sha>` recorded.
+   - With nothing uncommitted (the first command of 1.8, sub-step 2, with the same two paths left out), run `git merge --no-edit '<to>'` (it is in already when `git merge-base --is-ancestor '<to>'
+     HEAD` exits 0), then log `base taken <the new HEAD>`. In sub-step 5 go back to **plan** at the latest, and rename the
+     file (1.8, sub-step 6) when plan is done.
+   - Something is uncommitted, or the merge fails in any way: `git merge --abort` if one is in progress, remove that
+     `base-changes.md`, log `base skipped`, write a `[blocked]` line (`-- develop: base`), take the lines of those answers out of
+     `answers.md`, and mark those answers `not done, <why>: `. Go on with the other answers; none left: show the gate again
+     with that line first.
+5. **Go back.** Append `back <step>` to the log (3.1 of `references/3-resume.md`), write `stage`, and
    re-run from that step in the table of `references/1-run.md` (1.5). The skills read `answers.md`
    themselves and rebuild only what changed. Give the progress report after each step; do not ask the person
    anything on the way.
-5. **Check that the code changed.** A new commit alone does not show it: design and plan commit their
+6. **Check that the code changed.** A new commit alone does not show it: design and plan commit their
    documents. When implement returns, compare with the commit of the last `gate` line of the log
-   (`<gate sha>`):
+   (`<gate sha>`), or with the SHA of a `base taken` line after it:
 
    ```bash
    git -C "$(git rev-parse --show-toplevel)" diff --quiet '<gate sha>' HEAD -- . ':(exclude)docs/forge/'
@@ -301,7 +329,7 @@ The run goes back to the earliest step that holds the thing to change.
      (`-- develop: fix <ID>`) saying that the answer is recorded in `answers.md`, that the design and the
      plan were changed on this machine only (committed and not pushed, or kept out of git), and that no code
      changed, so nothing was rebuilt; show the gate again with that line first.
-6. Mark each handled answer in `<run>/develop/gate-questions.md` (`done: `, or `not done, <why>: ` when
+7. Mark each handled answer in `<run>/develop/gate-questions.md` (`done: `, or `not done, <why>: ` when
    nothing was changed, also for the last item of sub-step 2), then reach the gate again (2.1, 2.2).
 
 ## 2.5 Approval, and the order of what follows (Step 9)
@@ -392,7 +420,8 @@ after approval, only for a target the gate report listed (2.2, item 6), and neve
 out. The repository's own documents are not write-backs: the plan made tasks for them.
 
 1. **The list, made for the report.** The decisions: each row of `## Provisional decisions` in
-   `trace.md` (its `Conflict` and `Chosen`), each `D-` row of section 10 of the design (its `Chosen` and
+   `trace.md` (its `Conflict` and `Chosen`; when the Notes of its row in section 11 of the design are not empty, `Adopted
+   as` there in place of `Chosen`), each `D-` row of section 10 of the design (its `Chosen` and
    `Over`), and each line of `answers.md`. The places: the documents of the trace's Link inventory whose
    `Opened` is `yes` or `partial` and that a person can edit (a Figma file, an Outline page, another wiki
    page), found by their address. For each decision, name the place that contradicts it or is silent on it;

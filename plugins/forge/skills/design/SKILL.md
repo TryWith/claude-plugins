@@ -1,6 +1,6 @@
 ---
 name: design
-description: Turn a trace table into a design document. Decides only what the trace leaves open, says where and how every piece of state persists, tabulates the combinations of data states, lists the input limits and error responses, and maps every trace row to the part of the design that handles it. Reviews the document with forge:review-design and commits it. Second step of the forge develop chain; also runs on its own.
+description: Turn a trace table into a design document. Decides only what the trace leaves open, says where and how every piece of state persists, tabulates the combinations of data states, lists the input limits and error responses, writes the test cases before any code, and maps every trace row to the part of the design that handles it. Reviews the document with forge:review-design and commits it. Second step of the forge develop chain; also runs on its own.
 argument-hint: "[<issue number or URL>]"
 ---
 
@@ -18,12 +18,12 @@ Second step of `/forge:develop`; works the same when called alone.
 ## Why the document is shaped like this
 
 Each section prevents one failure: a piece of state whose store, lifetime or readers nobody wrote down; two
-data states whose combination nobody described; an input with no limit and no stated refusal; a trace row
-quietly left out; a choice made on a hunch and presented as settled.
+data states whose combination nobody described; an input with no limit and no stated refusal; a test written to fit
+the code, because nobody said first what it must show; a trace row quietly left out; a choice made on a hunch and presented as settled.
 
 ## Rules (apply to every step)
 
-- **Writes stay small.** Write only the design document, `<run>/gate.md`, `<run>/local-docs.md` when the
+- **Writes stay small.** Write only the design document, `<run>/gate.md`, `<run>/case-review.md` (by the second reader), `<run>/local-docs.md` when the
   document stays out of git (2.6 in `references/2-document.md`) and, in the chain, `<run>/stage`. Never edit
   `trace.md` or `answers.md`; make no push, PR, comment, merge, or edit of an Issue, Figma or a document, even
   in the chain. Commit the design document, by name (or keep it local where the repository does not want it
@@ -62,7 +62,7 @@ quietly left out; a choice made on a hunch and presented as settled.
     after you looked at it yourself.
   - A tool is missing, or you cannot run something: write the item as unverified with the reason and what
     preparation is missing. Never skip it and never fill it in.
-  - Look once for a way you are wrong before you finish (`references/2-document.md`, 2.4, item 8).
+  - Look once for a way you are wrong before you finish (`references/2-document.md`, 2.4, item 9).
   - When you give a number, say what you counted and how.
 - **Ask, change course and report plainly.** When you ask the user to choose,
   describe each option by what it does and what it gives up, not by a letter or a
@@ -111,6 +111,7 @@ Other forge skills and the forge hooks read these files, so their names are fixe
 | `trace.md` | `/forge:trace` | reads it in full; never edits it |
 | `cause.md` | `/forge:debug`, for an Issue that reports a defect | reads it when it exists (`references/1-questions.md`, 1.1); never writes it |
 | `answers.md` | `/forge:develop`, after the gate (lines `- <T-, P-, D- or PL- id>: <decision> (user decision <YYYY-MM-DD>)`) | reads it when it exists, and applies each `T-`, `P-` and `D-` line (`references/2-document.md`, 2.1); skips the `PL-` lines, which belong to `/forge:plan`; never writes it. No file means no answers |
+| `base-changes.md` | `/forge:develop`, when the default branch moved before anything was built | reads it when it exists, and decides those rows again (`references/2-document.md`, 2.1); never writes it |
 | `gate.md` | every skill | adds and, for its own lines, rewrites lines (format below) |
 
 The design document lives in `docs/forge/specs/` (`references/2-document.md`, 2.1). It is committed, unless the
@@ -198,8 +199,10 @@ moment an item is known.
 3. **Decide the size.** `references/1-questions.md`, 1.3.
 4. **Decide what the trace leaves open.** `references/1-questions.md`, 1.4 to 1.6. Look in the repository first,
    then ask (alone) or decide provisionally (in the chain), and record each decision at once.
-5. **Write the design document.** `references/2-document.md`, 2.1 to 2.3, and check it (2.4).
-6. **Review it.** `references/2-document.md`, 2.5.
+5. **Write the design document.** `references/2-document.md`, 2.1 to 2.3, with the test cases by viewpoint
+   (`references/3-cases.md`, 3.1), and check it (2.4).
+6. **Review it.** A second reader looks for missing test cases (`references/3-cases.md`, 3.3), then
+   `references/2-document.md`, 2.5.
 7. **Commit it, and finish.** `references/2-document.md`, 2.6 and 2.7.
 
 ## What the files look like

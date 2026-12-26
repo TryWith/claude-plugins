@@ -384,6 +384,14 @@ Build only what the plan's checks need, by the repository's own steps, and only 
 9. **Write `<run>/environment.md`** with the file tools: the commands that run the checks and the app here, what is running
    (the containers and ports, the database name and that it is local), and what was not built and why. No secret goes in
    it. The briefs point at this file.
+10. **The way to test another checkout.** Every reviewer runs tests in throwaway worktrees (check 5 of
+   `references/3-reviewer-prompt.md`), so prepare that once. For each kind of test the plan's Checks use, find the command
+   that runs one test of a worktree elsewhere on this machine **with nothing to install**: the dependencies, browsers and
+   images of this environment, linked or mounted read-only. When tools have to be installed for it, install them once into a
+   named volume, image or cache directory that stays until the run ends (a ledger row). Try the command on a throwaway
+   worktree at `HEAD` with the test of sub-step 8, remove that worktree, and write the command into `environment.md` under
+   `## Testing another checkout`, with `<dir>` for its path and the time it took. No such command is found: leave the
+   heading out, and write why under what was not built.
 
 Build again, with the same steps and new ledger rows, when `HEAD` has moved by anything other than this run's own commits:
 compare `git rev-parse HEAD` with the newest `Commit` of `progress.md`, and look at `git diff --stat <that commit>..HEAD`
@@ -431,9 +439,12 @@ for migrations and lock files (use the SHA from the file only if it is 7 to 40 c
    A change in Global Constraints alone does not run a `done` task again: apply the changed line to the tasks still to run;
    the final review checks the branch against it (4.3). When the line plainly binds code that done tasks wrote (a new rule
    for every error message), run those tasks again and write a ruling that names them.
-3. **Say what happened.** Write one ruling (`setup`) that names the tasks that stay done, run again, or were withdrawn, and
+3. **Go through `testcases.md`,** when it exists. A case that the new plan or an answer makes untrue is marked `withdrawn:`
+   (`SKILL.md`), and the brief of the task that now changes that behaviour (one that runs again, or a new one) names its
+   test as one to delete (under "Corrections to the task text").
+4. **Say what happened.** Write one ruling (`setup`) that names the tasks that stay done, run again, or were withdrawn, and
    why (a changed row of the plan or a line of `answers.md`, by ID), and say it in the report. A task that stays `done` but
    whose `Takes from:` names a task that runs again: name it in the ruling as **check at the final review** (4.1 gives the
    final review the list). A ruling needs no `[decide]` line unless a withdrawn task left its commit on the branch.
-4. **Update the header:** `Plan at`, `Branch`, `Updated`, and `Final review`, which goes back to `not started` when any task
+5. **Update the header:** `Plan at`, `Branch`, `Updated`, and `Final review`, which goes back to `not started` when any task
    was reset or added.

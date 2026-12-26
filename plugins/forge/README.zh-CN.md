@@ -16,7 +16,7 @@ flowchart TD
     issue(["GitHub Issue"]) --> trace["<b>trace（需求梳理）</b><br/>打开所有链接，整理需求清单"]
     trace -->|"缺陷类 Issue"| debug["<b>debug（原因调查）</b><br/>复现问题，确认原因"]
     debug --> design
-    trace --> design["<b>design（设计）</b><br/>编写设计文档"]
+    trace --> design["<b>design（设计）</b><br/>编写设计文档和测试用例"]
     design --> plan["<b>plan（计划）</b><br/>拆分任务并确定顺序"]
     plan --> implement["<b>implement（开发）</b><br/>逐个任务编写测试、代码并评审"]
     implement --> finalize["<b>finalize（代码评审）</b><br/>运行与 CI 相同的检查并评审代码，此时还不推送"]
@@ -87,7 +87,7 @@ flowchart LR
 | 从 Issue 一直做到经过测试的 PR | `/forge:develop 123` |
 | 打开 Issue 中的所有链接，梳理需求 | `/forge:trace 123` |
 | 调查缺陷或测试失败的原因（不修改代码） | `/forge:debug 123` |
-| 编写设计文档 | `/forge:design 123` |
+| 编写设计文档和测试用例 | `/forge:design 123` |
 | 根据设计文档制定开发计划 | `/forge:plan` |
 | 按计划开发 | `/forge:implement` |
 | 评审代码，在本地完成测试，然后推送并创建 PR | `/forge:finalize` |

@@ -10,6 +10,9 @@ design section 11, and the rows of kind `limit` of `checklist.md` that have a sc
 out for being "the same as another row".
 
 - A **screen row** is a place in an app that a person looks at: a web page, a native screen.
+- A **test case on a screen** (kind `case`) is tried with its trace row, on each of that row's targets, by
+  its own `Steps`, with a capture of its own, `<TC- ID>-<target>.png`. A case with no `T-` row: on the target its
+  `Environment` names, else on each available one of the app's kind. It passes only when its `Done when` was seen on each.
 - An **automated row** has no screen (an interface, a job, a command). Its target is
   `automated`; its entry in `screens` is the result of the check that design section 9 names in
   `Checked by`, which ran in 2.4. A row that no check covers is `unverified`, with the reason `no
@@ -165,7 +168,8 @@ For each row, on each of its targets, in the order of the trace table:
    uiautomator dump` with the density from `adb shell wm density`, on an iOS device the
    element rectangles from Appium's page source.
 5. Decide, and write the result in `checklist.md` at once: `pass` only when the state was reached, the
-   action done, the transition seen and (for a row with a Figma source) 4.1 found no difference;
+   action done, the transition seen and (for a row with a Figma source) 4.1 found no difference (one that a
+   rule of the repository settles does not count);
    `fail` when what you saw is not what the row says; `unverified` when you could not reach or see it,
    with the reason.
 

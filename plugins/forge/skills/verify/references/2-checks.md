@@ -26,7 +26,7 @@ What each gives:
 | Plan, Global Constraints | the commands that every commit must keep passing (each with `confirmed:` or `cannot run here:`), and the `Test baseline:` line |
 | Plan, tasks not withdrawn | each task's `Trace rows`, `Decisions`, `Check scope`, `Tests changed`, `Tests after`, and its Checks table (`Check`, `Run`, `Passes when`, `Runnable here`) |
 | Plan, Plan decisions | the `PL-` rows |
-| Design, section 9 | the table `Done when`, `Trace rows`, `Checked by`, `Environment`: what to check, how, and where |
+| Design, section 9, and `<run>/testcases.md` (the cases added while building) | the test cases that are not withdrawn (`Case`, `Steps`, `Done when`, `Trace rows`, `Checked by`, `Environment`): what to check, how, and where. A row of `<run>/rulings.md` that names a `TC-` ID says what that case expects now. No `Case` column (an older design): no `case` rows for the design; those of `testcases.md` still get theirs |
 | Design, sections 4 to 6 | the states, the limits and the error responses to try (an input's limit and one value over it; each response) |
 | Design, section 10 | the Decisions whose `Trace rows` cell is `not in trace` |
 | Design, section 11 | which trace rows are `out of scope: ...` (not checked here; already on the gate list) and the `Withdrawn in the trace:` line |
@@ -66,19 +66,25 @@ One row for every item below, written before anything is run, with the file tool
 |---|---|---|---|---|
 | lint | ci | npm run lint | local | pending |
 | Task 2 check 1 | plan-check | php artisan test --filter=OrderNoteTest | local database | pending |
+| TC-001 | case | Task 2 check 1 | local database | pending |
+| TC-009, added by Task 2 | case | on the screen of T-004: open an order whose note is one emoji | web | pending |
 | T-004 | row | open the order list with no orders, see the empty state | web | pending |
 | D-003 | decision | the plan's check rows of the tasks that carry it | local | pending |
 ```
 
-- `Kind` is `ci`, `plan-check`, `decision`, `limit` (a row of design sections 4 to 6 that is shown on
-  a screen; Step 3 tries it; its entry goes in `screens`), `row` (a trace row on a target; Step 3 adds
+- `Kind` is `ci`, `plan-check`, `decision`, `case` (a test case, one row each), `limit` (a row of design
+  sections 4 to 6 that is shown on a screen and that no case shows; Step 3 tries it; its entry goes in `screens`), `row` (a trace row on a target; Step 3 adds
   one for each target), `shared` (2.8), `count` (2.5), `coverage` (2.7) or `remote-ci` (2.3).
 - `Status` is `pending`, then `pass`, `fail`, `unverified` or `n/a` (with the reason in the row).
 - A command that is both a CI step and a plan check is one row.
 - A decision that is `not in trace`, and every `PL-` decision, is one entry named by its ID, checked
   through the plan's check rows of the tasks that carry it on their `Decisions:` line: `pass` only
   when those rows pass.
-- A `P-` decision is checked through the trace rows whose Notes say `see P-<n>`; it has an entry of
+- A case checked by a test has the result of the run that holds that test: find the test, by its `TC-` ID or by
+  what it asserts, and see that it ran and shows the case's `Done when`. A case on a screen is tried in
+  Step 3. A case that nothing here shows is `unverified`, with the reason `no check covers this case`.
+- A `P-` decision is checked through the trace rows whose Notes say `see P-<n>`. When the Notes of its row in section 11
+  of the design are not empty, `Adopted as` there replaces what those trace rows state for it, here and in Step 3. It has an entry of
   its own only when no row cites it.
 
 ## 2.3 The checks the CI runs
@@ -123,7 +129,8 @@ to the end: a failure does not stop the others.
 
 - Try a check marked `cannot run here:` in the plan again with what is here now. Only if it still
   cannot run is it `unverified`, with the plan's reason and the preparation that is missing.
-- Run a `confirmed:` check as the plan wrote it. The commands that run the project use the
+- Run a `confirmed:` check as the plan wrote it; a test count in its `Passes when` goes up by the `Tests` of the
+  `testcases.md` rows whose tests it runs. The commands that run the project use the
   environment of `environment.md`.
 - Give a long command a time limit that you state (for example ten minutes). One that hits
   it is `unverified`, with the reason `timed out after <time>`; stop the program by the id of the task
@@ -148,10 +155,11 @@ the tests that were deleted, renamed, skipped or edited, with the reason.
    baseline says `cannot run here`), at `<sha>`, and read how many tests ran and how many were
    skipped.
 2. Compare with the baseline. The expected count is the baseline's `<n>` plus the tests the tasks add,
-   minus the ones they delete or skip, as the `Tests changed:` lines say. If it equals the last
-   `Tests after:`, say so.
+   minus the ones they delete or skip, as the `Tests changed:` lines say, plus the `Tests` column of
+   `testcases.md`, added up. If it equals the last `Tests after:` plus that sum (plus `<d>`
+   when the plan's line `- Default branch taken in:` names that task), say so.
    - An unexplained drop below the baseline, an unexplained growth of the skipped tests, or a count
-     different from `Tests after:`, is a **fail**: the entry is `count`, the reason gives the baseline, the count
+     different from that, is a **fail**: the entry is `count`, the reason gives the baseline, the count
      now, the difference, and the tests the plan lists (name the missing tests if you can
      find them with `git diff` against the base). It also gets a `[decide]` line (`verify:
      test count`).

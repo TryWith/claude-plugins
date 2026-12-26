@@ -107,7 +107,8 @@ grouped by directory, one line for each group saying what changed in it (read th
 what the design left open, every decision made in a person's place included.
 
 1. Collect, from the records that exist:
-   - the trace's `Provisional decisions` rows (`P-`): `Conflict`, `Chosen`, `Order rule applied`;
+   - the trace's `Provisional decisions` rows (`P-`): `Conflict`, `Chosen`, `Order rule applied` (a row whose Notes in the
+     design's section 11 is not empty: its `Adopted as` in place of `Chosen`, and what Notes says);
    - the plan's `Plan decisions` rows (`PL-`): `Question`, `Chosen`, `Over`, `Basis`, `Tasks`;
    - the rows of `rulings.md` (`R-`): `Decision`, `Reason`, `Task`;
    - the rows of the design's section 11 whose `Handled in` starts `out of scope:` and its `Withdrawn in the

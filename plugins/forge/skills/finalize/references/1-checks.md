@@ -95,7 +95,8 @@ until you saw the line that makes it fail. Never write "flaky" or "environment" 
 it. A check that passes on a second run with nothing changed is written down as intermittent (how many runs
 failed, out of how many), not as a plain pass.
 
-**Fix, then run it again.** Fix the cause in the code or the test. Never make a check pass by weakening it: no
+**Fix, then run it again.** Fix the cause in the code or the test. A new test becomes a row of `<run>/testcases.md`,
+when `<run>/progress.md` exists (`references/6-verify.md`, Fixing); so does one added in Step 3 or 4. Never make a check pass by weakening it: no
 deleted or skipped test, no loosened lint rule, no `--no-verify`, no edit to the CI definition. Then run the
 check that failed and every check the fix can affect (all of them when a formatter ran).
 

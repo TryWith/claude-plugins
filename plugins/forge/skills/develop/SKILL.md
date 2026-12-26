@@ -19,14 +19,14 @@ and exactly one run live in this worktree, it picks that run up (`references/3-r
 
 ## What calling it covers
 
-Calling `/forge:develop` is the approval, for this run only, of: switching to a work branch,
-commits, pushes of the work branch, creating the draft PR, replies in review threads, and the three
+Calling `/forge:develop` is the approval, for this run only, of: switching to a work branch, taking the
+default branch into it, commits, pushes of the work branch, creating the draft PR, replies in review threads, and the three
 GitHub writes of `/forge:verify` (the status `forge/verify`, the verification part of the PR body, and
 the ready mark when the status is `success`).
 
 It is **not** approval of: writing back to Figma, Outline or any other document; creating a new
 Issue; marking a PR ready after the gate; undoing what the run did to data or containers
-(except the values `/forge:debug` changed for a reproduction, which it puts back itself); or merging. Each happens only after the gate, on the person's words, as `references/2-gate.md` says.
+(except the values `/forge:debug` changed for a reproduction, which it puts back itself); or merging the PR. Each happens only after the gate, on the person's words, as `references/2-gate.md` says.
 
 ## Rules (apply to every step)
 
@@ -119,11 +119,12 @@ language. This skill writes:
 | `approval` | JSON (`references/2-gate.md`, 2.5). Written only after the person approved, and never read back as a reason to approve | the merge hook, retro |
 | `answers.md` | the person's answers at the gate (`references/2-gate.md`, 2.4) | design, plan, implement, retro |
 | `pictures-allowed` | exists when the person said, at the gate of a public repository, that the pictures may go into the PR (2.4) | verify |
+| `base-changes.md` | decisions whose reason fell when the default branch moved (`references/1-run.md`, 1.8) | design, plan |
 | `gate.md` | what a person must see; every skill adds its own lines | this skill (the gate), retro |
 | `gate-report.md` | the full gate report (`references/2-gate.md`, 2.2); written again for each gate | the person |
 | `develop/` | scratch: `log.md`, `gate-questions.md`, the lists of the write-backs | this skill |
 
-It reads, and never writes: `trace.md`, `cause.md`, `progress.md`, `rulings.md`, `ledger.md`, `environment.md`,
+It reads, and never writes: `trace.md`, `cause.md`, `progress.md`, `rulings.md`, `ledger.md`, `testcases.md`, `environment.md`,
 `local-docs.md` (written here only when the person asks at the gate for the design and the plan to
 leave the PR, 2.4), `evidence/` (and `evidence/latest`, `evidence/<sha>/result.json`), `watch/`,
 `finalize/`, `retro.md`.
@@ -188,7 +189,8 @@ append its log line (`references/3-resume.md`, 3.1) and give the progress report
 1. **Trace, and the cause of a defect.** `references/1-run.md`, 1.5: `/forge:trace <n>`, then
    `/forge:debug <n>` when the Issue reports a defect.
 2. **Design.** 1.5: `/forge:design <n>`.
-3. **Plan.** 1.5: `/forge:plan <n>`.
+3. **Plan.** 1.5: `/forge:plan <n>`. Then look once at what the default branch gained since the trace (1.8): a
+   decision whose reason no longer holds goes back to design before anything is built.
 4. **Implement.** 1.5: `/forge:implement <n>`.
 5. **Finalize, with the verification in it.** 1.5: `/forge:finalize <n>`, then the checks of 1.6.
 6. **The verification on the PR.** Usually finalize has done it; 1.6 says when `/forge:verify` is still
@@ -220,6 +222,7 @@ skill did about it is in `develop/log.md`. This skill adds, and rewrites, only i
 | When | Line |
 |---|---|
 | a work branch was created or reused | `[decide]`, `develop: branch` (1.3) |
+| the default branch was not taken in, could not be read, or a decision fell that could not be made again | `[decide]` or `[unverified]`, `develop: base` (1.8) |
 | a stop | `[blocked]`, `develop: <step>` ("How a stop ends"); the PR head kept moving: `develop: head` (1.7) |
 | a permission check, a hook or a tool refused an action | `[blocked]`, `develop: <action>`: what was refused; recorded, not worked around |
 | a write-back or its check could not be done, or another document still says the old thing | `[unverified]`, `[unopened]`, `[blocked]`, `[decide]` or `[follow-up]`, `develop: write-back <target>` (2.6) |

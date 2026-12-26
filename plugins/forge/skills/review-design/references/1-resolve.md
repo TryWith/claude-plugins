@@ -244,7 +244,7 @@ from the content.
 
 Rows are tested top to bottom and the first match wins. Row 3 takes SuperPowers
 documents and every hand-written document alike: they get the ten perspectives
-and checks 2 to 5 of Section 3's *The five numbered checks*, but not check 1 (the
+and checks 2 to 5 of Section 3's *The six numbered checks*, but not check 1 (the
 trace) and not the trace lookup below. The family never causes a question, and
 neither value is printed.
 

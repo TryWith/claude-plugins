@@ -20,7 +20,15 @@ Figma, on each of its targets, per component, not per screen.
 2. **No Figma tool, or it is not signed in.** The comparison of every such row is `unverified`,
    with the reason, and a `[unverified]` line names the step that is missing (connect the
    Figma tool and sign in). Do not read the design from memory or from the Issue text.
-3. **Compare each component** that the Figma node shows (a button, a field, a label, a card, a
+3. **Read the repository's own rules for this comparison first:** search `CLAUDE.md` and the documents it points to for
+   `Figma`, `token`, `radius` and `colour` (in the language they are written in). A written rule can say that the code is
+   right for a property ("colours and corner radius follow the code's tokens"). It settles a difference only when all of
+   this holds; otherwise the difference is one:
+   - it names that property, and stands on the default branch (a rule this PR adds or changes does not count);
+   - the code takes the value the way the rule says: you opened the line and can name the token or the shared part;
+   - this PR did not add or change that value, or the choice of that token or part;
+   - neither the Issue, nor a trace row, nor a `P-` or `D-` decision states a value for it.
+   **Then compare each component** that the Figma node shows (a button, a field, a label, a card, a
    list row) with the values measured in 3.4:
    - **size**: width, height, padding, gap and corner radius, in the same unit and scale
      (the frame's own units against CSS pixels, points or dp at the scale of the capture; when
@@ -35,7 +43,10 @@ Figma, on each of its targets, per component, not per screen.
    the columns `Row`, `Figma node` (the node as a link, `https://www.figma.com/design/<file
    key>/<name>?node-id=<id>`, built from the trace's link), `Component`, `Property`,
    `Figma`, `App`, `Result`. A difference makes the row `fail` and gets a `[decide]` line (`verify:
-   <T- ID>`) with both values and the Figma link. Do not change the code or Figma to make them agree.
+   <T- ID>`) with both values and the Figma link. **One cause is one line:** differences that come from the same shared
+   part name that part, every `T-` ID, and whether this PR touched it. A difference that a rule of item 3 settles is no
+   failure: `Result` is `by rule: <file>:<line>; <token or part>`, and one `[follow-up]` line for each part says what Figma still shows. Do
+   not change the code or Figma to make them agree.
 5. A row with no Figma source is not in `figma.md`; its result rests on the behaviour you saw.
 6. **Links nobody compared.** Read the Link inventory of `trace.md`. For every row whose
    Link is a Figma address and whose Opened is `yes`, find the frames or nodes that no row
@@ -70,9 +81,9 @@ shows its counts and lists) and `/forge:retro` (counts):
 - `status` is `failure` when any entry of `checks` or `screens` has `result` `fail`; else
   `pending` when `unverified` (the number of entries whose `result` is `unverified`) is
   above 0; else `success`. Nothing else decides it.
-- `checks`: one entry for every row of kind `ci`, `plan-check`, `decision`, `shared`, `count`,
-  `coverage` and `remote-ci` that is not `n/a`, and one for each link of 4.1 item 6. `name`; the
-  command or the steps in `run`; `result` (`pass`, `fail` or `unverified`); and, unless it passed, the
+- `checks`: one entry for every row of kind `ci`, `plan-check`, `decision`, `case`, `shared`, `count`,
+  `coverage` and `remote-ci` that is not `n/a`, and one for each link of 4.1 item 6. `name` (a case: its
+  `TC-` ID, then a few words); the command or the steps in `run`; `result` (`pass`, `fail` or `unverified`); and, unless it passed, the
   `reason` (the cause, or `cause not found: <what was tried>`; for `unverified`, what is missing).
 - `screens`: one entry for every row of kind `row` and `limit`. `id` is the `T-` ID of the trace row
   (for a row of design sections 4 to 6 that has no `T-` ID, `§<number> <item>`), once for each target
@@ -240,6 +251,11 @@ The section, in the conversation's language:
 | Check | Result | Note |
 |---|---|---|
 
+**Test cases**: <n> from the design, <a> added while building.
+
+| Case | What it shows | Added by | Result | Note |
+|---|---|---|---|---|
+
 **Screens and states**
 
 | Trace row | Target | Device, OS | Result | Figma | Note |
@@ -260,6 +276,7 @@ Coverage of the changed lines: <x of y, by which tool>, or `cannot measure here:
 - `/forge:review-pr` reads the SHA on the `verified commit` line (40 hex characters in backticks);
   nothing else of the section is parsed.
 - A screen row links its Figma node by URL (from `figma.md`).
+- The Checks table leaves the cases out: they have their own. With no `case` entry, leave that part out.
 - List every row when there are 40 or fewer; with more, list the failed and the unverified ones, and
   give the counts of the rest. Keep the section, without the pictures, under about 8,000 characters; the detail stays in
   `evidence/<sha>/`.

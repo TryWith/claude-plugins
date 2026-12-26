@@ -195,6 +195,11 @@ grep -v -F ' -- retro:' '<run>/gate.md' | grep -o '^- \[[a-z-]*\]' | sort | uniq
 grep -v -F ' -- retro:' '<run>/gate.md' | grep -E '^- \[blocked\]' | sed 's/.* -- //; s/:.*//' | sort | uniq -c
 ```
 
+**C11. Test cases that the design missed** (R2, R14). The `TC-` rows of the design's section 9 that are not
+withdrawn; the rows of `testcases.md`, by `Added by` and by the viewpoint that starts `Why` (`Usual`, `States`, `Limits`,
+`Errors`, `Rights`, `Repeats`, `Reach`; another first word: `none named`). No `Case` column in section 9: the first number is
+`not counted: the design has no test cases`.
+
 ## 2.2 The problems
 
 A problem is something that the records show happened and that cost something. Go through every signal
@@ -216,6 +221,7 @@ that the Issue, the design, the trace or Figma does not ask for it (G2): until t
 | a `[blocked]` line, a refused call, or a refused call with no line in `gate.md` | C7 | the skill that was stopped; every skill (the stopped action is recorded, not skipped) |
 | a link that was not opened | C9 | trace |
 | a correction by a person | C6 | the step whose result or claim was corrected |
+| two or more added test cases of one viewpoint, or a defect found by verify or a reviewer that no case covered: name the viewpoint | C11, C3, C5 | design (the viewpoint table, the second reader), review-design (check 6) |
 | data or a container that the run left behind | C10 | implement, verify (the ledger) |
 | a `[waiting]` line left at the end | R8 | watch (it waits on a person and does not count it) |
 | the Stop hook stopped the turn | C7 | verify, watch (an end without evidence) |

@@ -182,6 +182,7 @@ printf '<stage>\n' > '<run>/stage'
 | 1 debug | `debug` | `/forge:debug <n>`, only for a defect (the note below) | `<run>/cause.md` exists and its `- Result:` is `confirmed` or `as specified` |
 | 2 design | `design` | `/forge:design <n>` | a file under `docs/forge/specs/` ending `-design.md`, whose `- Issue:` line holds the address of the `- Issue:` line of `trace.md` (search with the Grep tool, the address as a fixed string; several files: the latest date in the name), is committed: `git log -1 --format=%h -- '<path>'` prints a hash; in a fix pass after `back design`, also a commit of that file after the last gate: `git log '<gate sha>..HEAD' --format=%h -- '<path>'` prints a hash |
 | 3 plan | `plan` | `/forge:plan <n>` | a file under `docs/forge/plans/` with the line ``**Spec:** `<that design's path>` `` is committed, checked the same way; in a fix pass after `back design` or `back plan`, also a commit of that file after the last gate |
+| 3 the default branch | `plan` | no skill: 1.8, once, before the first implement | the log has `base same`, `base skipped` or `base redo` after its last `start`, and `<run>/base-changes.md` is not there |
 | 4 implement | `implement` | `/forge:implement <n>` | `<run>/progress.md` has the line `- Final review: done at <short SHA>`, and that commit is on the work branch (`git branch --contains '<short SHA>' --format '%(refname:short)'` lists it); no row of its table is `implementing`, `reviewing` or `fixing <k>` |
 | 5 finalize | `finalize` | `/forge:finalize <n>` | see 1.6 |
 | 6 verify | `verify` | `/forge:verify <pr>` or `/forge:verify --publish <pr>`, only when 1.6 says so | the head check says verified (`SKILL.md`) |
@@ -289,3 +290,75 @@ unverified.
 3. So at most two returns and three watch runs in a pass. A `failure` or `pending` status in
    `result.json` is not a stop and not a return: the person reads it at the gate. A watch that stopped has
    said why in `gate.md`; the gate shows it.
+
+## 1.8 What the default branch gained (after Step 3, before Step 4)
+
+The decisions of trace, design and plan rest on the code and the rules of the moment they were made. Look once whether
+the default branch (`<default>`, 1.3) moved under them, before anything is built on them. Read the last
+`base` line of the log after its last `start`:
+
+- `base same`, `base skipped`, `base redo` or `base taken` (2.4 of `references/2-gate.md`): the look is done. When
+  `<run>/base-changes.md` is there, go on in sub-step 6 at "While the file has this name".
+- `base from <from> to <to>`: a session stopped in the middle. When a merge is in progress
+  (`git rev-parse -q --verify MERGE_HEAD` exits 0), run `git merge --abort`. Then go on at sub-step 2 with those two SHAs; when
+  `git merge-base --is-ancestor '<to>' HEAD` exits 0 the commits are in already: go on at sub-step 4.
+- none, and `pr` in `active` is a number or `progress.md` has a task that is `done`: log `base skipped` and go on; the gate
+  looks instead (2.2 of `references/2-gate.md`).
+
+1. **Did it move?**
+
+   ```bash
+   git fetch origin '<default>'
+   git rev-list --count 'HEAD..origin/<default>'
+   git merge-base HEAD 'origin/<default>'
+   git rev-parse 'origin/<default>'
+   ```
+
+   0: log `base same`, go on. The fetch fails: log `base skipped`, write an `[unverified]` line (`-- develop: base`), go on.
+   Otherwise the last two lines are `<from>` and `<to>`: log `base from <from> to <to>` **before** anything else. After the
+   next step only these two SHAs still show what came in.
+2. **May it be taken in?** Only when the first command prints nothing (leave out the two paths of `local-docs.md`) and
+   every path of the second is under `docs/forge/`, or there is none:
+
+   ```bash
+   git -c core.quotepath=false status --porcelain
+   git diff --name-only '<to>...HEAD'
+   ```
+
+3. **Take it in.** The first command does it when the work branch has no commit of its own; when it refuses, the second:
+
+   ```bash
+   git merge --ff-only '<to>'
+   git merge --no-edit '<to>'
+   ```
+
+   When the second fails in any way (a conflict, a hook), run `git merge --abort`. Never rebase or reset. Nothing is pushed
+   here. Not taken in, for this or because of 2: a `[decide]` line (`-- develop: base`) says how many commits the work
+   branch lacks and why.
+4. **Hold the decisions against what came in:** `git log --format='%h %s' '<from>..<to>'` and `git diff '<from>' '<to>'`.
+   Read there the files that the trace, the design or the plan names, the parts they use, and every changed document that
+   holds rules (`CLAUDE.md`, a design or coding guide). For each `P-` row of the trace (its Reason), each `D-` row of the
+   design and each `PL-` row of the plan (its Basis), and each `code today:` note, ask: is what it rests on still true? Is
+   there now a part or a written rule for what it settled? A reason such as "that screen does not exist yet" or "another
+   Issue does it" is the first to fall.
+5. **Not taken in:** each decision that fell is a `[decide]` line (`-- develop: base`) naming its ID. Log `base skipped` and
+   go on to implement.
+6. **Taken in:** write `<run>/base-changes.md` with the file tools. The first line always stands there, because the new
+   commits can bring tests; then one line for each ID that fell:
+
+   ```
+   - baseline: <n> planned, <m> run before (<from>..<to>)
+   - <T-, P-, D- or PL- id>: <what it rested on>; now <the fact> (<short SHA>, <file>:<line>)
+   ```
+
+   `<n>` is the number of tests on the plan's `Test baseline:` line, or `unknown`; `<m>` is the count before the commits came
+   in: here the same as `<n>`.
+
+   Then log `base redo`. While the file has this name it is not worked in yet, also in a new session: with a `T-`, `P-` or
+   `D-` line run row 2 of 1.5 again, then row 3 in every case. Each is done when the skill returned, left no new
+   `[blocked]` line, and its report says for every line what changed or why nothing does (this takes the place of the
+   last column). Then rename the file, so that no later call works it in twice, and go on to implement:
+
+   ```bash
+   mv '<run>/base-changes.md' '<run>/base-changes.<YYYYMMDD-HHMMSS from date>.md'
+   ```
