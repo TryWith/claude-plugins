@@ -1,6 +1,7 @@
 // Tests for check-marketplace.mjs. Run with: node --test scripts/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -158,4 +159,87 @@ test('reports an extra key on a Cursor catalog entry', () => {
 test('reports unparsable JSON by file', () => {
   const root = makeRepo((r) => write(r, '.agents/plugins/marketplace.json', '{ "name": '));
   assertReports(root, '.agents/plugins/marketplace.json', 'invalid JSON');
+});
+
+// Content that is valid JSON but no object. The IDs are the test cases of
+// docs/forge/specs/2026-12-26-check-marketplace-null-content-design.md, section 9.
+const MANIFEST_FILES = ['claude', 'codex', 'cursor'].map((agent) => `plugins/demo/.${agent}-plugin/plugin.json`);
+const CATALOG_FILES = ['.claude-plugin/marketplace.json', '.agents/plugins/marketplace.json', '.cursor-plugin/marketplace.json'];
+const [, CODEX_MANIFEST, CURSOR_MANIFEST] = MANIFEST_FILES;
+const CURSOR_CATALOG = CATALOG_FILES[2];
+
+// All the failures for a repo in which each of these files holds this text.
+function failuresWith(files, text) {
+  return checkMarketplace(makeRepo((r) => files.forEach((file) => write(r, file, text))));
+}
+
+test('TC-001: reports a manifest whose content is null, whichever agent it is for', () => {
+  for (const file of MANIFEST_FILES) {
+    assert.deepEqual(failuresWith([file], 'null'), [`${file}: content is null, expected an object`]);
+  }
+});
+test('TC-002: reports each manifest when the content of all three is null', () => {
+  assert.deepEqual(failuresWith(MANIFEST_FILES, 'null'), [
+    'plugins/demo/.claude-plugin/plugin.json: content is null, expected an object',
+    'plugins/demo/.codex-plugin/plugin.json: content is null, expected an object',
+    'plugins/demo/.cursor-plugin/plugin.json: content is null, expected an object',
+  ]);
+});
+test('TC-004: reports a missing or unparsable manifest or catalog once', () => {
+  for (const file of [CODEX_MANIFEST, CURSOR_CATALOG]) {
+    assert.deepEqual(checkMarketplace(makeRepo((r) => fs.rmSync(path.join(r, file)))), [`${file}: missing`]);
+    for (const text of ['{', '']) {
+      const failures = failuresWith([file], text);
+      assert.equal(failures.length, 1, failures.join('\n'));
+      assert.ok(failures[0].startsWith(`${file}: invalid JSON: `), failures[0]);
+    }
+  }
+});
+test('TC-005: the command names a manifest whose content is null and exits with 1', () => {
+  const root = makeRepo((r) => write(r, CURSOR_MANIFEST, 'null'));
+  const script = path.join(repoRoot, 'scripts/check-marketplace.mjs');
+  const { status, stdout, stderr } = spawnSync(process.execPath, [script, root], { encoding: 'utf8' });
+  assert.deepEqual({ status, stdout, stderr }, {
+    status: 1, stdout: '', stderr: 'plugins/demo/.cursor-plugin/plugin.json: content is null, expected an object\n',
+  });
+});
+test('TC-006: reports a catalog whose content is null', () => {
+  assert.deepEqual(failuresWith([CURSOR_CATALOG], 'null'), [
+    '.cursor-plugin/marketplace.json: content is null, expected an object',
+  ]);
+});
+test('TC-007: reports each catalog when the content of all three is null', () => {
+  assert.deepEqual(failuresWith(CATALOG_FILES, 'null'), [
+    '.claude-plugin/marketplace.json: content is null, expected an object',
+    '.agents/plugins/marketplace.json: content is null, expected an object',
+    '.cursor-plugin/marketplace.json: content is null, expected an object',
+    'plugins/demo: is in no catalog',
+  ]);
+});
+test('TC-008: reports a manifest or catalog whose content is false, 0 or ""', () => {
+  for (const file of [CURSOR_MANIFEST, CURSOR_CATALOG]) {
+    for (const text of ['false', '0', '""']) {
+      assert.deepEqual(failuresWith([file], text), [`${file}: content is ${text}, expected an object`]);
+    }
+  }
+});
+test('TC-009: reports content that is [], 5 or "x" through the fields it lacks', () => {
+  const disagree = (field, value) => `plugin "demo": manifests disagree on ${field}: ` +
+    `plugins/demo/.claude-plugin/plugin.json=${value}, plugins/demo/.codex-plugin/plugin.json=${value}, ` +
+    'plugins/demo/.cursor-plugin/plugin.json=undefined';
+  for (const text of ['[]', '5', '"x"']) {
+    assert.deepEqual(failuresWith([CURSOR_MANIFEST], text), [
+      disagree('name', '"demo"'),
+      disagree('version', '"1.0.0"'),
+      disagree('description', '"A plugin."'),
+      disagree('license', '"Apache-2.0"'),
+      'plugins/demo/.cursor-plugin/plugin.json: name is undefined, catalogs list "demo"',
+      'plugins/demo/.cursor-plugin/plugin.json: license is undefined, expected "Apache-2.0"',
+      'plugins/demo/.cursor-plugin/plugin.json: skills is undefined, expected "./skills/"',
+    ]);
+    assert.deepEqual(failuresWith([CURSOR_CATALOG], text), [
+      '.cursor-plugin/marketplace.json: name is undefined, expected "trywith-dev"',
+      '.cursor-plugin/marketplace.json: plugin "demo" is missing (listed in .claude-plugin/marketplace.json, .agents/plugins/marketplace.json)',
+    ]);
+  }
 });

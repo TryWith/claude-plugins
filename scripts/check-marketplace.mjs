@@ -59,12 +59,20 @@ export function checkMarketplace(root) {
   const failures = [];
   const rel = (p) => path.relative(root, p) || '.';
   const readJson = (file) => {
+    let json;
     try {
-      return JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
+      json = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
     } catch (err) {
       failures.push(`${file}: ${err.code === 'ENOENT' ? 'missing' : `invalid JSON: ${err.message}`}`);
       return null;
     }
+    // The callers skip a null result as already reported, so content that they
+    // would skip (null, false, 0, "") has to be reported here.
+    if (!json) {
+      failures.push(`${file}: content is ${JSON.stringify(json)}, expected an object`);
+      return null;
+    }
+    return json;
   };
 
   // plugin name -> { dirs: Map(absolute dir -> catalog files), description }
