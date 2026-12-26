@@ -24,12 +24,17 @@ One line for every `T-` row in scope, and for every `D-` decision that is `not i
 | Viewpoint | What its cases show | Look in |
 |---|---|---|
 | `Usual` | the row as its source says it, with ordinary data | the trace row |
-| `States` | none, one and many records; loading; every combination of section 5; what is left after a reload, a new login or for another user | the State column, sections 4 and 5 |
+| `States` | none, one and many records; loading; the order in which answers arrive (below); every combination of section 5; what is left after a reload, a new login or for another user | the State column, sections 4 and 5 |
 | `Limits` | at the limit, one past it, missing, empty, only spaces, another script or an emoji where text is counted or cut; the first and the last day or page | section 6, first table |
 | `Errors` | each response that does not belong to one input, what the user sees, and that the input is kept or not | section 6, second table |
 | `Rights` | a role that may and one that may not, on the screen and by calling the interface directly; another user's or tenant's record | the Permission column |
 | `Repeats` | sent twice, two people at once, a retry when the result is unknown, going back in the browser, a job that runs again | sections 5 and 6 |
 | `Reach` | each other use of the shared code that changes; data and clients from before the change; each language, screen size or platform the row is shown on, where it can differ | sections 7 and 8 |
+
+**The order of answers** (`States`), for a row whose screen loads something: a first load that fails, then the cause is
+gone and the user retries; a good load, then a reload or next page that fails (does what was shown stay?); an answer that
+comes after the screen closed or its input changed (language, selection, search word). A screen that combines two loads:
+each fails while the other succeeds, and the result of one is not kept once the other has changed what it means.
 
 A reason says why the viewpoint cannot matter for this row, from a fact ("the row takes no input"), never
 "not needed", "low risk" or "covered elsewhere": name the case instead. A small change has a small table, but no

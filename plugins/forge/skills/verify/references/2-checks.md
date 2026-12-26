@@ -83,7 +83,8 @@ One row for every item below, written before anything is run, with the file tool
 - A case checked by a test has the result of the run that holds that test: find the test, by its `TC-` ID or by
   what it asserts, and see that it ran and shows the case's `Done when`. A case on a screen is tried in
   Step 3. A case that nothing here shows is `unverified`, with the reason `no check covers this case`.
-- A `P-` decision is checked through the trace rows whose Notes say `see P-<n>`; it has an entry of
+- A `P-` decision is checked through the trace rows whose Notes say `see P-<n>`. When the Notes of its row in section 11
+  of the design are not empty, `Adopted as` there replaces what those trace rows state for it, here and in Step 3. It has an entry of
   its own only when no row cites it.
 
 ## 2.3 The checks the CI runs

@@ -472,7 +472,7 @@ We checked the 87 post-mortem items of the 2 StoreBuddy sessions against this de
 | G11 | Put what was learned in the earlier task (the points the review corrected) into the next task's instructions. When touching a file that is not in the instructions, write the reason in `rulings.md` | implement |
 | G12 | Rules for reports: when asking someone to choose, write out what each option means. When changing course, say that the earlier proposal is withdrawn. When a watch times out, do not repeat the same report; write only what changed. retro gives its numbers after reading all the records | All of them, watch, retro |
 
-## 17. What was changed after the first live run (L1–L18)
+## 17. What was changed after the first live run (L1–L22)
 
 The first run on a real Issue (StoreBuddy, 2026-12-22) went from the Issue to the gate without a question. Besides the order of verification and PR (chapter 15 Q5), it showed four things to change. The user asked for all four.
 
@@ -526,3 +526,12 @@ On 2026-12-25 the user asked that the test cases come first, and at the design s
 |---|---|---|
 | L17 | Tests were written first inside each task, but nobody could see all the test cases before the code. A test found while building made the test count differ from the plan, which counted as a failure | Section 9 of the design is a list of test cases with `TC-` IDs (the user's decision, 2026-12-25: a part of design, not a command of its own). The plan puts each in a task, implement builds the tests from them and may add cases in `testcases.md`, never weaken one without a ruling, and verify gives each a result in the PR body |
 | L18 | Whether the cases were enough rested on the AI that wrote the design: the commands showed only that each row had one case | A table of rows by seven viewpoints, each cell a case or a true reason, checked by a command. A second reader works out the cases from the sources before it reads the list. review-design has a check for it, and retro counts the cases added later by viewpoint |
+
+The third Issue, a defect, was the first run with the test cases of L17 and L18. On 2026-12-26, while it waited at the gate, the user asked for four changes.
+
+| L | What happened | What changed |
+|---|---|---|
+| L19 | A provisional decision rested on "that screen does not exist yet". The screen, and a rule to use it, reached the default branch before the first task. implement saw it and kept the decision, because it may not change one, so the person was offered a rebuild at the gate. The report also gave only the number of commits the PR lacked, although one file had changed on both sides | develop takes the default branch in once before implement and holds every decision against what came with it. One whose reason fell goes back to design and plan first (`base-changes.md`). The gate names the files that changed on both sides |
+| L20 | Four rows failed over one shared part that the PR had not touched, two of the three differences in properties for which the repository says the code is right | verify reads the repository's rules for the comparison first. A difference that a rule settles is no failure, and differences with one cause are one line |
+| L21 | One task needed three review rounds, and five of the six cases added while building were about the order of answers: a failure, a recovery and a retry; a reload that fails after a good load; an answer after the screen closed | The viewpoint `States` names these orders |
+| L22 | A review of a task with screen tests took 16 to 29 minutes, and at least one reviewer installed the browser again | implement prepares once how to test another checkout and writes it into `environment.md`. A reviewer uses one worktree for all guards |

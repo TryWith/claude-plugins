@@ -45,7 +45,7 @@ goes into the design as it is, under its ID. The rest are the questions:
 |---|---|
 | Source `none` and `unspecified` in Notes | decide the behaviour (1.5); one `D-` row; the row's coverage points to it |
 | `source not read:` in Notes | write the behaviour as an assumption naming the link; add no `[unopened]` line (the trace has it); decide only what can be chosen without that source |
-| `see P-<number>` in Notes | adopt the value in the `P-` row and cite it; do not decide it again, and never override it with a `D-`. If it clashes with another row or with a `D-` the design needs, keep the `P-` value, write one `[decide]` line that names both IDs, and name the clashing ID in the Notes of the `P-` row in section 11 (`references/2-document.md`, 2.3). Only the user can change a `P-` value (2.1 of that file, `answers.md`) |
+| `see P-<number>` in Notes | adopt the value in the `P-` row and cite it; do not decide it again, and never override it with a `D-`. If it clashes with another row or with a `D-` the design needs, keep the `P-` value, write one `[decide]` line that names both IDs, and name the clashing ID in the Notes of the `P-` row in section 11 (`references/2-document.md`, 2.3). Only the user, or a default branch that took its reason away, changes a `P-` value (2.1 of that file, `answers.md` and `base-changes.md`) |
 | `code today: none` | say where it will live |
 | `code today: unverified` | do not state the current behaviour from it; list it as an assumption; the trace already wrote its `[unverified]` line |
 | a Shared code touched use that is `not covered`, or `unknown beyond this repository` | decide (1.5): give the use its behaviour, or say why the change cannot reach it |

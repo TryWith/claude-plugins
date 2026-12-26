@@ -31,7 +31,8 @@ heading, digits only.
    (the cells as written). `none` when the line says `none`. Alone with no trace, the rows of the design's section
    11 and the `Done when` of its section 9.
 3. `## Decisions`: for the IDs on the task's `Decisions:` line, each `D-` row of the design's section 10, each `P-`
-   row of the provisional table of its section 11, each `PL-` row of the plan's Plan decisions. `none` when it says
+   row of the provisional table of its section 11 (when its Notes are not empty, its `Adopted as` replaces what a trace
+   row that says `see P-<n>` states for it: say so in one line under the row), each `PL-` row of the plan's Plan decisions. `none` when it says
    `none`.
 4. `## Test cases`: each row of the design's section 9 whose `TC-` ID the task's Steps or Checks name. Leave the heading out when they name none.
 

@@ -168,7 +168,8 @@ For each row, on each of its targets, in the order of the trace table:
    uiautomator dump` with the density from `adb shell wm density`, on an iOS device the
    element rectangles from Appium's page source.
 5. Decide, and write the result in `checklist.md` at once: `pass` only when the state was reached, the
-   action done, the transition seen and (for a row with a Figma source) 4.1 found no difference;
+   action done, the transition seen and (for a row with a Figma source) 4.1 found no difference (one that a
+   rule of the repository settles does not count);
    `fail` when what you saw is not what the row says; `unverified` when you could not reach or see it,
    with the reason.
 

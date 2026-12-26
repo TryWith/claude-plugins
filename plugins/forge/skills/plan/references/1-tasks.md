@@ -84,6 +84,16 @@ Goal: the facts the plan is written from. Step 5 (`references/2-write.md`) write
    (`design: answers.md`): write none, and name it in the report. A `PL-` answer whose ID matches no
    row of the plan's decisions table (or when there is no plan yet) gets a `[decide]` line that names
    the ID and says that the person is asked again (`plan: answers.md`).
+9. **What the default branch changed.** If `<run>/base-changes.md` exists, its lines `- <id>: <what it rested on>; now
+   <the fact> (<commit>, <file>:<line>)` name decisions whose reason is gone. The design has taken in the `T-`, `P-` and `D-`
+   lines. Its line `- baseline: <n> planned, <m> run before (...)` stands for the tests that came in. Run the baseline's
+   command once, on the code as it is now, and call the difference between that count and `<m>` `<d>`. `Test baseline:`
+   becomes `<n>` plus `<d>` in its usual shape (it already says that number: done, shift nothing). Add `<d>` to `Tests after:`,
+   and to the count in the check row that belongs to it, of every task that is not `done` in `progress.md` or that this call
+   rebuilds. `unknown`, or it cannot run: write the baseline as sub-step 7 of 1.5 says. The calculation goes into the report,
+   never on those lines. For a `PL-` line, open the place it names and decide the row again (Basis names the commit), unless its Basis
+   starts with `user decision`. Update the plan as after an answer (1.3), and say in the report
+   what each line changed or why nothing does.
 
 ## 1.2 Read the design and the repository's rules (Step 2)
 

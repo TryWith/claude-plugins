@@ -111,6 +111,7 @@ Other forge skills and the forge hooks read these files, so their names are fixe
 | `trace.md` | `/forge:trace` | reads it in full; never edits it |
 | `cause.md` | `/forge:debug`, for an Issue that reports a defect | reads it when it exists (`references/1-questions.md`, 1.1); never writes it |
 | `answers.md` | `/forge:develop`, after the gate (lines `- <T-, P-, D- or PL- id>: <decision> (user decision <YYYY-MM-DD>)`) | reads it when it exists, and applies each `T-`, `P-` and `D-` line (`references/2-document.md`, 2.1); skips the `PL-` lines, which belong to `/forge:plan`; never writes it. No file means no answers |
+| `base-changes.md` | `/forge:develop`, when the default branch moved before anything was built | reads it when it exists, and decides those rows again (`references/2-document.md`, 2.1); never writes it |
 | `gate.md` | every skill | adds and, for its own lines, rewrites lines (format below) |
 
 The design document lives in `docs/forge/specs/` (`references/2-document.md`, 2.1). It is committed, unless the

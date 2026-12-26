@@ -99,7 +99,8 @@ Do all of these, and write down what you ran and what it printed. A check you di
    d. Bring in the test files from the commit you review (`<HEAD>` here and below is the 40-character SHA that `git rev-parse HEAD`
       prints in <top>):
         git -C '<that directory>' --literal-pathspecs checkout '<HEAD>' --pathspec-from-file='<run>/tasks/task-<n>-review-<k>-tests.txt'
-   e. Link in from <top>, do not copy, what git ignores and the tests need (a dependency directory such as node_modules or vendor,
+   e. If <run>/environment.md has `## Testing another checkout`, use its command and install nothing again. No such
+      heading, or the command does not work (say so): link in from <top>, do not copy, what git ignores and the tests need (a dependency directory such as node_modules or vendor,
       the local test environment file):
         ln -s '<top>/node_modules' '<that directory>/node_modules'
       Never print or copy a secret from it.
@@ -107,8 +108,10 @@ Do all of these, and write down what you ran and what it printed. A check you di
       passes on the code before the change is must-fix. If it fails for another reason (a factory or fixture that the task adds is
       missing there), bring those test-support files from the commit as well, and say so; never bring the source files that the change
       itself makes. Say what you ran and what it printed.
-   g. For each guard: make a second throwaway worktree the same way (steps c and e), but at <HEAD>, take the guard out of the file
-      there (only there), and run the test meant to cover it. It must fail; a test that still passes is must-fix.
+   g. For the guards: make one second throwaway worktree the same way (steps c and e), but at <HEAD>, and use it for all of them. One
+      at a time: take the guard out of the file there (only there), run only the test meant to cover it, and put the file back with
+        git -C '<that directory>' checkout -- '<the file>'
+      The test must fail; one that still passes is must-fix.
    h. Remove every worktree you made, by the path you made it at, and no other:
         git worktree remove --force '<that directory>'
       Then `git worktree list` must print what step a wrote down. Never remove, prune or change any other worktree, and never take a

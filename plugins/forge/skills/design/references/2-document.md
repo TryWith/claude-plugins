@@ -35,8 +35,8 @@ docs/forge/specs/<date>-<topic>-design.md
     answer, with Trace rows `T-<n>`, and Notes of the row names that `D-` row. Remove your `[decide]` line for the row
     (`design: Trace coverage T-<n>`).
   - `P-<n>`: Adopted as in the `P-` table of section 11 becomes the answer, and Notes becomes
-    `user decision <YYYY-MM-DD>` (that table has no Basis column); the places that use it follow. This is the only way a
-    `P-` value changes in the design. Remove your `[decide]` line for a clash of that `P-`
+    `user decision <YYYY-MM-DD>` (that table has no Basis column); the places that use it follow. Only this and
+    `base-changes.md` (below) change a `P-` value in the design. Remove your `[decide]` line for a clash of that `P-`
     (`design: Trace coverage P-<n>`).
 
   A `T-`, `P-` or `D-` answer whose ID matches no row is not applied: write a `[decide]` line that gives the ID and the
@@ -44,6 +44,18 @@ docs/forge/specs/<date>-<topic>-design.md
   **rebuild from the changed rows only**: search the document for every place that cites a changed ID (the Grep tool),
   change those places and what depends on them, and leave the rest as it is. Then do the checks of 2.4, the review of 2.5
   and the commit of 2.6 (or its new version line in `local-docs.md`), as an update.
+- **What the default branch changed.** `<run>/base-changes.md`, when it exists, names the decisions whose reason
+  `/forge:develop` found gone after the default branch moved: `- <id>: <what it rested on>; now <the fact> (<commit>,
+  <file>:<line>)`. A person's answer to the same ID wins; the `baseline` line and a `PL-` line are the plan's. For each other line, open the place it names, then decide again from what is there now:
+  - `D-<n>`: as for a new decision. The former Chosen goes to Over, and Basis names the commit.
+  - `P-<n>`: use the order rule of the trace (Issue decision, Figma, documents, current code), and read the sources as of
+    today: "the existing display" or "as today" means what exists now, and a choice made only because something was missing
+    falls once it is there. A value that a source itself names (a text, a number, a part) stands. When the value changes,
+    Adopted as takes it and Notes becomes `base moved: <commit>`; a `[decide]` line (`design: Trace coverage P-<n>`) gives
+    the old value, the new one and why.
+  - `T-<n>`: correct what the design says about today's code.
+
+  Rebuild from the changed rows only, as for the answers. Say in the report, for every line, what changed or why nothing does.
 - Write the document with the Write and Edit tools; the first write creates the directory.
 
 ## 2.2 The layout (Step 5)
@@ -102,7 +114,7 @@ document's language. The skills named find each by this spelling and by nothing 
 | Section 9: the table columns written in 2.3; IDs `TC-` and at least three digits (`TC-001`), alone in the `Case` cell; `Done when` starting `withdrawn: `; the line `Viewpoints:` and the headings of the table under it (`references/3-cases.md`, 3.1) | plan (every case ends in a check of a task); implement (what its tests must show); verify (one result for each case); review-design (check 6); retro (the viewpoints) |
 | Section 10: the Decisions columns (1.6 of `references/1-questions.md`); IDs `D-` and at least three digits (`D-001`); Basis starting `user decision <YYYY-MM-DD>` or `withdrawn`; Trace rows `not in trace` | finalize; plan; verify (checks a decision `not in trace` on its own) |
 | Section 11, columns `Trace ID` (only the bare ID, `T-001`, nothing else in the cell), `Handled in`, `Notes`; Handled in `§<number> <item>` or `out of scope: <reason>`; the line starting `Withdrawn in the trace:` | plan (every ID must end in a task); verify (does not check `out of scope` rows); finalize; review-design |
-| Section 11, the provisional table, columns `Provisional ID` (only the bare ID, `P-001`, nothing else in the cell), `Adopted as` (the decision itself), `Handled in`, `Notes` (empty, `clashes with <ID>`, or `user decision <YYYY-MM-DD>`) | finalize; verify |
+| Section 11, the provisional table, columns `Provisional ID` (only the bare ID, `P-001`, nothing else in the cell), `Adopted as` (the decision itself), `Handled in`, `Notes` (empty, `clashes with <ID>`, `base moved: <commit>`, or `user decision <YYYY-MM-DD>`) | finalize; verify |
 | In a cell or a section that does not apply: `not applicable: <reason>` | plan, verify, finalize; review-design (one without a reason, or that the document's own text or the trace table contradicts, is a gap) |
 
 ## 2.3 Write each section (Step 5)
@@ -283,12 +295,13 @@ Write `Withdrawn in the trace: none` when there are none. Then one table for the
 
 - One row for every `P-` ID of the trace. **Provisional ID** is only the bare ID (`P-001`), nothing else in the cell: the check of
   2.4 reads it.
-- **Adopted as**: the decision itself, the value in the `P-` row's Chosen column, copied as it is. The design never changes it, and
-  never overrides it with a `D-`; only a person's answer does (2.1, `answers.md`).
+- **Adopted as**: the decision itself, the value in the `P-` row's Chosen column, copied as it is. The design never overrides it
+  with a `D-`; only a person's answer or a moved default branch changes it (2.1, `answers.md` and `base-changes.md`).
 - **Handled in**: where the design applies it (`§<number> <item>`).
-- **Notes**: empty, except in two cases. When the `P-` value clashes with another row or with a `D-` the design needs, Adopted as
+- **Notes**: empty, except in three cases. When the `P-` value clashes with another row or with a `D-` the design needs, Adopted as
   still holds the original value, Notes names the clashing ID (`clashes with T-012`), and one `[decide]` line names both IDs
-  (`design: Trace coverage P-<number>`). When a person answered it, Notes is `user decision <YYYY-MM-DD>`.
+  (`design: Trace coverage P-<number>`). When a person answered it, Notes is `user decision <YYYY-MM-DD>`; when
+  the default branch took its reason away, `base moved: <commit>` (2.1).
 
 ## 2.4 Check the document before the review (Step 5)
 

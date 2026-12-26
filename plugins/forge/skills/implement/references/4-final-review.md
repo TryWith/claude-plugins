@@ -63,7 +63,9 @@ checking.
 Do all of these, and write down what you ran and what it printed.
 1. Rows. For every `T-` row of the trace that is in scope (not marked `withdrawn`, not
    `out of scope` in the design's section 11): find the code on this branch that makes it
-   true and the test for it, read both, and run the test. Mark it `met`, `not met` or
+   true and the test for it, read both, and run the test. When a row says `see P-<n>` and the
+   Notes of that `P-` in the design's section 11 are not empty, its `Adopted as` there replaces what
+   the row states for it. Mark it `met`, `not met` or
    `not checked: <reason>`. A row that several tasks build in layers is checked whole.
    Every test case of the design's section 9 and of testcases.md that is checked by a test, is
    not withdrawn and is not `cannot run here:` has a test that shows its `Done when` (as changed

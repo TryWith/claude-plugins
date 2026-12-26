@@ -384,6 +384,14 @@ Build only what the plan's checks need, by the repository's own steps, and only 
 9. **Write `<run>/environment.md`** with the file tools: the commands that run the checks and the app here, what is running
    (the containers and ports, the database name and that it is local), and what was not built and why. No secret goes in
    it. The briefs point at this file.
+10. **The way to test another checkout.** Every reviewer runs tests in throwaway worktrees (check 5 of
+   `references/3-reviewer-prompt.md`), so prepare that once. For each kind of test the plan's Checks use, find the command
+   that runs one test of a worktree elsewhere on this machine **with nothing to install**: the dependencies, browsers and
+   images of this environment, linked or mounted read-only. When tools have to be installed for it, install them once into a
+   named volume, image or cache directory that stays until the run ends (a ledger row). Try the command on a throwaway
+   worktree at `HEAD` with the test of sub-step 8, remove that worktree, and write the command into `environment.md` under
+   `## Testing another checkout`, with `<dir>` for its path and the time it took. No such command is found: leave the
+   heading out, and write why under what was not built.
 
 Build again, with the same steps and new ledger rows, when `HEAD` has moved by anything other than this run's own commits:
 compare `git rev-parse HEAD` with the newest `Commit` of `progress.md`, and look at `git diff --stat <that commit>..HEAD`
