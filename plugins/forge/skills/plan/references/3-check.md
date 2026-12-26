@@ -59,7 +59,10 @@ in the report that you ran the checks.
    ```
 4. **Every literal is in its shape.** Prints one line for each fault in the `Test baseline:` line, the
    task headings, the lines and test counts of each task and its checks table. A withdrawn task is
-   skipped. No output: none:
+   skipped. No output: none. The lines about `Tests after` (`is below the count before`, `changes the count to`, `is a
+   number, but the Test baseline is not`) are expected for a `done` task that the line `- Default branch taken in:` of Global
+   Constraints names, and for every `done` task when the baseline became `cannot run here:` after it was built. Never change a
+   `done` task for them:
 
    ```bash
    PLAN='docs/forge/plans/<date>-<topic>.md'

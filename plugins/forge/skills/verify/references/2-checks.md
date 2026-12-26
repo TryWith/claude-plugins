@@ -156,7 +156,8 @@ the tests that were deleted, renamed, skipped or edited, with the reason.
    skipped.
 2. Compare with the baseline. The expected count is the baseline's `<n>` plus the tests the tasks add,
    minus the ones they delete or skip, as the `Tests changed:` lines say, plus the `Tests` column of
-   `testcases.md`, added up. If it equals the last `Tests after:` plus that sum, say so.
+   `testcases.md`, added up. If it equals the last `Tests after:` plus that sum (plus `<d>`
+   when the plan's line `- Default branch taken in:` names that task), say so.
    - An unexplained drop below the baseline, an unexplained growth of the skipped tests, or a count
      different from that, is a **fail**: the entry is `count`, the reason gives the baseline, the count
      now, the difference, and the tests the plan lists (name the missing tests if you can

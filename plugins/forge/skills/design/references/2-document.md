@@ -246,7 +246,8 @@ statement that can fail. One row for each case.
 
 - **Case**: the bare ID. IDs are never reused, also not one that `<run>/testcases.md` has (the cases `/forge:implement` added;
   they stay in that file). On an update, a case that no longer holds stays, its `Done when` starting `withdrawn: <reason>`. A
-  case that a row of `<run>/rulings.md` changed is withdrawn too, and written again under a new ID with what holds now.
+  case that a row of `<run>/rulings.md` changed stays as it is: the ruling says what it expects now, and the reviewers and verify
+  read it there. Changing the row would have the finished task built again.
 - **Steps**: the starting data and the action, with real values. **Done when**: the result a person or a test can see, with the
   exact value, text or status code, never "works".
 - **Trace rows**: the `T-` IDs the case shows; for a decision that is `not in trace`, its `D-` ID.
@@ -256,7 +257,12 @@ statement that can fail. One row for each case.
   seeded record).
 
 Under the cases stands the viewpoint table, which shows for each row that no viewpoint was forgotten: read
-`references/3-cases.md` (3.1) and fill it in with the cases, not afterwards. On an update of a design that has none, add it.
+`references/3-cases.md` (3.1) and fill it in with the cases, not afterwards.
+
+**A design from before the cases** (section 9 has no `Case` column) that is updated: when `<run>/progress.md` has a task that is
+`done`, section 9 keeps its old shape and only its changed rows change. New IDs on every row would have every finished task built
+again. Item 4 of 2.4 and the second reader (3.3 of `references/3-cases.md`) are then skipped; say so in the report. With nothing built
+yet, write the cases and the table.
 
 Below the tables, list what cannot be checked with what is available, and what preparation is missing for it.
 
@@ -335,7 +341,7 @@ Run these, and say in the report that you ran them:
 
 3. **Every `D-` ID in the document is a row of the Decisions table, and the other way round; every row whose Basis does not start with
    `user decision` or `withdrawn` has its `[decide]` line** in `gate.md` (`design: Decisions D-<number>`). Count both sides.
-4. **Every row in scope has a test case, no case ID is used twice, and the viewpoint table is whole** (3.2 of `references/3-cases.md`). The first command prints the `T-` IDs with no case, the
+4. (Not for a design that keeps its old section 9, 2.3.) **Every row in scope has a test case, no case ID is used twice, and the viewpoint table is whole** (3.2 of `references/3-cases.md`). The first command prints the `T-` IDs with no case, the
    second the repeated IDs; both must print nothing. Then go through the list of section 9 (2.3) by reading, and say how many
    cells of section 5, inputs and responses of section 6 you compared with cases.
 

@@ -90,8 +90,15 @@ Goal: the facts the plan is written from. Step 5 (`references/2-write.md`) write
    command once, on the code as it is now, and call the difference between that count and `<m>` `<d>`. `Test baseline:`
    becomes `<n>` plus `<d>` in its usual shape (it already says that number: done, shift nothing). Add `<d>` to `Tests after:`,
    and to the count in the check row that belongs to it, of every task that is not `done` in `progress.md` or that this call
-   rebuilds. `unknown`, or it cannot run: write the baseline as sub-step 7 of 1.5 says. The calculation goes into the report,
-   never on those lines. For a `PL-` line, open the place it names and decide the row again (Basis names the commit), unless its Basis
+   rebuilds. The other `done` tasks keep their number, or they would be built again; when there are any, add this line to Global
+   Constraints, under the baseline (final review and verify read it):
+
+   ```
+   - Default branch taken in: <d> tests are in the baseline and not in `Tests after:` of Task <n>, Task <n>
+   ```
+
+   `<n>` or `<m>` is unknown, or the command cannot run: with no task `done`, write the baseline as sub-step 7 of 1.5 says; with one
+   `done`, the count now holds this PR's own tests, so write `cannot run here: <reason>`. The calculation goes into the report. For a `PL-` line, open the place it names and decide the row again (Basis names the commit), unless its Basis
    starts with `user decision`. Update the plan as after an answer (1.3), and say in the report
    what each line changed or why nothing does.
 
