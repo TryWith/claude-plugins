@@ -306,14 +306,15 @@ const repoRef = (name) => ({ name: name.split('/')[1], owner: { login: name.spli
 const NOT_SEEN = 'forge: read from the closing keywords in the text of the pull request; a link made by hand on GitHub is not seen here';
 
 // What hides a closing keyword, tried from left to right so that the one that starts first wins: an escaped character (it opens
-// nothing), a fenced block, a code span and a comment. A code span ends with its paragraph, list item, quote, heading or table row, so a
-// backtick that opens none hides nothing further down.
+// nothing), a fenced block, one inside a quote or a list item (only when it is closed), a code span and a comment. A code span
+// ends with its paragraph, list item, quote, heading or table row, so a backtick that opens none hides nothing further down.
 const BLOCK_START = '\\n[ \\t]*(?:\\n|[-*+][ \\t]|\\d+[.)][ \\t]|>|#{1,6}[ \\t]|\\||`{3}|~{3}|<!--)';
 const HIDDEN = new RegExp(
   [
     '\\\\[\\\\`<]',
     '^ {0,3}(`{3,}(?![^\\n]*`)|~{3,})[\\s\\S]*?(?:^ {0,3}\\1[`~]*[ \\t]*$|(?![\\s\\S]))',
-    `(?<!\`)(\`+)(?!\`)(?:(?!${BLOCK_START})[\\s\\S])*?(?<!\`)\\2(?!\`)`,
+    '^[ \\t>]*(?:(?:[-*+]|\\d+[.)])[ \\t]+)?(`{3,}(?![^\\n]*`)|~{3,})[\\s\\S]*?^[ \\t>]*\\2[`~]*[ \\t]*$',
+    `(?<!\`)(\`+)(?!\`)(?:(?!${BLOCK_START})[\\s\\S])*?(?<!\`)\\3(?!\`)`,
     '<!--[\\s\\S]*?(?:-->|(?![\\s\\S]))',
   ].join('|'),
   'gm',
