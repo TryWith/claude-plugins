@@ -11,7 +11,8 @@ every finding fixed and checked, or on `gate.md`; a report. Read this file when 
 2. **Run the repository's checks yourself, once, on the final `HEAD`:** the commands that Global Constraints lists as what every commit
    must keep passing, and the suite command of its `Test baseline:` line. A command marked `cannot run here:` is not run; it already has
    its `[unverified]` line. Write the command, the result, the count, the time (from `date`) and `git rev-parse HEAD` to
-   `<run>/tasks/final-checks.md`. Compare the count with `Tests after:` of the last task that was not withdrawn, and with the `Test
+   `<run>/tasks/final-checks.md`. Compare the count with `Tests after:` of the last task that was not withdrawn (plus `<d>` when the
+   line `- Default branch taken in:` of Global Constraints names that task), and with the `Test
    baseline:` count plus what the tasks add and remove, each plus the `Tests` column of `<run>/testcases.md`, added up. A count that does not agree goes to the reviewer as a place to look, and, if
    nothing explains it, becomes a finding.
 3. **The branch's base** is the commit where it left the default branch (the name that 1.3 of `references/1-setup.md` found, only the

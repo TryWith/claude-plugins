@@ -2,7 +2,7 @@
 
 Goal: nobody has to trust that the cases of section 9 are enough. The table shows, for each row, which
 viewpoints have a case and why the others need none; then someone who did not write the design looks for
-what is missing.
+what is missing. None of this applies to a design that keeps its old section 9 (2.3 of `references/2-document.md`).
 
 ## 3.1 The viewpoint table
 
