@@ -233,7 +233,7 @@ test('TC-007: prints one line for each catalog missing from an empty directory',
     status: 1,
   });
 });
-test('prints only the failures when a plugin has none of its manifests', () => {
+test('TC-013: prints only the failures when a plugin has none of its manifests', () => {
   const root = makeRepo((r) => {
     for (const agent of ['claude', 'codex', 'cursor']) fs.rmSync(path.join(r, `plugins/demo/.${agent}-plugin`), { recursive: true });
   });
