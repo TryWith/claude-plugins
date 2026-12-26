@@ -35,7 +35,7 @@ Version 3.2.0 is the first with support for them. The design is `docs/forge/spec
 | `/forge:develop` on the same Issue in a new session, with none of the first run's records | works, in about 12 minutes: it found the PR, switched to its branch, traced and verified again, and reached a new gate; it pushed nothing and opened no second PR. The session's task text had named the PR, but the skill's own commands found it |
 | `/security-review` inside finalize | could not start in the first run, because the clone had no `origin/HEAD`; finalize sets it since then, and it ran in the second |
 | A merge command before the approval | refused by the merge hook, for the missing approval |
-| Version 3.2.0 on a local machine, loaded from this directory | the real `gh` stays in use, the merge hook refuses an unapproved merge (there for a repository it could not match), and `check-head` answers; a full `/forge:develop` run with it is **not checked** locally |
+| Version 3.2.0 on a local machine, loaded from this directory: `/forge:develop` on a small defect, up to the gate (Issue 30, PR 31 of this repository) | works, in about 37 minutes: the real `gh` stays in use, `forge/verify` is set, and `/code-review` and `/security-review` ran. The merge hook also refused a search that held `gh` and `eval`, which was no merge |
 | A screen checked in the cloud; review comments and failing CI; a rebuilt run that has to push; anything after the gate; an install from the marketplace on claude.ai; a rebuilt machine | **not checked** |
 
 Self-hosted cloud environments, and the clouds of Codex, Cursor and Grok, are not covered.
