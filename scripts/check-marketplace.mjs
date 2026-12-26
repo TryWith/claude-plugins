@@ -99,6 +99,7 @@ export function checkMarketplace(root) {
   }
 
   let skills = 0;
+  const listed = [];
   for (const [name, p] of plugins) {
     const listedIn = p.entries.map((e) => e.file);
     for (const file of catalogs) {
@@ -117,6 +118,7 @@ export function checkMarketplace(root) {
 
     const manifests = MANIFESTS.map((m) => ({ file: path.join(rel(dir), m), json: readJson(path.join(rel(dir), m)) }))
       .filter((m) => m.json);
+    if (manifests.length > 0) listed.push({ name: manifests[0].json.name, version: manifests[0].json.version });
     for (const field of SHARED_FIELDS) {
       const values = new Set(manifests.map((m) => JSON.stringify(m.json[field])));
       if (values.size > 1) {
@@ -159,17 +161,18 @@ export function checkMarketplace(root) {
     }
   }
 
-  const listed = new Set([...plugins.values()].flatMap((p) => [...p.dirs.keys()]));
+  const sourceDirs = new Set([...plugins.values()].flatMap((p) => [...p.dirs.keys()]));
   const pluginsDir = path.join(root, PLUGINS_DIR);
   if (fs.existsSync(pluginsDir)) {
     for (const d of fs.readdirSync(pluginsDir, { withFileTypes: true })) {
       const dir = path.join(pluginsDir, d.name);
-      if (d.isDirectory() && !listed.has(dir)) failures.push(`${rel(dir)}: is in no catalog`);
+      if (d.isDirectory() && !sourceDirs.has(dir)) failures.push(`${rel(dir)}: is in no catalog`);
     }
   }
 
   if (plugins.size === 0 && catalogs.length > 0) failures.push('no catalog lists any plugin');
   checkMarketplace.counts = { plugins: plugins.size, skills };
+  checkMarketplace.listed = listed;
   return failures;
 }
 
@@ -182,4 +185,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   }
   const { plugins, skills } = checkMarketplace.counts;
   console.log(`check-marketplace: ${plugins} plugin(s), ${skills} skill(s) OK`);
+  for (const { name, version } of checkMarketplace.listed) {
+    console.log(`  ${name} ${version == null || version === '' ? '(no version)' : version}`);
+  }
 }

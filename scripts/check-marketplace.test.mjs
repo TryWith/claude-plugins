@@ -4,10 +4,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { checkMarketplace } from './check-marketplace.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const script = fileURLToPath(new URL('./check-marketplace.mjs', import.meta.url));
 const DESC = 'A plugin.';
 
 function write(root, rel, content) {
@@ -54,6 +56,17 @@ function assertReports(root, ...words) {
     failures.some((line) => words.every((w) => line.includes(w))),
     `expected a failure line containing ${JSON.stringify(words)}, got:\n${failures.join('\n') || '(none)'}`,
   );
+}
+
+// Runs the script as a command, as a developer and the CI do.
+function runScript(root) {
+  const { stdout, stderr, status } = spawnSync(process.execPath, [script, root], { encoding: 'utf8' });
+  return { stdout, stderr, status };
+}
+
+// Edits the version of demo in all three manifests, so that they still agree.
+function editVersions(root, fn) {
+  for (const agent of ['claude', 'codex', 'cursor']) editJson(root, `plugins/demo/.${agent}-plugin/plugin.json`, fn);
 }
 
 test('passes on a consistent repo', () => assert.deepEqual(checkMarketplace(makeRepo()), []));
@@ -158,4 +171,86 @@ test('reports an extra key on a Cursor catalog entry', () => {
 test('reports unparsable JSON by file', () => {
   const root = makeRepo((r) => write(r, '.agents/plugins/marketplace.json', '{ "name": '));
   assertReports(root, '.agents/plugins/marketplace.json', 'invalid JSON');
+});
+
+// The command's output: the plugins and their versions on success, only the failures otherwise
+test('TC-001: prints the plugin and its version after the summary', () => {
+  assert.deepEqual(runScript(makeRepo()), {
+    stdout: 'check-marketplace: 1 plugin(s), 1 skill(s) OK\n  demo 1.0.0\n', stderr: '', status: 0,
+  });
+});
+test('TC-002: prints several plugins in the order of the Claude Code catalog', () => {
+  const root = makeRepo((r) => {
+    fs.cpSync(path.join(r, 'plugins/demo'), path.join(r, 'plugins/zeta'), { recursive: true });
+    for (const agent of ['claude', 'codex', 'cursor']) {
+      editJson(r, `plugins/zeta/.${agent}-plugin/plugin.json`, (j) => { j.name = 'zeta'; j.version = '2.1.0'; });
+    }
+    editJson(r, '.claude-plugin/marketplace.json', (j) => {
+      j.plugins.unshift({ name: 'zeta', source: './plugins/zeta', description: DESC });
+    });
+    editJson(r, '.agents/plugins/marketplace.json', (j) => {
+      j.plugins.push({ name: 'zeta', source: { source: 'local', path: './plugins/zeta' } });
+    });
+    editJson(r, '.cursor-plugin/marketplace.json', (j) => {
+      j.plugins.push({ name: 'zeta', source: 'plugins/zeta', description: DESC });
+    });
+  });
+  assert.deepEqual(runScript(root), {
+    stdout: 'check-marketplace: 2 plugin(s), 2 skill(s) OK\n  zeta 2.1.0\n  demo 1.0.0\n', stderr: '', status: 0,
+  });
+});
+test('TC-003: prints only the failure when the manifests disagree', () => {
+  const root = makeRepo((r) => editJson(r, 'plugins/demo/.cursor-plugin/plugin.json', (j) => { j.version = '1.0.1'; }));
+  const { stdout, stderr, status } = runScript(root);
+  assert.equal(stdout, '');
+  assert.match(stderr, /^plugin "demo": manifests disagree on version: [^\n]*\n$/);
+  assert.equal(status, 1);
+});
+for (const [id, what, edit] of [
+  ['TC-004', 'is missing', (j) => { delete j.version; }],
+  ['TC-005', 'is empty', (j) => { j.version = ''; }],
+  ['TC-011', 'is null', (j) => { j.version = null; }],
+]) {
+  test(`${id}: prints (no version) when the version ${what} in every manifest`, () => {
+    const { stdout, status } = runScript(makeRepo((r) => editVersions(r, edit)));
+    assert.equal(stdout.split('\n')[1], '  demo (no version)');
+    assert.equal(status, 0);
+  });
+}
+test('TC-006: prints only the failure when the version is missing too', () => {
+  const root = makeRepo((r) => {
+    editVersions(r, (j) => { delete j.version; });
+    editJson(r, '.cursor-plugin/marketplace.json', (j) => { j.name = 'x'; });
+  });
+  assert.deepEqual(runScript(root), {
+    stdout: '', stderr: '.cursor-plugin/marketplace.json: name is "x", expected "trywith-dev"\n', status: 1,
+  });
+});
+test('TC-007: prints one line for each catalog missing from an empty directory', () => {
+  assert.deepEqual(runScript(fs.mkdtempSync(path.join(os.tmpdir(), 'check-marketplace-'))), {
+    stdout: '',
+    stderr: '.claude-plugin/marketplace.json: missing\n.agents/plugins/marketplace.json: missing\n.cursor-plugin/marketplace.json: missing\n',
+    status: 1,
+  });
+});
+test('prints only the failures when a plugin has none of its manifests', () => {
+  const root = makeRepo((r) => {
+    for (const agent of ['claude', 'codex', 'cursor']) fs.rmSync(path.join(r, `plugins/demo/.${agent}-plugin`), { recursive: true });
+  });
+  assert.deepEqual(runScript(root), {
+    stdout: '',
+    stderr: ['claude', 'codex', 'cursor'].map((agent) => `plugins/demo/.${agent}-plugin/plugin.json: missing\n`).join(''),
+    status: 1,
+  });
+});
+test('TC-010: prints a plugin that has no skills', () => {
+  const root = makeRepo((r) => fs.rmSync(path.join(r, 'plugins/demo/skills'), { recursive: true }));
+  assert.deepEqual(runScript(root), {
+    stdout: 'check-marketplace: 1 plugin(s), 0 skill(s) OK\n  demo 1.0.0\n', stderr: '', status: 0,
+  });
+});
+test('TC-012: starts a new list at each call', () => {
+  checkMarketplace(makeRepo());
+  checkMarketplace(makeRepo());
+  assert.deepEqual(checkMarketplace.listed, [{ name: 'demo', version: '1.0.0' }]);
 });
