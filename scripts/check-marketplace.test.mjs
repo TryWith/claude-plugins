@@ -161,7 +161,7 @@ test('reports unparsable JSON by file', () => {
   assertReports(root, '.agents/plugins/marketplace.json', 'invalid JSON');
 });
 
-// Content that is valid JSON but no object. The IDs are the test cases of
+// Content that is not an object, or cannot be read. The IDs are the test cases of
 // docs/forge/specs/2026-12-26-check-marketplace-null-content-design.md, section 9.
 const MANIFEST_FILES = ['claude', 'codex', 'cursor'].map((agent) => `plugins/demo/.${agent}-plugin/plugin.json`);
 const CATALOG_FILES = ['.claude-plugin/marketplace.json', '.agents/plugins/marketplace.json', '.cursor-plugin/marketplace.json'];
