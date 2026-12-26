@@ -234,7 +234,7 @@ whose text and `<where to look>` are already there. Replace a name or a path tha
 | a CI check stayed pending for the stuck threshold (it is parked) | `[waiting]` | the check and for how long (minutes, counted by you); `watch: PR #<n> check <name>` |
 | a failing CI check that no push can change: no failing run behind it, a cause outside the code, or no cause found (it is parked) | `[waiting]`, or `[decide]` when a person must settle a difference between the code and the Issue or design | what was read and tried, the cause or `cause not found: <what was tried>`; `watch: PR #<n> check <name>` |
 | no CI check ran on the PR head, all were skipped (5.2) | `[unverified]` | how many, why, what starts them; `watch: PR #<n> CI` |
-| a review is requested from a person or a team and has not been given, or the branch rules require a review and none was given | `[waiting]` | who, or that a review is required; `watch: PR #<n> reviews` |
+| a review is requested from a person or a team and has not been given, the branch rules require a review and none was given, or they could not be read (`UNKNOWN`) | `[waiting]` | who, that a review is required, or that it could not be read whether one is; `watch: PR #<n> reviews` |
 | a "changes requested" review stands (answered, fixed, or both) | `[waiting]` | who, and whether a fix was pushed or a question was asked; `watch: PR #<n> review of <login>` |
 | a review comment whose fix is unclear, after you asked in its thread | `[waiting]` | what is unclear and what was asked; `watch: <path>:<line>` |
 | a thread or a review that two pushes did not settle (it was asked about) | `[waiting]` | what was tried and what is still wrong; `watch: <path>:<line>` or `watch: PR #<n> review of <login>` |

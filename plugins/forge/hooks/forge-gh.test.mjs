@@ -225,6 +225,10 @@ test('closingIssues: GitHub\'s keywords, outside comments and code', () => {
   assert.deepEqual(of('See #1. Part of #2. foreclose #3. Closes PR 4. closes #5a'), []);
   assert.deepEqual(of('<!-- closes #1 -->\n`closes #2`\n```\ncloses #3\n```\n~~~sh\ncloses #4\n~~~\ncloses #5\n```\ncloses #6'), ['o/r#5']);
   assert.deepEqual(of(null), []);
+  // A backtick that opens no code span hides nothing after its paragraph, list item or table row, and code can quote a comment.
+  for (const before of ['A stray ` here.\n\n', 'A stray ` here.\r\n\r\n', '| a \\` b |\n\n', 'an escaped \\` and ', '- a ` b\n- ', '| a ` b |\n', 'writes `<!-- x` first\n\n', '```sh\necho "`<!--"\n```\n'])
+    assert.deepEqual(of(`${before}Closes #5\n\n- commit: \`abc\``), ['o/r#5'], before);
+  assert.deepEqual(of('`` a ` closes #1 ``, `two\nlines closes #2`, <!-- ` closes #3 --> closes #4 `x`'), ['o/r#4']);
 });
 
 test('closingIssuesReferences: Issues only, and only on the default branch', (t) => {

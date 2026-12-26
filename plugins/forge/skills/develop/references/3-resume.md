@@ -114,10 +114,14 @@ work is built and verified, so an open PR of forge says how far the run was.
 
    ```bash
    gh issue view <n> -R '<owner>/<repo>' --json closedByPullRequestsReferences --jq '.closedByPullRequestsReferences[].url'
-   gh pr view <pr> -R '<owner>/<repo>' --json state,isCrossRepository,headRefName,body --jq '[.state, .isCrossRepository, .headRefName, (.body | contains("<!-- forge:finalize:start -->"))] | @tsv'
+   gh pr view <pr> -R '<owner>/<repo>' --json state,isCrossRepository,headRefName,author,body --jq '[.state, .isCrossRepository, .headRefName, .author.login, (.body | contains("<!-- forge:finalize:start -->"))] | @tsv'
+   gh api user --jq .login
    ```
 
    `OPEN`, `false` and `true` at the end: forge opened it. None: it is a new run (1.3). Several: stop, and name them.
+   **Someone else's PR** (its author is not the login that the last command prints, or that cannot be read): touch nothing yet. Say
+   whose it is, and that going on switches to its branch, rewrites its body and can push to it. Go on only on the person's
+   yes; otherwise end here, and start no second run for the Issue.
 2. **Its branch.** Check `headRefName` by shape (1.3). When it is not the current branch: with a clean tree,
    `git fetch origin '<branch>:refs/remotes/origin/<branch>'` and `git switch '<branch>'`; otherwise stop and say so. Stop too when it lacks commits of `origin/<branch>`.
 3. **Make the run** as 1.4 says, with this PR's number in `active`, and log `rebuilt <pr>`. Write a `[decide]` line

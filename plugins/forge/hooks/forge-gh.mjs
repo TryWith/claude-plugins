@@ -305,9 +305,23 @@ const repoRef = (name) => ({ name: name.split('/')[1], owner: { login: name.spli
 
 const NOT_SEEN = 'forge: read from the closing keywords in the text of the pull request; a link made by hand on GitHub is not seen here';
 
+// What hides a closing keyword, tried from left to right so that the one that starts first wins: an escaped character (it opens
+// nothing), a fenced block, a code span and a comment. A code span ends with its paragraph, list item, quote, heading or table row, so a
+// backtick that opens none hides nothing further down.
+const BLOCK_START = '\\n[ \\t]*(?:\\n|[-*+][ \\t]|\\d+[.)][ \\t]|>|#{1,6}[ \\t]|\\||`{3}|~{3}|<!--)';
+const HIDDEN = new RegExp(
+  [
+    '\\\\[\\\\`<]',
+    '^ {0,3}(`{3,}(?![^\\n]*`)|~{3,})[\\s\\S]*?(?:^ {0,3}\\1[`~]*[ \\t]*$|(?![\\s\\S]))',
+    `(?<!\`)(\`+)(?!\`)(?:(?!${BLOCK_START})[\\s\\S])*?(?<!\`)\\2(?!\`)`,
+    '<!--[\\s\\S]*?(?:-->|(?![\\s\\S]))',
+  ].join('|'),
+  'gm',
+);
+
 // The Issues that a PR body closes, by GitHub's keywords, outside comments and code: [{ repo, number }].
 export function closingIssues(body, repo) {
-  const text = (body ?? '').replace(/<!--[\s\S]*?(?:-->|$)/g, ' ').replace(/^( {0,3})(`{3,}|~{3,})[\s\S]*?(?:^ {0,3}\2[`~]*\s*$|$(?![\s\S]))/gm, ' ').replace(/(`+)[^`][\s\S]*?\1/g, ' ');
+  const text = (body ?? '').replace(/\r\n/g, '\n').replace(HIDDEN, ' ');
   const found = new Map();
   const keyword = '(?<![A-Za-z0-9_-])(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\\s+';
   const pattern = new RegExp(`${keyword}(?:https://github\\.com/(${NAME}/${NAME})/issues/(\\d+)|(${NAME}/${NAME})?#(\\d+))(?![A-Za-z0-9_])`, 'gi');

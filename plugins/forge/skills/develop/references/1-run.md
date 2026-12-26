@@ -276,11 +276,12 @@ pushed, so these checks come first, in this order:
      ```
 
      - A state and a count of 1 or more: log `done verify`, go to 1.7.
-     - One of the two is missing, and `gate.md` has no `[blocked]` line that ends `-- verify: Step 4`:
-       write `stage` `verify`, call `/forge:verify --publish <pr>` (it can be repeated safely), log
-       `done verify`, go to 1.7.
-     - Missing with such a line (a write that was refused is not tried again; the state always is in a cloud session): log
-       `done verify` and go to 1.7; the gate shows the line.
+     - One of the two is missing: a write that was refused is not tried again, so look in `gate.md` for a `[blocked]` line that ends
+       `-- verify: Step 4` **and is about the one that is missing**. The line about the state, which a cloud session always has, is
+       written before the body and says nothing about it.
+       - No such line for a missing one: write `stage` `verify`, call `/forge:verify --publish <pr>` (it can be repeated
+         safely), log `done verify`, go to 1.7.
+       - Each missing one has its line: log `done verify` and go to 1.7; the gate shows the line.
 
    A `finalize: Step 7` line stays in `gate.md`; the gate shows it with a note of what ran after it.
 
