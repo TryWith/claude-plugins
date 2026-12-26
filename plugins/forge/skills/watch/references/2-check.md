@@ -193,7 +193,8 @@ Read it:
     `gate.md` (3.1) and does not count.
   - `requested` holds the people and teams whose review is asked for and not given (`type`
     `User` or `Team`; write no line for a `Bot`). `decision` `REVIEW_REQUIRED` says the branch rules
-    need a review that nobody has given. Either goes to `gate.md` (3.1) and does not count.
+    need a review that nobody has given. `UNKNOWN` (only in a cloud session) says that the branch rules could not be
+    read, so a review may be required. Each goes to `gate.md` (3.1) and does not count.
 
 ## 2.5 The verdict
 

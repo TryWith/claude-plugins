@@ -41,6 +41,8 @@ After installing it, run `/forge:develop <issue number>`. See the [forge README]
 /plugin install forge@trywith-dev
 ```
 
+For Claude Code cloud sessions, install it at [claude.ai/customize/plugins](https://claude.ai/customize/plugins) instead. [Using forge in the cloud](./plugins/forge/docs/guide.md#using-forge-in-the-cloud)
+
 ### Codex
 
 ```bash

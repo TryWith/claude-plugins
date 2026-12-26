@@ -10,7 +10,7 @@ part of 3.1 in every check. Every check ends with 3.6.
 **In the chain, in every check, whatever the verdict.** Never wait for a person and never ask; send no
 desktop notification. Make sure each of these that is true now has its `[waiting]` line in
 `<run>/gate.md` (the table in `SKILL.md`, "`gate.md`"): the blocked and the parked checks of 2.2
-(`<state>/ci.json`), the reviews not yet given and the standing "changes requested" reviews of 2.4, and
+(`<state>/ci.json`), the reviews not yet given, a `decision` of `UNKNOWN`, and the standing "changes requested" reviews of 2.4, and
 the asked threads and reviews of 2.3 and 2.4. Read `gate.md` first and add, with the file tools, only a
 line that is not there yet (same text and same `<where to look>`). None of these counts as a problem.
 Then do the branch of the verdict (3.2 to 3.4).

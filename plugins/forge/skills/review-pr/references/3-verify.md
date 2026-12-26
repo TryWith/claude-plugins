@@ -100,7 +100,12 @@ that commit.
   again (Step 5).
 - `absent` on the head and a state on an earlier commit: **stale**, true of
   that commit only. Name the commit (short SHA), do not use it, verify as in
-  3.5. `absent` everywhere: no result, verify as in 3.5.
+  3.5. `absent` everywhere: read the verification part of the PR body (next
+  point). `/forge:verify` in a cloud session cannot set a status and leaves its
+  result only there. Use it only when its `verified commit` is the head and the
+  `forge/verify` line gives one of the three states; cite it as
+  `[sha] PR body: <state>`, say that anyone who can edit the PR can edit it, and
+  spot-check more of it than of a status. Otherwise no result, verify as in 3.5.
 - A state on the head, head unchanged: only `success`, `pending` and `failure`
   are used. Any other state (`error`, for one) is not: say what it was and
   verify as in 3.5. Then read the verification part of the PR body that Step

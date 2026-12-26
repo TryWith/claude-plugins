@@ -191,6 +191,10 @@ When the call is refused or fails (no permission, a 404, a 422), write a `[block
 (`verify: Step 4`) and go on to 4.5 with the status stated as not set; do not set it another
 way. The PR is then not marked ready either (4.6). Nothing is set when nothing is pushed (1.3).
 
+**In a cloud session** (`CLAUDE_CODE_REMOTE` is `true`) GitHub's proxy always refuses it (`Write access to this GitHub API path is
+not permitted through this proxy`). Try once, write the `[blocked]` line, and go on: there the verification part of the PR
+body is the record, and 4.6 goes by it.
+
 ## 4.5 Rewrite the verification part of the PR body
 
 The part of the PR body between `<!-- forge:verify:start -->` and `<!-- forge:verify:end -->`
@@ -273,8 +277,10 @@ Coverage of the changed lines: <x of y, by which tool>, or `cannot measure here:
 <the pictures: references/pictures.md, P.3>
 ```
 
-- `/forge:review-pr` reads the SHA on the `verified commit` line (40 hex characters in backticks);
-  nothing else of the section is parsed.
+- `/forge:review-pr`, `/forge:develop` and `/forge:retro` read the SHA on the `verified commit` line (40 hex characters in
+  backticks) and, when the commit has no status, the state on the `forge/verify` line: keep it `success`, `pending` or
+  `failure`, right after the colon, in every language. Not set on GitHub: say so at the end of that line, with the reason.
+  Nothing else of the section is parsed.
 - A screen row links its Figma node by URL (from `figma.md`).
 - The Checks table leaves the cases out: they have their own. With no `case` entry, leave that part out.
 - List every row when there are 40 or fewer; with more, list the failed and the unverified ones, and
@@ -285,7 +291,8 @@ Coverage of the changed lines: <x of y, by which tool>, or `cannot measure here:
 
 ## 4.6 Mark the PR ready (only on `success`)
 
-All of these must hold: `status` is `success`; the read-back of 4.4 printed `success`; the PR is open
+All of these must hold: `status` is `success`; the read-back of 4.4 printed `success` (in a cloud session: step 5 of 4.5
+found `<sha>` in the body); the PR is open
 and `isDraft` is `true` (read it again here); and the head check (`SKILL.md`) passes once more now (a
 head that moved is a restart, not a ready PR). Then:
 
@@ -294,7 +301,7 @@ gh pr ready <n> -R '<owner>/<repo>'
 ```
 
 and read `isDraft` back (`gh pr view <n> -R '<owner>/<repo>' --json isDraft -q .isDraft` prints
-`false`). With `pending` or `failure`, or a status that was not set, the PR stays a draft:
+`false`). With `pending` or `failure`, or a status that was not set for another reason than the cloud's proxy, the PR stays a draft:
 after the gate `/forge:develop` changes it. A PR that is not a draft is left alone.
 
 ## 4.7 The gate list, the ledger, and the end

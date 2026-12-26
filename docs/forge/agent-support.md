@@ -20,6 +20,26 @@ forge is built for Claude Code, so the parts that use Claude Code features may n
 - **not checked**: It has not been tried on that agent.
 - **Hooks work only on Claude Code.** On other agents, you can still use the instructions in each skill and the commit status `forge/verify`.
 
+## Claude Code cloud sessions
+
+Version 3.2.0 is the first with support for them. The design is `docs/forge/specs/2026-12-26-forge-cloud-design.md`. Checked in Anthropic-hosted sessions on 2026-12-26:
+
+| What | Result |
+|---|---|
+| Reading PRs, Issues, checks and review threads over REST | works |
+| Creating and editing a draft PR, comments, resolving a thread, the ready mark, a merge at a named commit | works (tried by hand on a throwaway PR, not through forge's program) |
+| Setting `forge/verify`; deleting a branch | refused by the cloud's GitHub proxy |
+| Putting forge's own `gh` first on the `PATH`, with a test plugin uploaded to claude.ai | works in the main conversation, a subagent, and a session resumed after a compaction |
+| forge's program against the real `gh` (`plugins/forge/hooks/compare-gh.mjs`, on a local machine) | 28 of 29 read commands the same, apart from the known differences that the headers of the two programs list; the other one (`pr checks` on a cli/cli PR) picked the link of another of several runs with the same name and start time |
+| forge 3.2.0, uploaded to claude.ai before its release: `/forge:develop` on a small Issue without a screen, up to the gate (Issue 27, PR 28 of this repository) | works, in about 22 minutes: forge's program did the reads and writes; `forge/verify` was refused as expected, and the PR body held the result |
+| `/forge:develop` on the same Issue in a new session, with none of the first run's records | works, in about 12 minutes: it found the PR, switched to its branch, traced and verified again, and reached a new gate; it pushed nothing and opened no second PR. The session's task text had named the PR, but the skill's own commands found it |
+| `/security-review` inside finalize | could not start in the first run, because the clone had no `origin/HEAD`; finalize sets it since then, and it ran in the second |
+| A merge command before the approval | refused by the merge hook, for the missing approval |
+| Version 3.2.0 on a local machine, loaded from this directory: `/forge:develop` on a small defect, up to the gate (Issue 30, PR 31 of this repository) | works, in about 37 minutes: the real `gh` stays in use, `forge/verify` is set, and `/code-review` and `/security-review` ran. The merge hook also refused a search that held `gh` and `eval`, which was no merge |
+| A screen checked in the cloud; review comments and failing CI; a rebuilt run that has to push; anything after the gate; an install from the marketplace on claude.ai; a rebuilt machine | **not checked** |
+
+Self-hosted cloud environments, and the clouds of Codex, Cursor and Grok, are not covered.
+
 ## Details
 
 - **report only** — On agents without `AskUserQuestion`, `review-design` outputs its report and ends instead of asking about each finding. A full run was confirmed on Codex. On Cursor and Grok, the skills were confirmed to be listed and loaded, but not run to the end. These ✅ results are from before `review-design` and `review-pr` gained support for forge's documents, links, real devices and `forge/verify`. The evals (`plugins/forge/evals/BASELINE.md`) have not been re-run since then; only their pattern check has.

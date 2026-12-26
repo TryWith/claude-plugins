@@ -47,7 +47,7 @@ owner gave it.
 | Look for | Command | Not there means |
 |---|---|---|
 | The app, locally | the address in `environment.md`, if it answers: `curl -s -o /dev/null -w '%{http_code}' '<local URL>'`. The host must be local (`localhost`, `127.0.0.1`, `0.0.0.0`, `::1`, `host.docker.internal`, a name ending `.localhost` or `.test`) | start it by the command in `environment.md`; if it cannot be, the web rows are `unverified` |
-| A browser tool | the tools this session has: the Browser pane, Chrome DevTools or Playwright, Claude in Chrome. Prefer one with a profile of its own: the user's own Chrome carries their sessions | the web rows are `unverified`: no browser tool |
+| A browser tool | the tools this session has: the Browser pane, Chrome DevTools or Playwright, Claude in Chrome. Prefer one with a profile of its own: the user's own Chrome carries their sessions. None (a cloud session): Playwright or a headless Chrome that is already installed (`npx --no-install playwright --version`, `command -v google-chrome chromium`), driven by a script you keep in `<run>/evidence/<sha>/logs/`; the same rules hold, local addresses only | the web rows are `unverified`: no browser tool |
 | iOS simulators | `xcrun simctl list devices booted --json`, and the iOS Simulator tool (`attach`, which boots a simulator that is off, if the user allowed one) | the iOS rows are `unverified`: Xcode or the tool is missing |
 | Android emulators and devices | `adb devices -l`; the filtered list below | the Android rows are `unverified`: nothing is running or attached |
 | iOS devices | `xcrun devicectl list devices --json-output '<run>/evidence/<sha>/logs/devicectl.json'`, then read the file | the iOS device rows are `unverified` |

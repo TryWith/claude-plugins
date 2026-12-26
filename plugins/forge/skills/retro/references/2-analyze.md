@@ -59,11 +59,14 @@ cut -f1 '<state>/statuses.tsv' | sort -u | wc -l
    not the number of commits verified, say so: a verification that set no status, or a status
    that has no record, is a find. Not a find: a directory whose `targets.md` says `local, before
    the push` and whose commit has no status; count these apart, as "rounds before the push";
+   A PR verified from a cloud session has no status at all (its proxy refuses them): then count the commits
+   verified from the evidence directories, say that you did, and do not call the missing statuses a find;
 6. restarts: the `restarts:` line of `verify.md` (how many times the PR head moved under the
    last call);
 7. the final head: whether the PR's `headRefOid` is the SHA in `evidence/latest` with a
    `result.json`, and the newest status on the head (its first row in `statuses.tsv`) and the
-   `status` of its `result.json`.
+   `status` of its `result.json`. No status: the state on the `forge/verify` line of the PR body (`pr-body.md`), when its
+   `verified commit` is the head.
 
 **C3. Unverified** (R11, R8, R10). The entries of a `result.json` whose `result` is `unverified`,
 for the commit of `evidence/latest`, and for every other `<sha>` that has one. The number must agree with
@@ -209,7 +212,7 @@ that the Issue, the design, the trace or Figma does not ask for it (G2): until t
 
 | Signal | Read from | The step that usually stops it |
 |---|---|---|
-| the PR head at the end is not the commit that verify checked, or it has no `forge/verify` status | C2 | verify (its head check), watch (verify again after a push), develop |
+| the PR head at the end is not the commit that verify checked, or it has neither a `forge/verify` status nor a PR body that names it | C2 | verify (its head check), watch (verify again after a push), develop |
 | a commit after the approval, or the PR was integrated with no approval record or before its time | C8, R10, `mergedAt` | the gate; the hook that refuses an integration before approval |
 | a commit that failed CI after it was pushed | C8 | finalize (the checks before the first push) |
 | a thread or finding of kind `defect` or `spec difference`: find the trace row, design item or plan task that covers it, or none | C5, R1, R2, R3 | trace (no row), design, plan, implement (the review), verify (a state not tried) |

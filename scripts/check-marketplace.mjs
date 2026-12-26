@@ -28,6 +28,8 @@ import { fileURLToPath } from 'node:url';
 
 const MARKETPLACE_NAME = 'trywith-dev';
 const LICENSE = 'Apache-2.0';
+// The limit that the plugin upload of claude.ai states (2026-12-26). `claude plugin validate` does not check it.
+const MAX_DESCRIPTION = 500;
 const CATALOGS = [
   { file: '.claude-plugin/marketplace.json' },
   { file: '.agents/plugins/marketplace.json' },
@@ -132,6 +134,9 @@ export function checkMarketplace(root) {
       }
     }
     const description = manifests[0]?.json.description;
+    if ((description?.length ?? 0) > MAX_DESCRIPTION) {
+      failures.push(`plugin "${name}": description has ${description.length} characters; claude.ai refuses a plugin over ${MAX_DESCRIPTION}`);
+    }
     for (const { entry, where } of p.entries) {
       if ('description' in entry && manifests.length > 0 && entry.description !== description) {
         failures.push(`${where}: description differs from ${manifests[0].file}`);

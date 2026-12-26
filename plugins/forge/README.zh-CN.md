@@ -57,6 +57,8 @@ flowchart TD
 
 如果对话被关闭、被压缩成摘要，或工作中途停止，运行不带编号的 `/forge:develop` 即可继续。
 
+**在云端使用：** forge 也可以在 Claude Code 的云端会话中运行，但安装方法不同，并有一些限制。[在云端使用](./docs/guide.zh-CN.md#在云端使用)
+
 **使用前需要** `git`、`gh`（已登录）、`node`、`jq`，以及仓库的 CI。不需要其他插件。[详细的环境要求](./docs/guide.zh-CN.md#环境要求)
 
 ### 创建 Issue 之前
@@ -154,6 +156,7 @@ flowchart LR
 [详细指南](./docs/guide.zh-CN.md)包括以下内容：
 
 - [各步骤的内容](./docs/guide.zh-CN.md#各步骤的内容)和[单独运行步骤](./docs/guide.zh-CN.md#单独运行步骤)
+- [在云端使用](./docs/guide.zh-CN.md#在云端使用)
 - [设置用于测试的真实手机或平板](./docs/guide.zh-CN.md#设置真机)
 - [`/forge:review-design`](./docs/guide.zh-CN.md#forgereview-design) 和 [`/forge:review-pr`](./docs/guide.zh-CN.md#forgereview-pr) 的选项，以及在钩子和 CI 中的用法
 - [输出语言](./docs/guide.zh-CN.md#输出语言)：使用你对话所用的语言

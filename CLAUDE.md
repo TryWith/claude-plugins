@@ -14,7 +14,8 @@ A marketplace of development plugins for AI coding agents — Claude Code, Codex
 - `plugins/<name>/.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.cursor-plugin/plugin.json` — the plugin's manifest for each agent. There is deliberately no `plugin.json` at the plugin root: Grok reads one there as a different schema
 - `scripts/check-marketplace.mjs` — fails when the catalogs or manifests disagree (see *Adding a plugin*)
 - `plugins/<name>/skills/<skill>/SKILL.md` — a skill, invoked as `/<plugin>:<skill>`; frontmatter `name` (equal to the directory) and `description:` expose it. Its steps name the files under its own `references/` directory, which Claude reads only when a step reaches them. Each skill is self-contained — a skill's `references/` belong to that skill alone, and there is no shared library directory; reuse across skills happens by invoking another skill (e.g. `/forge:develop` calls `/forge:trace`, `/forge:debug`, `/forge:design`, `/forge:plan`, `/forge:implement`, `/forge:finalize`, `/forge:verify`, `/forge:watch` and `/forge:retro`; `/forge:finalize` calls `/forge:watch` when it is called alone). forge's skills are `spec` and `issue` (used with a person, before there is an Issue; `/forge:develop` does not call them), `trace`, `debug`, `design`, `plan`, `implement`, `finalize`, `verify`, `watch`, `retro`, `develop`, `review-design` and `review-pr`.
-- `plugins/<name>/hooks/hooks.json` — the Claude Code hooks (forge: a `Stop` and a `PreToolUse` guard, both run by `forge-guard.mjs`, which the skills also call as `check-head`). Claude Code reads it from this path with no manifest field: `claude plugin validate plugins/forge` lists the two hooks as provided. In a live run (2026-12-22) the `PreToolUse` guard ran and refused two multi-line commands that were not merges; a real merge without approval, and the `Stop` guard, have not been seen live. The Codex manifest says `"hooks": {}` so that Codex loads no hooks, but whether Codex honours that is not verified; whether Cursor or Grok read the file is not checked either.
+- `plugins/<name>/hooks/hooks.json` — the Claude Code hooks (forge: a `Stop` and a `PreToolUse` guard, both run by `forge-guard.mjs`, which the skills also call as `check-head`; and a `SessionStart` hook, `forge-gh-setup.mjs`, that acts only in a cloud session). Claude Code reads it from this path with no manifest field: `claude plugin validate plugins/forge` lists the hooks as provided. In a live run (2026-12-22) the `PreToolUse` guard ran and refused two multi-line commands that were not merges; a real merge without approval, and the `Stop` guard, have not been seen live. The Codex manifest says `"hooks": {}` so that Codex loads no hooks, but whether Codex honours that is not verified; whether Cursor or Grok read the file is not checked either.
+- `plugins/forge/hooks/forge-gh.mjs` — the `gh` of a Claude Code cloud session, whose GitHub proxy refuses GraphQL: it answers the `gh` commands of the skills over REST. The skills keep writing plain `gh` commands; a local machine uses the real one. A new `gh` subcommand, flag, `--json` field or GraphQL document in a skill must be taught to it (`skill-gh.test.mjs` fails until then). After a change to it, run `node plugins/forge/hooks/compare-gh.mjs` by hand: it compares its reads with the real `gh` and needs a login.
 - `docs/forge/specs/`, `docs/forge/plans/` — the design documents and plans for forge itself, in the layout that `/forge:design` and `/forge:plan` write. `.forge/` (git-ignored) holds the local files of a run.
 
 ## Validation (there is no build)
@@ -37,7 +38,8 @@ It pins the Claude Code version that validates, and calls no model.
 the same plugins in all three catalogs, every directory under `plugins/` listed,
 one source directory, the same `name`, `version`, `description`, `license`,
 `author`, `repository` and `keywords` in all three manifests, `"skills": "./skills/"`
-in the Codex and Cursor ones, and a `name` in every `SKILL.md` equal to its directory.
+in the Codex and Cursor ones, a `name` in every `SKILL.md` equal to its directory, and a plugin
+`description` of at most 500 characters, over which claude.ai refuses the plugin.
 
 `claude plugin validate` is the check to run on a manifest, not `jq`. `jq -e .`
 only proves the file is JSON: it passes a manifest whose fields Claude Code
@@ -47,7 +49,7 @@ nobody. `--strict` turns those warnings into a non-zero exit. Pointed at a
 directory rather than a manifest it also validates the skills, agents and
 commands under it.
 
-`node --test plugins/forge/hooks/` tests the hooks and the guard script, and also reads every fenced shell block of every skill (`skill-blocks.test.mjs`): to the merge hook, a block that has a `gh` word and the word `merge` anywhere, even in a comment, is a merge, so run it after editing a skill's shell block. `node --test plugins/forge/skills/` tests the programs under the skills' `references/`.
+`node --test plugins/forge/hooks/` tests the hooks and the guard script, and also reads every fenced shell block of every skill (`skill-blocks.test.mjs`): to the merge hook, a block that has a `gh` word and the word `merge` anywhere, even in a comment, is a merge, so run it after editing a skill's shell block. It also checks every `gh` command of the skills against `forge-gh.mjs` (`skill-gh.test.mjs`). `node --test plugins/forge/skills/` tests the programs under the skills' `references/`.
 
 The eval check is free and takes a second. Run it after **any** edit under
 `plugins/forge/evals/` — it is the only check that catches a mistyped `regex`

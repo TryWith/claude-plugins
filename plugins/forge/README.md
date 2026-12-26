@@ -57,6 +57,8 @@ It waits for your reply only at the yellow box, the final approval. If it cannot
 
 If you closed the conversation, it was summarized, or the work stopped, run `/forge:develop` without a number to resume.
 
+**In the cloud:** forge also runs in Claude Code cloud sessions, with a different installation and a few limits. [Using forge in the cloud](./docs/guide.md#using-forge-in-the-cloud)
+
 **You need** `git`, `gh` (logged in), `node`, `jq`, and CI on the repository. No other plugin is required. [Full requirements](./docs/guide.md#requirements)
 
 ### Before there is an Issue
@@ -154,6 +156,7 @@ Copy anything you want to keep from `.forge/` before you delete the worktree. [F
 The [guide](./docs/guide.md) covers:
 
 - [Each step](./docs/guide.md#steps) and [running a step on its own](./docs/guide.md#running-a-step-on-its-own)
+- [Using forge in the cloud](./docs/guide.md#using-forge-in-the-cloud)
 - [Setting up a real phone or tablet for testing](./docs/guide.md#setting-up-real-devices)
 - [`/forge:review-design`](./docs/guide.md#forgereview-design) and [`/forge:review-pr`](./docs/guide.md#forgereview-pr): options, and use in hooks and CI
 - [Output language](./docs/guide.md#output-language): forge replies in the language of your conversation

@@ -1,7 +1,7 @@
 {
   "name": "forge",
-  "version": "3.1.0",
-  "description": "Skills that take a GitHub Issue to a verified pull request — trace, debug, design, plan, implement, finalize, verify, watch and retro — chained by /forge:develop, which waits for a person only at a gate before the merge. Before that, spec settles with a person what to build and writes the design documents, and issue finds the Issues on a subject and proposes the missing ones. Also reviews design documents and prepares pull requests for their final human review. Claude Code hooks guard against a stale verification and an unapproved merge.",
+  "version": "3.2.0",
+  "description": "Skills that take a GitHub Issue to a verified pull request — trace, debug, design, plan, implement, finalize, verify, watch and retro — chained by /forge:develop, which waits for a person only at a gate before the merge. Before that, spec settles what to build and issue finds and proposes the Issues. Also reviews design documents and prepares pull requests for their final human review. Claude Code hooks guard against a stale verification and an unapproved merge.",
   "author": {
     "name": "TryWith Engineering",
     "email": "info@trywith.co.jp",

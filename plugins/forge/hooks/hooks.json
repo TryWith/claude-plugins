@@ -1,6 +1,7 @@
 {
-  "description": "forge guards: stale verification and merge before approval. Active only while a forge run exists under .forge/develop/. If the PreToolUse hook times out or fails to start, Claude Code does not block the command, so a merge runs unguarded.",
+  "description": "In a cloud session, puts forge's own gh first on the PATH (SessionStart; nothing on a local machine). forge guards: stale verification and merge before approval. Active only while a forge run exists under .forge/develop/. If the PreToolUse hook times out or fails to start, Claude Code does not block the command, so a merge runs unguarded.",
   "hooks": {
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/forge-gh-setup.mjs\"", "timeout": 30 }] }],
     "Stop": [{ "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/forge-guard.mjs\" stop", "timeout": 30 }] }],
     "PreToolUse": [{ "matcher": "Bash", "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/forge-guard.mjs\" pre-tool-use", "timeout": 30 }] }]
   }

@@ -41,6 +41,8 @@ flowchart LR
 /plugin install forge@trywith-dev
 ```
 
+Claude Code のクラウドセッションで使う場合は、[claude.ai/customize/plugins](https://claude.ai/customize/plugins) でインストールします。[クラウドで使う](./plugins/forge/docs/guide.ja.md#クラウドで使う)
+
 ### Codex
 
 ```bash
