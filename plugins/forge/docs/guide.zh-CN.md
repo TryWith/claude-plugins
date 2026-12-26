@@ -12,6 +12,7 @@
 - [防止误合并](#防止误合并)
 - [设置真机](#设置真机)
 - [分支保护（可选）](#分支保护可选)
+- [在云端使用](#在云端使用)
 - [使用的功能](#使用的功能)
 - [`/forge:review-design`](#forgereview-design)
 - [`/forge:review-pr`](#forgereview-pr)
@@ -170,6 +171,29 @@ forge 不会更改仓库设置。如果希望 GitHub 也能防止误合并，请
 3. 打开「Require status checks to pass before merging」，并添加 `forge/verify`。它是提交状态，不是 GitHub Actions 检查。如果列表中没有，请先对任意一个 PR 运行 `/forge:verify`。GitHub 只列出过去 7 天内完成的检查，因此超过一周未使用时，它可能会从列表中消失（这是 GitHub 文档中说明的行为，forge 尚未验证）。
 
 设置此规则后，状态为 `pending`（没有失败，但有未验证的事项）或 `failure` 的提交无法合并。如果你在最终批准时接受未验证的事项，forge 会将状态设为 `success`，并在状态说明中记录接受的数量。
+
+## 在云端使用
+
+除了在本地使用，forge 也可以在 Claude Code 的云端会话（[claude.ai/code](https://claude.ai/code)）中运行。命令和流程相同。
+
+1. **将 GitHub 连接到 Claude**，只需一次：为目标仓库授权 Claude 的 GitHub App，或在本地的 Claude Code 中运行 `/web-setup`。无需创建令牌，也不要在云端环境中设置 `GH_TOKEN`：它不能解除下面的限制，而且使用同一环境的其他人可能读到它。
+2. **为云端会话安装 forge**：在 [claude.ai/customize/plugins](https://claude.ai/customize/plugins) 中添加市场 `TryWith/trywith-dev-agent-plugins`，再添加 `forge`。在本地安装的插件，以及仓库设置中指定的插件，在云端不会使用。
+3. **用目标仓库新建会话**，运行 `/forge:develop 123`。如果 Issue 在另一个仓库中，请把该仓库也加入会话。
+
+云端的不同之处：
+
+| | 本地 | 云端 |
+|---|---|---|
+| GitHub 操作 | `gh` | forge 自带的小型 `gh`，只通过云端允许的 GitHub API 完成同样的操作。仅在云端使用 |
+| 提交状态 `forge/verify` | 设置 | **无法设置。** 结果写在 PR 描述中，最终批准时会给出从本地设置该状态的命令。如果仓库要求 `forge/verify`，请在合并前运行该命令 |
+| 在 PR 中附上截图 | `gh` 支持时附上 | 不附上 |
+| iOS、Android 和真机测试 | 可以 | 记为「未验证」 |
+| 在 GitHub 页面上手动添加的 Issue 关联 | 可以读取 | 无法读取，请在 PR 描述中写 `Closes #123` |
+| 合并后的分支 | 按你的要求删除 | 请在 GitHub 上删除 |
+
+云端会话的文件可能会消失，`.forge/` 和未推送的提交也会随之丢失。如果 PR 已经创建，请在新会话中运行 `/forge:develop 123`：forge 会根据 PR 重建记录，重新测试，并再次请求最终批准。
+
+读取、评论、解决讨论、设为可评审和合并，都已分别在云端会话中试过。完整流程已用一个不含界面的小 Issue 运行到最终批准之前；批准之后的步骤尚未试过。[已验证的范围](../../../docs/forge/agent-support.md)（英文）
 
 ## 使用的功能
 

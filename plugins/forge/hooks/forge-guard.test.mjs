@@ -195,6 +195,17 @@ test('isMergeCommand: a gh api merge, by path or by PUT method', () => {
     assert.equal(isMergeCommand(c), true, c);
 });
 
+test('isMergeCommand: a merge through forge-gh.mjs, and the auto-merge route of the cloud proxy', () => {
+  for (const c of [
+    'node /p/hooks/forge-gh.mjs pr merge 5 --squash',
+    'node "/p/hooks/forge-gh.mjs" pr merge 5',
+    'gh api -X PUT repos/o/r/pulls/5/ccr/auto_merge',
+    'node /p/hooks/forge-gh.mjs api -X PUT repos/o/r/pulls/5/ccr/auto_merge',
+  ])
+    assert.equal(isMergeCommand(c), true, c);
+  for (const c of ['node /p/hooks/forge-gh.mjs pr view 5', 'node --test hooks/forge-gh.test.mjs']) assert.equal(isMergeCommand(c), false, c);
+});
+
 test('isMergeCommand: the read-only gh calls that watch and verify make are not candidates', () => {
   for (const c of [
     'gh pr view 12 --json mergeable,mergeStateStatus',
@@ -831,6 +842,13 @@ test('decideMerge: the canonical form in the reason names the run\'s PR number',
   assert.match(none.reason, /<PR> left out/);
 });
 
+test('decideMerge says how to go on when the command may be no merge at all', () => {
+  const hint = /If this command is not a merge/;
+  assert.match(verdict('gh repo view o/r --json name\nbash -c "date"').reason, hint);
+  assert.match(verdict('gh pr view 12 && echo "no merge yet"').reason, hint);
+  assert.doesNotMatch(verdict('gh pr merge 12 -R o/r').reason, hint);
+});
+
 test('decideMerge says what is wrong with the command', () => {
   const says = (command, pattern) => {
     const d = verdict(command);
@@ -1309,6 +1327,26 @@ test('pre-tool-use denies a merge when the PR head moved or cannot be read', () 
   assert.match(denyOf(offline).permissionDecisionReason, /could not be read/);
 });
 
+test('in a cloud session the guard reads the repository and the head over REST', () => {
+  const top = tmpTop();
+  gateRun(top, { stage: 'approved', approval: { sha: A, at: 't' } });
+  for (const args of [['init', '-q'], ['remote', 'add', 'origin', 'http://127.0.0.1:4000/git/o/r']]) assert.equal(spawnSync('git', args, { cwd: top }).status, 0);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'forge-guard-gh-'));
+  // Like the proxy, it knows `gh api <route>` only.
+  fs.writeFileSync(path.join(dir, 'gh'), `#!/bin/sh
+case "$1 $2" in
+  'api repos/o/r') echo '{"full_name":"o/r"}' ;;
+  'api repos/o/r/pulls/12') echo '{"head":{"sha":"${A}"}}' ;;
+  *) exit 1 ;;
+esac
+`, { mode: 0o755 });
+  const env = { CLAUDE_PROJECT_DIR: top, FORGE_GUARD_REPO: '', PATH: `${dir}${path.delimiter}${process.env.PATH}`, FORGE_GUARD_GH_TIMEOUT_MS: '60000' };
+  const run = (command, more) => cli(['pre-tool-use'], { input: bashInput(top, command), env: { ...env, ...more } }).stdout;
+  assert.equal(run('gh pr merge 12 --squash', { CLAUDE_CODE_REMOTE: 'true' }), '');
+  assert.notEqual(run('gh pr merge 12 --squash', {}), '', 'without the cloud the same gh cannot answer');
+  assert.notEqual(run('node /p/hooks/forge-gh.mjs pr merge 12 --squash', { CLAUDE_CODE_REMOTE: 'true' }), '');
+});
+
 test('pre-tool-use asks gh which repository the shell is in, then reads the head of the run PR in that repository', () => {
   const top = tmpTop();
   gateRun(top, { stage: 'approved', approval: { sha: A, at: 't' } });
@@ -1651,9 +1689,11 @@ function hookCommand(event) {
   return hooks.hooks[event][0].hooks[0].command;
 }
 
-test('hooks.json wires Stop and PreToolUse(Bash) to the script, with the 30 s timeout', () => {
+test('hooks.json wires Stop and PreToolUse(Bash) to the script and SessionStart to the gh setup, with the 30 s timeout', () => {
   const hooks = JSON.parse(fs.readFileSync(new URL('./hooks.json', import.meta.url), 'utf8'));
-  assert.deepEqual(Object.keys(hooks.hooks).sort(), ['PreToolUse', 'Stop']);
+  assert.deepEqual(Object.keys(hooks.hooks).sort(), ['PreToolUse', 'SessionStart', 'Stop']);
+  assert.equal(hookCommand('SessionStart'), 'node "${CLAUDE_PLUGIN_ROOT}/hooks/forge-gh-setup.mjs"');
+  assert.equal(hooks.hooks.SessionStart[0].hooks[0].timeout, 30);
   assert.equal(hooks.hooks.PreToolUse[0].matcher, 'Bash');
   assert.equal(hooks.hooks.Stop[0].matcher, undefined);
   assert.equal(hookCommand('Stop'), 'node "${CLAUDE_PLUGIN_ROOT}/hooks/forge-guard.mjs" stop');

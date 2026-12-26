@@ -31,6 +31,11 @@ conversation's language; tags, IDs and file names stay as written.
    gh api 'repos/<owner>/<repo>/commits/<sha>/statuses' --jq '([.[] | select(.context == "forge/verify")][0] // {state: "none", description: ""}) | .state + " " + .description'
    ```
 
+   `none`: read the PR body instead ("Where the verification result is read" in `SKILL.md`), and say plainly that GitHub does not
+   show `forge/verify` on this commit and why (in a cloud session its proxy refuses it). Give the command of 2.5 that sets it,
+   with every value filled in, for the person to run on their own machine; a branch rule that requires `forge/verify`
+   blocks the merge until they do.
+
    **And the CI on GitHub**, read now (leave out `forge/verify`): how many checks passed, failed, are pending and
    were skipped. A skipped check did not run. **Every** check skipped means that **CI has not run** on this
    commit; no entry at all, that the repository has none. Never call either of them passed, whatever a line of
@@ -121,7 +126,8 @@ conversation's language; tags, IDs and file names stay as written.
 7. **Follow-ups (G2).** Every `[follow-up]` draft title, numbered, with its sentence. Ask which become
    Issues: only the ones the person names, and none before approval.
 8. **What approving does.** List, in this order, exactly what 2.5 will do: set `forge/verify` to `success`
-   (only when the status is `pending`; say how many unverified entries that accepts); accept the failures
+   (only when the status is `pending`; say how many unverified entries that accepts; where it cannot be set, that the
+   PR body will say so instead); accept the failures
    by name (when the status is `failure`: it stays `failure` on GitHub, and a branch protection that
    requires it still blocks); mark the PR ready for review (whether that starts a CI: item 1 of the first message, below); the
    write-backs above, the links left unopened in the PR body, the Issues named, the restores named, retro,
@@ -376,6 +382,9 @@ The run goes back to the earliest step that holds the thing to change.
       gh api 'repos/<owner>/<repo>/statuses/<sha>' -f state='success' -f context='forge/verify' -f description='<u> unverified accepted at the gate, <p> passed, none failed'
       ```
 
+      In a cloud session do not run it: the refusal is known. Log `status skipped`, give the person the command with its
+      values filled in, and write the acceptance into the PR body in 2.7.
+
    2. **Ready for review.** When the PR is a draft and the person did not ask for it to stay one, also with
       a `failure` (they accepted it, and many repositories run no CI on a draft). Read whether it is a draft:
 
@@ -469,13 +478,16 @@ out. The repository's own documents are not write-backs: the plan made tasks for
    (from its heading to the next `## ` heading or to the line `<!-- forge:finalize:end -->`):
    - Keep every link of the section unless a later step read it in full and you can point at where (a row
      of `figma.md`, an entry of `result.json`).
+   - When `forge/verify` could not be set and the person accepted unverified entries, also add one line under the `forge/verify`
+     line of the verification part: `<u>` unverified accepted by a person at the gate, and the time of the approval.
    - Add every target of 2.6 that you could not open (the link, the reason code, "write-back"), and each
      `[unopened]` line of `gate.md` that no row explains. A link is never written as "nothing there".
 
    Check the copy: each of the four markers (`<!-- forge:finalize:start -->`,
    `<!-- forge:finalize:end -->`, `<!-- forge:verify:start -->`, `<!-- forge:verify:end -->`) is in it as
-   often as in the original, `diff` of the two files shows changes only inside the section, and it is under
-   60,000 bytes (`wc -c`). Then, and read it back:
+   often as in the original, `diff` of the two files shows changes only inside the section (and that one line), and it is under
+   60,000 bytes (`wc -c`). Then, and read it back (look for the markers and your lines; do not compare the whole: GitHub's proxy in a
+   cloud session adds a line of its own at the end):
 
    ```bash
    gh pr edit <pr> -R '<owner>/<repo>' --body-file '<run>/develop/pr-body.md'

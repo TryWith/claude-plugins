@@ -73,10 +73,10 @@ Settle open questions first, one at a time. Then one last message:
   ```bash
   gh label list -R '<owner>/<repo>' --limit 500
   gh api 'repos/<owner>/<repo>/milestones?per_page=100' --paginate --jq '.[] | [.number,.title] | @tsv'
-  gh api 'orgs/<owner>/issue-types' --jq '.[].name'
+  gh api 'repos/<owner>/<repo>/issue-types' --jq '.[].name'
   ```
 
-  The last one is for organisations; refused means that there are no types;
+  The last one is refused or empty when the repository has no types;
 
 - that the numbers of the new Issues are filled in for `{part <k>}` as they are created;
 - what is still open or could not be checked, and that the repository is public when it is;

@@ -57,6 +57,8 @@ flowchart TD
 
 会話を閉じた時、会話が要約された時、途中で停止した時は、番号を付けずに `/forge:develop` を実行すると、続きから再開します。
 
+**クラウドで使う場合：** Claude Code のクラウドセッションでも使えます。インストールの方法が異なり、いくつか制限があります。[クラウドで使う](./docs/guide.ja.md#クラウドで使う)
+
 **必要なもの**は、`git`、`gh`（ログイン済み）、`node`、`jq`、リポジトリの CI です。ほかのプラグインは不要です。[詳しい動作環境](./docs/guide.ja.md#動作環境)
 
 ### Issue を作る前
@@ -154,6 +156,7 @@ Claude Code では、`/forge:develop` の実行中に承認されていないマ
 [詳細ガイド](./docs/guide.ja.md)に、次の内容を記載しています。
 
 - [各工程の内容](./docs/guide.ja.md#各工程の内容)と[工程の単独実行](./docs/guide.ja.md#工程の単独実行)
+- [クラウドで使う](./docs/guide.ja.md#クラウドで使う)
 - [実機のスマートフォンやタブレットで動作確認するための初期設定](./docs/guide.ja.md#実機の初期設定)
 - [`/forge:review-design`](./docs/guide.ja.md#forgereview-design) と [`/forge:review-pr`](./docs/guide.ja.md#forgereview-pr) のオプションと、フックや CI での使い方
 - [出力言語](./docs/guide.ja.md#出力言語)：会話で使っている言語で出力します

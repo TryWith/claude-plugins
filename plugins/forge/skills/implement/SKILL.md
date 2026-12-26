@@ -1,7 +1,7 @@
 ---
 name: implement
 description: Carry out a committed plan task by task. For each task one implementer subagent writes the test first, records that the test fails before the change and without each guard, and commits by file name; then one reviewer subagent runs the task's checks itself and reads the code around the diff; up to three fix rounds follow. A final review covers the whole branch. Commits locally only (finalize pushes), keeps progress.md, rulings.md and ledger.md, and puts what a person must see in gate.md. Fourth step of the forge develop chain; also runs on its own.
-argument-hint: "[<plan path> | <issue number or URL>]"
+argument-hint: "[<plan path> | <issue number or URL>] | --environment <issue number>"
 ---
 
 # /forge:implement
@@ -13,10 +13,10 @@ later skills, and this one after a summarised conversation, read those files, no
 
 ```
 /forge:implement [<plan path> | <issue number or URL>]
+/forge:implement --environment <issue number>
 ```
 
-Fourth step of `/forge:develop` (Issue, trace, design, plan, implement, finalize, verify, watch, gate, retro);
-it works the same when called alone.
+`--environment` only builds the local environment again (`references/1-setup.md`, 1.7).
 
 ## Rules (apply to every step)
 

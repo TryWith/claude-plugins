@@ -5,7 +5,7 @@ branch; a local environment on local targets only; a `progress.md` with a row fo
 
 ## 1.0 Set up the run (Step 0)
 
-1. **Resolve the argument.** In the chain, `/forge:develop` passes the Issue number it used for `<key>`: go to
+1. **Resolve the argument.** `--environment <n>`: 1.7. In the chain, `/forge:develop` passes the Issue number it used for `<key>`: go to
    sub-step 2. Alone it is optional; stop if it is neither of these two:
    - A **plan path**: only the characters `A-Za-z0-9._/-`, no `..` component, starting `docs/forge/plans/` and
      ending `.md`, naming a file that exists (check with Glob or Read, not a shell). Make an absolute path
@@ -405,6 +405,11 @@ for migrations and lock files (use the SHA from the file only if it is 7 to 40 c
    on, `Final review` `not started`, `Updated` the time from `date`. A `progress.md` whose `Plan:` is another file belongs
    to another run: alone, name it and stop; in the chain, rename it first to `progress.<YYYYMMDD-HHMMSS from date>.md`
    (never delete it).
+
+   **When `<run>/develop/log.md` has a `rebuilt` line** (the records were lost, 1.7), the work of the first plan is on the
+   branch already. A task whose text in the plan is the same as at the SHA of the log's first `gate` line (`git show
+   '<sha>:<plan path>'`) is `done`, not `pending`, with `none` in Commit; write its asks file (item 2) now, and one ruling
+   (`setup`) that names these tasks. The others are `pending`.
 2. **A `progress.md` of this plan.** The run is resumed, or the plan was rebuilt after the gate (`answers.md` has lines).
    Either way, for each row that is not `pending`, find out whether the task still asks for the same thing. Build the
    task's "asks" file as `references/2-implementer-prompt.md` (2.1) says, into `<run>/tasks/task-<n>-asks.new.md`, and
@@ -448,3 +453,12 @@ for migrations and lock files (use the SHA from the file only if it is 7 to 40 c
    final review the list). A ruling needs no `[decide]` line unless a withdrawn task left its commit on the branch.
 5. **Update the header:** `Plan at`, `Branch`, `Updated`, and `Final review`, which goes back to `not started` when any task
    was reset or added.
+
+## 1.7 `--environment <n>`: the environment only
+
+For a run whose `.forge/` records are gone while its work is on the branch (a new cloud session, a deleted worktree). Do 1.0
+from sub-step 2 (in the chain the stage too), 1.1, sub-step 1 of 1.2 and all of 1.5, and nothing else: no task, no
+`progress.md`, no change of a tracked file, no commit. The work is built already, so sub-step 8 of 1.5 tries the suite as it
+is now; a failure goes into the report and a `[blocked]` line (`implement: Step 2`) and does not stop the writing of
+`environment.md`. No plan: build what the repository's CI and its setup documents need. Then report what was built, or hand
+back to `/forge:develop`.

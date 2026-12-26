@@ -41,6 +41,8 @@ flowchart LR
 /plugin install forge@trywith-dev
 ```
 
+在 Claude Code 的云端会话中使用时，请在 [claude.ai/customize/plugins](https://claude.ai/customize/plugins) 安装。[在云端使用](./plugins/forge/docs/guide.zh-CN.md#在云端使用)
+
 ### Codex
 
 ```bash

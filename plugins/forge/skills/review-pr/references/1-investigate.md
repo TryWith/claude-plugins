@@ -17,12 +17,16 @@ first-pass reviewers already said — before forming any opinion.
 - Find the remote of the current checkout whose URL points at `<owner/repo>`
   (`git remote -v`); call it `<remote>`. Compare host, owner and repository
   case-insensitively, ignoring the URL form (`git@host:owner/repo.git`,
-  `https://host/owner/repo`) and a trailing `.git`. It is not necessarily
+  `https://host/owner/repo`) and a trailing `.git`. In a cloud session
+  (`CLAUDE_CODE_REMOTE` is `true`) the host can be a local proxy: there compare
+  owner and repository only. It is not necessarily
   `origin` — in a fork checkout `origin` is the fork, and a URL may name a
   different repository altogether. If no remote matches, stop and tell the
   user to run the skill inside a clone of `<owner/repo>`; never fetch
   `pull/<n>/head` from another repository, which would review a different
   PR under this one's number.
+- A shallow clone (`git rev-parse --is-shallow-repository` prints `true`, as in a
+  cloud session): run `git fetch --unshallow <remote>` first.
 - Fetch the head and the base without touching the user's branches:
   `git fetch <remote> +refs/pull/<n>/head:refs/remotes/pr/<n> +refs/heads/<base>:refs/remotes/<remote>/<base>`.
   `<base>` is the PR's `baseRefName`: bind and check it as the ground

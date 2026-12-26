@@ -41,12 +41,13 @@ A missing source is reported as not done, never guessed:
 
 **The base.** 2.7 and 3.3 need the commit this branch started from, `<base>`. The base
 branch is the PR's `baseRefName`; with no PR, the repository's default branch, from
-`gh repo view -R '<owner>/<repo>' --json defaultBranchRef --jq .defaultBranchRef.name`
+`gh repo view '<owner>/<repo>' --json defaultBranchRef --jq .defaultBranchRef.name`
 or, when `gh` cannot, `git symbolic-ref --short refs/remotes/origin/HEAD` (leave off the
-`origin/`). Check the name by shape (`A-Za-z0-9._/-`, not starting with `-`). Fetch it first, then
-take the merge-base:
+`origin/`). Check the name by shape (`A-Za-z0-9._/-`, not starting with `-`). Complete a shallow clone (a cloud
+session starts with one), fetch the branch, then take the merge-base:
 
 ```bash
+if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
 git fetch origin '<base branch>'
 git merge-base 'origin/<base branch>' '<sha>'
 ```

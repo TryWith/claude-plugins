@@ -38,10 +38,15 @@
 // The "PR head" is the PR's latest commit on GitHub (headRefOid). Callers fetch it and pass it in
 // as `prHeadSha`; null means it could not be read (no gh, not logged in, offline, no PR yet, or a
 // run that does not record its PR number or repository).
+//
+// In a cloud session the GitHub proxy refuses the GraphQL that `gh pr` and `gh repo` use, and a hook
+// does not get the PATH that forge-gh-setup.mjs prepares, so both lookups run forge-gh.mjs by its
+// path there (see ghCommand).
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { overRest } from './forge-gh.mjs';
 
 const GATE_STAGES = new Set(['verify', 'watch', 'gate']);
 
@@ -53,7 +58,7 @@ const GATE_STAGES = new Set(['verify', 'watch', 'gate']);
 // pairing hid a merge. So the gate is an allow-list in two steps.
 //
 //   1. isMergeCommand picks the candidates. A command is a candidate when it has a `gh` word (bare
-//      or a path ending in /gh, not part of a longer word) and any of:
+//      or a path ending in /gh, not part of a longer word; or forge-gh.mjs) and any of:
 //        - a `merge` word (not inside a longer word: no [A-Za-z0-9_] before it, no [A-Za-z0-9_-]
 //          after it);
 //        - a PUT method (-X PUT, -XPUT, --method PUT, --method=PUT, any case) together with
@@ -91,7 +96,8 @@ const GATE_STAGES = new Set(['verify', 'watch', 'gate']);
 // Every step is a single pass over the text, so the time is linear in its length and there is no
 // length cap.
 // Any case: on a case-insensitive file system (macOS by default) `GH` and `Gh` run gh too.
-const GH_WORD = /(?<![A-Za-z0-9_-])gh(?![A-Za-z0-9_-])/i;
+// forge-gh.mjs is forge's own gh for a cloud session; called by its file name it can merge as well.
+const GH_WORD = /(?<![A-Za-z0-9_-])(?:gh(?![A-Za-z0-9_-])|forge-gh\.mjs)/i;
 const MERGE_WORD = /(?<![A-Za-z0-9_])merge(?![A-Za-z0-9_-])/;
 const PUT_METHOD = /(?:-X|--method)(?:\s+|=)?PUT(?![A-Za-z0-9_-])/i;
 const QUOTES_AND_ESCAPES = /\\\r?\n|['"\\]/g;
@@ -459,7 +465,12 @@ export function decideMerge({ runs, command, prHeadSha } = {}) {
         (activePr === null
           ? ', with <PR> left out (this run records no PR number)'
           : `, where <PR> is ${activePr} and is required`) +
-        '. Put no other command, comment, variable or redirection on the line, and name no repository.',
+        '. Put no other command, comment, variable or redirection on the line, and name no repository.' +
+        (/^\s*gh\s+pr\s+merge(?![A-Za-z0-9_-])/.test(command)
+          ? ''
+          : ' If this command is not a merge: it was stopped because it has a gh call together with the word merge, eval, ' +
+            'sh -c or bash -c, a PUT to a pull request, or a gh alias or extension, even in a comment or a printed text. ' +
+            'Run the gh call in a command of its own.'),
     };
   }
 
@@ -625,6 +636,10 @@ export function collectRuns(cwd, projectDir = process.env.CLAUDE_PROJECT_DIR) {
   return runs;
 }
 
+// What answers a `gh` call here: the real gh, or in a cloud session forge's own (see forge-gh.mjs).
+const FORGE_GH = path.join(path.dirname(fileURLToPath(import.meta.url)), 'forge-gh.mjs');
+const ghCommand = (args) => (overRest() ? [process.execPath, [FORGE_GH, ...args]] : ['gh', args]);
+
 // The PR head of a run, or null when it cannot be read. See the notes above.
 export function fetchPrHead(run) {
   const override = process.env.FORGE_GUARD_PR_HEAD?.trim();
@@ -634,7 +649,7 @@ export function fetchPrHead(run) {
   const args = ['pr', 'view', String(pr), '-R', `${run.owner}/${run.repo}`, '--json', 'headRefOid', '-q', '.headRefOid'];
   const configured = Number(process.env.FORGE_GUARD_GH_TIMEOUT_MS);
   try {
-    const r = spawnSync('gh', args, {
+    const r = spawnSync(...ghCommand(args), {
       cwd: run.top ?? undefined,
       encoding: 'utf8',
       timeout: Number.isFinite(configured) && configured > 0 ? configured : GH_TIMEOUT_MS,
@@ -655,7 +670,7 @@ export function fetchRepoName(dir) {
   if (override) return override.toLowerCase() === 'offline' ? null : override;
   const configured = Number(process.env.FORGE_GUARD_GH_TIMEOUT_MS);
   try {
-    const r = spawnSync('gh', ['repo', 'view', '--json', 'nameWithOwner', '-q', '.nameWithOwner'], {
+    const r = spawnSync(...ghCommand(['repo', 'view', '--json', 'nameWithOwner', '-q', '.nameWithOwner']), {
       cwd: dir,
       encoding: 'utf8',
       timeout: Number.isFinite(configured) && configured > 0 ? configured : GH_TIMEOUT_MS,

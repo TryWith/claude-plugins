@@ -130,6 +130,16 @@ test('reports a catalog description that differs from plugin.json', () => {
   assertReports(root, '.claude-plugin/marketplace.json', 'description');
 });
 
+// claude.ai refuses a longer one, and cloud sessions get their plugins from there
+test('reports a description of more than 500 characters, and takes one of 500', () => {
+  const describe = (text) => makeRepo((r) => {
+    for (const m of ['.claude-plugin', '.codex-plugin', '.cursor-plugin']) editJson(r, `plugins/demo/${m}/plugin.json`, (j) => { j.description = text; });
+    for (const c of ['.claude-plugin', '.cursor-plugin']) editJson(r, `${c}/marketplace.json`, (j) => { j.plugins[0].description = text; });
+  });
+  assertReports(describe('x'.repeat(501)), 'demo', '501 characters');
+  assert.deepEqual(checkMarketplace(describe('x'.repeat(500))), []);
+});
+
 // Rule 5: every skill has a SKILL.md whose name is its directory name
 test('reports a SKILL.md without name', () => {
   const root = makeRepo((r) => write(r, 'plugins/demo/skills/hello/SKILL.md', '---\ndescription: Says hello.\n---\n'));

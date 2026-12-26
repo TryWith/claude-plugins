@@ -49,12 +49,17 @@ git symbolic-ref --short refs/remotes/origin/HEAD
 5. **Bring the base up to date, and count.**
 
    ```bash
+   if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
    git fetch origin '<default>'
+   git symbolic-ref -q refs/remotes/origin/HEAD || git remote set-head origin '<default>'
    git rev-list --count 'origin/<default>..HEAD'
    git status --porcelain
    ```
 
-   If the fetch fails (offline), stop. If the count (commits that the base lacks) is 0 **and** the last command
+   (The first line completes a shallow clone, which a cloud session starts with; without it the count is wrong. The
+   third names the default branch in this clone when nothing does, as in a cloud session: `/security-review` and
+   `/code-review` compare with `origin/HEAD`, and the first cannot start without it.)
+   If a fetch fails (offline), stop. If the count (commits that the base lacks) is 0 **and** the last command
    prints nothing (a clean tree), there is nothing to propose: stop. With a count of 0 and a dirty tree go on;
    2.4 asks again after the commit. Say in the report how many commits the branch is behind the base
    (`git rev-list --count 'HEAD..origin/<default>'`); do not rebase or pull: that is the user's decision.

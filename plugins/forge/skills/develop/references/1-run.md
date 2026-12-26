@@ -18,6 +18,17 @@ commands that name them.
    command -v jq
    ```
 
+   In a cloud session (`CLAUDE_CODE_REMOTE` is `true`) the `gh` found must be forge's own (`.../forge/gh-bin/gh`), which the
+   plugin puts there when a session starts. Another path: stop, and ask the person to start a new session. When forge's own
+   fails, pass on what `gh auth status` printed.
+
+   **A shallow clone** (cloud sessions make one) lacks the history that later steps compare. Complete it once; on a full
+   clone the second command would fail, so ask first:
+
+   ```bash
+   if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
+   ```
+
 2. **The repository of this checkout.** Ask `gh`, from the worktree's top-level directory; check the
    answer by shape (`<owner>/<repo>`, each part letters, digits, `.`, `_`, `-`, not starting with `-`).
    It is the `<owner>/<repo>` of every `-R` and of the run directory. Do not take it from an Issue or a PR
@@ -68,7 +79,9 @@ The argument is optional: an Issue number (digits only), an Issue address
 2. **With no argument.** Exactly one live run: pick it up. None: ask for an Issue number. Several: go to 3.
 3. **Decide.** Compare the live runs of 1.1 with the key of this Issue (`issue-<n>`) and the repository
    of 1.1:
-   - none live: a **new run**, go on to 1.3;
+   - none live, and `<run>/develop/log.md` is not there: first look whether its records were lost (3.6 of
+     `references/3-resume.md`: a new cloud session, a deleted worktree);
+   - none live otherwise: a **new run**, go on to 1.3;
    - exactly one, and it is this key in this repository: **pick it up**, `references/3-resume.md`;
    - anything else (another Issue's run, another repository's, or two or more): **stop**. Name each
      path with its `stage` and the `branch` and `pr` of its `active`, and say that it is another run:
@@ -266,8 +279,8 @@ pushed, so these checks come first, in this order:
      - One of the two is missing, and `gate.md` has no `[blocked]` line that ends `-- verify: Step 4`:
        write `stage` `verify`, call `/forge:verify --publish <pr>` (it can be repeated safely), log
        `done verify`, go to 1.7.
-     - Missing with such a line (a write that was refused is not tried again): log `done verify` and go to
-       1.7; the gate shows the line.
+     - Missing with such a line (a write that was refused is not tried again; the state always is in a cloud session): log
+       `done verify` and go to 1.7; the gate shows the line.
 
    A `finalize: Step 7` line stays in `gate.md`; the gate shows it with a note of what ran after it.
 

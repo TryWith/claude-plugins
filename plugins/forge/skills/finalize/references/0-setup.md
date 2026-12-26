@@ -33,6 +33,7 @@ In this order. 0.1 is item 1 of this list, 0.2 item 2, and so on.
    ⚠️ /forge:finalize cannot run — missing:
      • git  →  run it inside a git checkout
      • gh   →  install the GitHub CLI, then run `gh auth login`
+               (in a cloud session: what `gh auth status` printed)
    ```
 
 4. **Name the checkout's repository.** Ask `gh` from `<top>` and check the shape of the answer. It is

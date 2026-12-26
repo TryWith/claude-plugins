@@ -15,6 +15,10 @@ guessed.
 - **The Issue address**: the `- Issue:` line of `trace.md`, used only if it is exactly
   `https://github.com/<owner>/<repo>/issues/<digits>`. With no trace, the Issue that Step 0 found (the argument,
   or the Issue that the PR already closes); with none, there is no Issue.
+- **The body of the first run**, `<run>/develop/pr-body.first.md`, only in a run rebuilt from its PR: the records of the first
+  run are lost. Keep what no record holds now (the `R-` rows, the test cases added while building, the drafts for later
+  Issues, and the lines `Local checks:` and `Verified before the push:` when this call pushes nothing), and say that it
+  comes from the first run.
 - **The design and the plan**: the files Step 0 found (0.8 in `0-setup.md`; when several designs matched, say in
   the report which one was taken). With `<run>/local-docs.md` they are not in the repository: do not link them
   or name their paths; say in one line that the design was kept on the author's machine.
@@ -67,8 +71,8 @@ design's section 1, the Issue, the commits). Then these lines:
 - `Verified before the push:` from `evidence/<sha>/result.json` of the commit being pushed: how many entries
   passed, failed and could not be checked, on which targets (browser, simulator, emulator, device), and each
   failure and each unchecked entry by name. When Step 5 did not run, say that no screen was tried and why.
-- `Status:` that the PR is a draft, and that it becomes ready for review only when everything was verified or a
-  person accepts what was not.
+- `Status:` that the PR was opened as a draft, and is marked ready for review only when everything was verified or a
+  person accepts what was not. (Word it so that it stays true after the mark: nothing rewrites this line then.)
 - `Stopped:` only when this call ended in a stop after the PR existed (3.7): one line that says what stopped it
   and why, in the words of the `[blocked]` line or of the report.
 

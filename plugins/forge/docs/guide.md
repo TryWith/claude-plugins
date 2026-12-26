@@ -12,6 +12,7 @@ This guide supplements the [forge README](../README.md). Read the README first, 
 - [Preventing unintended merges](#preventing-unintended-merges)
 - [Setting up real devices](#setting-up-real-devices)
 - [Branch protection (optional)](#branch-protection-optional)
+- [Using forge in the cloud](#using-forge-in-the-cloud)
 - [Features it uses](#features-it-uses)
 - [`/forge:review-design`](#forgereview-design)
 - [`/forge:review-pr`](#forgereview-pr)
@@ -170,6 +171,29 @@ forge never changes repository settings. To have GitHub prevent unintended merge
 3. Turn on *Require status checks to pass before merging* and add `forge/verify`. It is a commit status, not a GitHub Actions check. If it is not in the list, run `/forge:verify` on any PR first. GitHub lists only checks completed in the past 7 days, so it may disappear from the list after a week without use. This is documented by GitHub and has not been checked with forge.
 
 With this rule, a commit whose status is `pending` (nothing failed, but some items are unchecked) or `failure` cannot be merged. If you accept the unchecked items at the final approval, forge sets the status to `success` and records how many you accepted in its description.
+
+## Using forge in the cloud
+
+You can run forge in a Claude Code cloud session ([claude.ai/code](https://claude.ai/code)) as well as on your own machine. The commands and the workflow are the same.
+
+1. **Connect GitHub to Claude** once: allow the Claude GitHub App for the repository, or run `/web-setup` in Claude Code on your machine. You do not need to create a token, and do not set `GH_TOKEN` in the cloud environment: it does not lift the limits below, and other people who use the environment could read it.
+2. **Install forge for cloud sessions** at [claude.ai/customize/plugins](https://claude.ai/customize/plugins): add the marketplace `TryWith/trywith-dev-agent-plugins`, then `forge`. A plugin that you installed on your machine, or that the repository's settings name, is not used there.
+3. **Start a new session** with the repository and run `/forge:develop 123`. If the Issue is in another repository, add that one to the session too.
+
+What is different in the cloud:
+
+| | On your machine | In the cloud |
+|---|---|---|
+| GitHub | `gh` | forge's own small `gh`, which does the same work through the part of the GitHub API that the cloud allows. It is used only there |
+| Commit status `forge/verify` | set | **cannot be set.** The result is in the PR description, and the final approval gives you the command that sets the status from your machine. If the repository requires `forge/verify`, run that command before the merge |
+| Screenshots in the PR | attached when `gh` supports it | not attached |
+| iOS, Android and real devices | tested | "unverified" |
+| Issue links that were made by hand on GitHub | read | not seen: write `Closes #123` in the PR description |
+| Merged branch | deleted if you ask | delete it on GitHub |
+
+A cloud session's files can disappear, and with them `.forge/` and any commit that was not pushed. Once the PR exists, run `/forge:develop 123` in a new session: forge rebuilds its records from the PR, tests again and asks for a new final approval.
+
+Reading, commenting, resolving threads, marking ready and merging were each tried from a cloud session. The full workflow was run there up to the final approval, on one small Issue without a screen; what follows the approval has not been tried. [What has been checked](../../../docs/forge/agent-support.md)
 
 ## Features it uses
 

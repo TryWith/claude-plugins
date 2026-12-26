@@ -120,7 +120,8 @@ points: environment files are never looked at.
   line saying it was told by the user and the date from `date`, and use it. If they cannot confirm, go
   on as in the chain.
 - **The file is missing, in the chain.** Write a `[blocked]` line (`verify: Step 1`: no
-  `environment.md`, so no one knows where the commands point). Run only the checks that
+  `environment.md`, so no one knows where the commands point; `/forge:implement --environment <issue number>` writes it).
+  Run only the checks that
   read source files and start nothing of the project (format, lint, type check, static
   analysis). Everything that runs tests, a build script, a server or an app is
   `unverified` with the reason "no record of the local environment".
