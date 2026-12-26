@@ -1,5 +1,5 @@
 // Tests for check-marketplace.mjs. Run with: node --test scripts/
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -27,9 +27,13 @@ function editJson(root, rel, fn) {
   write(root, rel, json);
 }
 
+const roots = [];
+after(() => roots.forEach((root) => fs.rmSync(root, { recursive: true, force: true })));
+
 // A minimal consistent marketplace with one plugin, "demo", holding one skill.
 function makeRepo(mutate) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'check-marketplace-'));
+  roots.push(root);
   const manifest = { name: 'demo', version: '1.0.0', description: DESC, license: 'Apache-2.0' };
   write(root, '.claude-plugin/marketplace.json', {
     name: 'trywith-dev', plugins: [{ name: 'demo', source: './plugins/demo', description: DESC }],
